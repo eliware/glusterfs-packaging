@@ -46,9 +46,10 @@ test("renders partial and failed reports with default paths and closes on render
       build: { package_format: "deb", distribution: "ubuntu" },
     },
     { status: "failed", id: "epel10-stable", error: "build failed" },
+    { status: "published", id: "published-without-package-details" },
   ];
   const failed = await generateReleaseReport({ runId: "run-failed", results });
-  expect(failed).toMatchObject({ successful: 1, partial: 1, total: 3, packageCount: 1 });
+  expect(failed).toMatchObject({ successful: 2, partial: 1, total: 4, packageCount: 1 });
   await generateReleaseReport({ runId: "run-partial", results: results.slice(0, 2) });
   page.screenshot.mockRejectedValueOnce(new Error("render failed"));
   await expect(generateReleaseReport({ runId: "run-error", results: [] })).rejects.toThrow(

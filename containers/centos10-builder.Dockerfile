@@ -20,7 +20,7 @@ COPY bin/ /usr/local/lib/gluster-packaging/bin/
 COPY src/ /usr/local/lib/gluster-packaging/src/
 COPY config/ /usr/local/lib/gluster-packaging/config/
 COPY package.json package-lock.json /usr/local/lib/gluster-packaging/
-RUN ln -s /usr/local/lib/gluster-packaging/bin/build/rpms.mjs /usr/local/bin/build-rpms \
+RUN ln -s /usr/local/lib/gluster-packaging/bin/build-rpms.mjs /usr/local/bin/build-rpms \
     && ln -s /usr/local/lib/gluster-packaging/bin/build-workspace.mjs /usr/local/bin/build-workspace
 # The builder needs the Gluster client only to mount the persistent workspace.
 # This bootstrap dependency comes from the already-published stable repository;

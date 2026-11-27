@@ -37,7 +37,7 @@ test("builds the configured workspace with default dependencies", async () => {
   expect(executeInteractive).toHaveBeenNthCalledWith(
     1,
     "node",
-    [path.join("/repo", "bin/build/rpms.mjs")],
+    [path.join("/repo", "bin/build-rpms.mjs")],
     expect.objectContaining({
       env: expect.objectContaining({ SOURCE_REF: "v11.2", APPLY_PATCHES: "1" }),
     }),
@@ -65,7 +65,7 @@ test("cleans configured output and runs a fast check only", async () => {
   settings.STABLE_DIR = "/scratch/stable";
   await buildWorkspace({ log });
   expect(removePath).toHaveBeenNthCalledWith(1, "/scratch/source");
-  expect(removePath).toHaveBeenNthCalledWith(2, "\\scratch\\work\\selinux-source");
+  expect(removePath).toHaveBeenNthCalledWith(2, path.join("/scratch/work", "selinux-source"));
   expect(removePath).toHaveBeenNthCalledWith(3, "/scratch/output");
   expect(removePath).toHaveBeenNthCalledWith(4, "/scratch/stable");
   expect(executeInteractive).toHaveBeenCalledTimes(1);
@@ -75,7 +75,7 @@ test("cleans configured output and runs a fast check only", async () => {
 test("rejects a missing build configuration", async () => {
   has.mockResolvedValue(false);
   await expect(buildWorkspace({ log })).rejects.toThrow(
-    "build config does not exist: \\repo\\config\\el10-x86_64.env",
+    `build config does not exist: ${path.join("/repo", "config/el10-x86_64.env")}`,
   );
   expect(parse).not.toHaveBeenCalled();
 });

@@ -44,11 +44,11 @@ export default async function buildWorkspace(dependencies = {}) {
     APPLY_PATCHES: readEnv("APPLY_PATCHES", "1"),
   };
   if (readEnv("FAST_CHECK_ONLY", "0") === "1")
-    await executeInteractive("node", [path.join(root, "bin/build/rpms.mjs")], {
+    await executeInteractive("node", [path.join(root, "bin/build-rpms.mjs")], {
       env: { ...common, BUILD_ONLY: "1" },
     });
   else {
-    await executeInteractive("node", [path.join(root, "bin/build/rpms.mjs")], { env: common });
+    await executeInteractive("node", [path.join(root, "bin/build-rpms.mjs")], { env: common });
     await executeInteractive("node", [path.join(root, "bin/make-repository.mjs"), output, stable], {
       env: common,
     });

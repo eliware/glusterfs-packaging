@@ -17,4 +17,4 @@ RUN chmod 0755 /home/runner/run.sh /home/runner/bin/Runner.Listener \
     && printf '%s\n' '1' > /home/runner/.eliware-runner-runtime
 
 WORKDIR /work/packaging
-ENTRYPOINT ["node", "/work/packaging/bin/build/debs.mjs"]
+ENTRYPOINT ["node", "/work/packaging/bin/build-debs.mjs"]

@@ -64,7 +64,7 @@ The conductor may plan lanes in parallel, and package builders may run
 at the same time on ARC. A failure affects only its lane. Other lanes
 may complete and publish independently.
 
-Final images are built by `bin/build/publish-image-local.mjs`. The local
+Final images are built by `bin/build-publish-image-local.mjs`. The local
 flow installs from the signed published repository, runs the OS lifecycle test, records the immutable GHCR digest, and updates the
 catalog. No final-image GitHub workflow, Docker-in-Docker sidecar, or image
 builder ARC runner is required.

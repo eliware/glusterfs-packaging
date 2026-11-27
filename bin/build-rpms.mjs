@@ -1,3 +1,3 @@
-import buildRpms from "../src/build/rpms.mjs";
+import buildRpms from "../src/package-build/rpms.mjs";
 
 await buildRpms();

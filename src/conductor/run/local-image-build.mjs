@@ -50,7 +50,7 @@ export default async function runLocalImageBuild({
         log: "0/0",
         log_file: imageBuildLog,
       });
-      await run("node", [path.join(repoRoot, "bin/build/publish-image-local.mjs")], {
+      await run("node", [path.join(repoRoot, "bin/build-publish-image-local.mjs")], {
         capture: true,
         env: {
           ...process.env,

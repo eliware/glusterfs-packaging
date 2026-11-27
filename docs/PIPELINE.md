@@ -62,7 +62,7 @@ Smoke-2 uses `bin/smoke-install.mjs` for RPM targets and `bin/smoke-install-deb.
 
 Smoke-3 uses `bin/container-smoke.mjs` for RPM images and `bin/container-smoke-deb.mjs` for Debian-family images. It checks package state, command access, daemon startup, volume operations, and cleanup. `bin/image-labels.mjs` checks immutable provenance labels.
 
-The local image helper is `bin/build/publish-image-local.mjs`. It installs from the signed repository, runs the OS lifecycle check, records the GHCR digest, and updates the catalog.
+The local image helper is `bin/build-publish-image-local.mjs`. It installs from the signed repository, runs the OS lifecycle check, records the GHCR digest, and updates the catalog.
 
 ## State and recovery
 

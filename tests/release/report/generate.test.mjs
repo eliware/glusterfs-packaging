@@ -31,6 +31,14 @@ test("release report writes the card and report for published lanes", async () =
   });
   expect(browser.close).toHaveBeenCalledTimes(1);
   expect(fs.files.has("/publish/metadata/latest-release-card.png")).toBe(true);
+  const previousChrome = process.env.CHROME_BIN;
+  process.env.CHROME_BIN = "/custom/chrome";
+  await generateReleaseReport({ runId: "run-custom-chrome", outputRoot: "/publish", results: [] });
+  expect(puppeteer.launch).toHaveBeenLastCalledWith(
+    expect.objectContaining({ executablePath: "/custom/chrome" }),
+  );
+  if (previousChrome === undefined) delete process.env.CHROME_BIN;
+  else process.env.CHROME_BIN = previousChrome;
 });
 
 test("renders partial and failed reports with default paths and closes on render errors", async () => {
@@ -55,5 +63,5 @@ test("renders partial and failed reports with default paths and closes on render
   await expect(generateReleaseReport({ runId: "run-error", results: [] })).rejects.toThrow(
     "render failed",
   );
-  expect(browser.close).toHaveBeenCalledTimes(4);
+  expect(browser.close).toHaveBeenCalledTimes(5);
 });

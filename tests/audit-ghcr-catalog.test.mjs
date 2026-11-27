@@ -1,4 +1,5 @@
-import { collectCatalogImages } from "../scripts/audit-ghcr-catalog.mjs";
+import { test, expect } from "@jest/globals";
+import { collectCatalogImages } from "../src/audit-ghcr-catalog.mjs";
 
 test("collects GHCR references from nested catalog metadata", () => {
   const images = collectCatalogImages({

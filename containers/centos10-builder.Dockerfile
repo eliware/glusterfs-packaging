@@ -16,10 +16,12 @@ RUN dnf -y install dnf-plugins-core epel-release \
     && rm -rf /var/cache/dnf
 
 WORKDIR /work
-COPY scripts/ /usr/local/lib/gluster-packaging/scripts/
+COPY bin/ /usr/local/lib/gluster-packaging/bin/
+COPY src/ /usr/local/lib/gluster-packaging/src/
+COPY config/ /usr/local/lib/gluster-packaging/config/
 COPY package.json package-lock.json /usr/local/lib/gluster-packaging/
-RUN ln -s /usr/local/lib/gluster-packaging/scripts/build-rpms.mjs /usr/local/bin/build-rpms \
-    && ln -s /usr/local/lib/gluster-packaging/scripts/build-workspace.mjs /usr/local/bin/build-workspace
+RUN ln -s /usr/local/lib/gluster-packaging/bin/build/rpms.mjs /usr/local/bin/build-rpms \
+    && ln -s /usr/local/lib/gluster-packaging/bin/build-workspace.mjs /usr/local/bin/build-workspace
 # The builder needs the Gluster client only to mount the persistent workspace.
 # This bootstrap dependency comes from the already-published stable repository;
 # the RPM compiler and runtime image remain separate.

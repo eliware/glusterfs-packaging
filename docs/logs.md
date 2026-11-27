@@ -1,21 +1,12 @@
-# Build logs and provenance records
+# Build logs and provenance
 
-This document records the implemented evidence model. The complete release
-sequence is defined in [`PIPELINE.md`](PIPELINE.md); this file describes where
-evidence is produced, what is signed, and how records are verified.
+The pipeline guide defines the release sequence. This guide lists log and provenance paths and explains how to check release records.
 
-## Record locations
+## Record paths
 
-Package candidates and live builder logs are held in the configured lane
-workspace. A builder writes its log beneath the lane's `logs/` directory and
-returns a candidate result and validation record.
-The conductor uses those files while the lane is active and removes temporary
-candidate output and the associated temporary build log after successful
-publication. Failed candidates remain available for diagnosis until normal
-workspace cleanup or an explicit reset.
+Package candidates and builder logs go in the configured lane workspace. Builders write logs to each lane's `logs/` folder. The conductor removes temporary candidates and logs after package publication passes. Failed candidates stay available until an operator runs workspace cleanup.
 
-Published package provenance is stored beside the package repository's
-`provenance.json`. Image provenance is stored under:
+Package provenance sits beside its repository. Image provenance uses this path:
 
 ```text
 metadata/runs/<conductor-run>/<lane>/<distribution>/
@@ -24,96 +15,44 @@ metadata/runs/<conductor-run>/<lane>/<distribution>/
   checksums.sha256
   assets/
     container-validation.json
-    image-build-log (when supplied by the image builder)
+    image-build-log
 ```
 
-The public run directory also contains release-report artifacts when they are
-generated. Public records contain URLs and hashes, not local filesystem paths
-or secret environment data.
+The run folder can also contain a release report. Public records store URLs and hashes. They do not store local paths or secret environment data.
 
 ## Provenance writers
 
-- `scripts/write-package-provenance.mjs` creates package provenance from the
-  package tree, package validation, and package record.
-- `scripts/write-provenance.mjs` creates the canonical record, hashes every
-  included file, writes `checksums.sha256`, and signs `provenance.json` when
-  release signing configuration is available.
-- `scripts/verify-provenance.mjs` verifies every recorded file, its size, its
-  SHA-256 value, the checksum-manifest digest, and the detached signature.
-- `scripts/write-release-manifest.mjs` signs the repository-level manifest,
-  which links the catalog and repository index to their hashes and published
-  artifacts.
+- `bin/write-package-provenance.mjs` hashes the package tree and validation records.
+- `bin/write-provenance.mjs` hashes each listed file and writes a checksum list.
+- `bin/verify-provenance.mjs` checks file sizes, hashes, the checksum digest, and signatures.
+- `bin/write-release-manifest.mjs` signs a manifest of the catalog, index, and published files.
 
-The conductor creates package records before package publication and image
-records before image publication. Package records contain the source ref and
-commit, packaging commit, workflow run, package version, repository path,
-builder validation, and Smoke-2 result. Image records contain the image and
-immutable digest, package provenance URL, package repository and metadata
-hash, source and packaging commits, base-image digest, and container
-validation. This provides a bidirectional package-to-image relationship
-through the image's `package_provenance` field.
+The conductor writes package records before package publication. It writes image records before image publication. Package records contain source details, package version, workflow run, repository path, and smoke results. Image records link an immutable image digest to package provenance and container checks.
 
-## Signing and verification
+## Signing and checks
 
-Provenance and release-manifest signing use the configured external release
-key. Private keys, passphrases, registry credentials, mount paths, and
-environment dumps are never written to records. Unsigned records are allowed
-only when the explicit seed/development override is enabled; normal release
-publication requires signatures.
+Signing uses the configured release key. Keep private keys, passphrases, registry credentials, storage paths, and environment dumps out of records. Unsigned records require the explicit development override. Release publication requires signatures.
 
-Verify a published provenance directory with:
+Check a published provenance folder with:
 
 ```sh
-node scripts/verify-provenance.mjs /path/to/provenance-directory
+node bin/verify-provenance.mjs /path/to/provenance-directory
 ```
 
-The verifier fails if a recorded file is missing or changed, if a checksum does
-not match, or if the detached signature cannot be verified.
+The verifier fails when a file is missing or changed, a checksum differs, or a signature check fails.
 
-## Publication gates and checkpoints
+## Publication checkpoints
 
-The conductor does not treat a build result as publishable by itself. A lane
-must have its package candidate, Smoke-1 result, Smoke-2 result, package
-provenance, signatures, repository metadata, and published path verified before
-the package checkpoint is reusable. Image completion is tracked separately and
-also requires image build output, Smoke-3, immutable-label validation, image
-provenance, the GHCR digest, and its package-provenance link.
+Before a package checkpoint can be reused, verify its candidate, Smoke-1, Smoke-2, provenance, signatures, repository metadata, and published path. Image checkpoints also require image output, Smoke-3, immutable labels, an image digest, and the package provenance link.
 
-The conductor updates the catalog, repository index, release manifest, and
-checkpoints only through its serialized publication path. A failed lane keeps
-its last successful checkpoint and cannot publish an incomplete record. Other
-lanes may complete independently.
+The conductor changes catalogs, indexes, manifests, and checkpoints through one publication queue. A failed lane keeps its last passed checkpoint. Other lanes can complete their work on their own.
 
-## Catalog and public links
+## Retention and seed restore
 
-`metadata/catalog.json` and `metadata/repository-index.json` expose the
-published package and image records. The release manifest hashes the catalog
-and repository index and enumerates published files. The HTTP application
-serves those records through the repository site, including package
-provenance, image provenance, validation results, and release reports.
+Published release records stay with their repository generation. Rolling previews follow the configured retention limit. The conductor snapshot script commits and pushes the published tree. Git history stores prior tree states. Keep signing keys and runtime credentials outside the repository.
 
-## Retention and reset
+The guarded seed restore command returns the publication tree, conductor state, and lane workspaces to seed data. It keeps lane caches unless an operator enables cache cleanup. The command removes generated packages, metadata, provenance, candidates, and run history. It keeps source code and unrelated images.
 
-Successful published release records are retained with their repository
-generation. Rolling package previews are subject to the configured preview
-retention policy. Repository snapshots are committed and pushed by the
-configured conductor post-run script. Git history provides the recovery
-history for the published tree; signing keys, passphrase files, and other
-runtime credentials remain outside the repository.
+## Log limits
 
-The guarded reset command can restore the publication tree, conductor state,
-and lane workspaces to seed state. It preserves lane ccaches unless cache
-clearing is explicitly enabled. Reset removes generated packages, metadata,
-provenance, candidates, and run history; it does not remove source code or
-unrelated container images.
-
-## Evidence limitations
-
-Package builder logs are retained in the workspace for active or failed work,
-but successful package cleanup removes the temporary builder log after its
-contents have contributed to the candidate result and provenance inputs. Image
-build logs are included as provenance assets when the local image builder
-returns a log path. If long-term public retention of every successful package
-builder log is required, that is a separate enhancement: the conductor would
-need to copy the log into the package provenance directory before cleanup and
-include it in the signed asset set.
+The workspace keeps builder logs for active or failed work. Package cleanup removes temporary builder logs after the candidate record and provenance inputs are prepared. Image provenance can include an image build log when the local builder returns its path.

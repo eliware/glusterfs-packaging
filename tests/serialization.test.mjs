@@ -1,10 +1,11 @@
+import { test, expect } from "@jest/globals";
 import {
   compactTimestamp,
   dateStamp,
   isoTimestamp,
   parseJson,
   stringifyJson,
-} from "../scripts/serialization.mjs";
+} from "../src/serialization.mjs";
 
 const sampleDate = new Date("2026-08-18T01:02:03.456Z");
 

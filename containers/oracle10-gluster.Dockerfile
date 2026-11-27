@@ -49,7 +49,7 @@ RUN test -n "${RPM_REPO_URL}" \
     && rm -f /tmp/eliware-gluster-key /tmp/repomd.xml \
     && rm -rf /var/cache/dnf
 
-COPY containers/gluster-bootstrap.mjs /usr/local/bin/gluster-bootstrap.mjs
+COPY bin/gluster-bootstrap.mjs /usr/local/bin/gluster-bootstrap.mjs
 RUN chmod 0755 /usr/local/bin/gluster-bootstrap.mjs
 
 WORKDIR /app

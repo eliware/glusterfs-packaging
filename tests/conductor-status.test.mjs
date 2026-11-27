@@ -1,16 +1,15 @@
+import { test, expect } from "@jest/globals";
 import {
   compareStatusReports,
   createStatusDocument,
   filterDisplayedStatusReports,
   formatStatusLine,
   formatStatusProgress,
-} from "../scripts/conductor-status.mjs";
+} from "../src/conductor-status.mjs";
 
 test("sorts status reports deterministically", () => {
   expect(
-    [{ sort_key: "z" }, { sort_key: "a" }, { sort_key: "m" }].sort(
-      compareStatusReports,
-    ),
+    [{ sort_key: "z" }, { sort_key: "a" }, { sort_key: "m" }].sort(compareStatusReports),
   ).toEqual([{ sort_key: "a" }, { sort_key: "m" }, { sort_key: "z" }]);
 });
 

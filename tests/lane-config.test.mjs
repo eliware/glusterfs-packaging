@@ -1,9 +1,10 @@
+import { test, expect } from "@jest/globals";
 import {
   buildLanes,
   EPEL_IMAGE_TARGETS,
   hasRequiredImageFailure,
   imageTargetsForLane,
-} from "../scripts/lane-config.mjs";
+} from "../src/lane-config.mjs";
 
 const lanes = buildLanes({
   stableTag: "v11.2",
@@ -34,9 +35,7 @@ test.each([
   ["ubuntu-rolling", ["ubuntu"]],
 ])("maps %s to its supported image targets", (laneId, distributions) => {
   const lane = lanes.find((entry) => entry.id === laneId);
-  expect(
-    imageTargetsForLane(lane).map(([distribution]) => distribution),
-  ).toEqual(distributions);
+  expect(imageTargetsForLane(lane).map(([distribution]) => distribution)).toEqual(distributions);
 });
 
 test("models EPEL image targets with required and optional policies", () => {
@@ -46,12 +45,14 @@ test("models EPEL image targets with required and optional policies", () => {
     expect.objectContaining({ distribution: "alma", required: false }),
     expect.objectContaining({ distribution: "oracle", required: false }),
   ]);
-  expect(buildLanes({
-    stableTag: "v11.2",
-    sourceCommit: "stable-source",
-    rollingCommit: "rolling-source",
-    date: "2026.08.29",
-  }).find(({ id }) => id === "epel10-rolling").imageTargets).toBe(EPEL_IMAGE_TARGETS);
+  expect(
+    buildLanes({
+      stableTag: "v11.2",
+      sourceCommit: "stable-source",
+      rollingCommit: "rolling-source",
+      date: "2026.08.29",
+    }).find(({ id }) => id === "epel10-rolling").imageTargets,
+  ).toBe(EPEL_IMAGE_TARGETS);
 });
 
 test("only required image failures force a failed run", () => {

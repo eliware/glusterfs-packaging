@@ -1,14 +1,14 @@
-import {
-  limitDiscordFields,
-  truncateDiscord,
-} from "../scripts/discord-notifier.mjs";
+import { test, expect } from "@jest/globals";
+import { limitDiscordFields, truncateDiscord } from "../src/discord-notifier.mjs";
 
 test("supports warning notifications for partial runs", async () => {
-  await expect((await import("../scripts/discord-notifier.mjs")).notifyConductor({
-    title: "partial",
-    description: "one optional target failed",
-    status: "warning",
-  })).resolves.toBe(false);
+  await expect(
+    (await import("../src/discord-notifier.mjs")).notifyConductor({
+      title: "partial",
+      description: "one optional target failed",
+      status: "warning",
+    }),
+  ).resolves.toBe(false);
 });
 
 test("Discord text truncation preserves the limit and adds an ellipsis", () => {
@@ -20,10 +20,9 @@ test("Discord fields split long reports and stay within embed limits", () => {
   const fields = limitDiscordFields([
     {
       name: "Images",
-      value: Array.from(
-        { length: 20 },
-        (_, index) => `image-${index} ${"x".repeat(90)}`,
-      ).join("\n"),
+      value: Array.from({ length: 20 }, (_, index) => `image-${index} ${"x".repeat(90)}`).join(
+        "\n",
+      ),
     },
   ]);
   expect(fields.length).toBeGreaterThan(1);
@@ -31,9 +30,6 @@ test("Discord fields split long reports and stay within embed limits", () => {
   expect(fields.every((field) => field.value.length <= 1024)).toBe(true);
   expect(fields.length).toBeLessThanOrEqual(25);
   expect(
-    fields.reduce(
-      (total, field) => total + field.name.length + field.value.length,
-      0,
-    ),
+    fields.reduce((total, field) => total + field.name.length + field.value.length, 0),
   ).toBeLessThanOrEqual(5900);
 });

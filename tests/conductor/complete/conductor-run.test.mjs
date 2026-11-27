@@ -1,0 +1,81 @@
+import { test, expect, jest } from "@jest/globals";
+import completeConductorRun from "../../../src/conductor/complete/conductor-run.mjs";
+
+const setup = (overrides = {}) => ({
+  results: [{ status: "fulfilled", value: { image_failures: [] } }],
+  lanes: [{ id: "lane1" }],
+  next: { runs: [{ results: [] }] },
+  publicationValidationFailed: false,
+  runId: "r1",
+  dryRun: false,
+  env: (_key, fallback) => fallback,
+  hasRequiredImageFailure: () => false,
+  log: jest.fn(),
+  generateReleaseReport: jest.fn(async () => ({ cardUrl: "https://reports/card" })),
+  exists: async () => true,
+  notifyConductor: jest.fn(async () => {}),
+  ...overrides,
+});
+
+test("publishes the report and sends a success summary", async () => {
+  process.exitCode = 0;
+  const input = setup();
+  await expect(completeConductorRun(input)).resolves.toBe(true);
+  expect(input.notifyConductor).toHaveBeenCalledWith(
+    expect.objectContaining({ status: "success", report: { cardUrl: "https://reports/card" } }),
+  );
+  process.exitCode = 0;
+});
+
+test("reports rejected lanes and skips reports for dry runs", async () => {
+  process.exitCode = 0;
+  const input = setup({ results: [{ status: "rejected", reason: "failed" }], dryRun: true });
+  await expect(completeConductorRun(input)).resolves.toBe(false);
+  expect(input.notifyConductor).not.toHaveBeenCalled();
+  expect(input.generateReleaseReport).not.toHaveBeenCalled();
+  process.exitCode = 0;
+});
+
+test("warns about optional failures when report generation fails", async () => {
+  process.exitCode = 0;
+  const input = setup({
+    results: [
+      {
+        status: "partial",
+        value: { images: {}, image_failures: [{ distribution: "oracle", error: "failed" }] },
+      },
+    ],
+    generateReleaseReport: async () => {
+      throw new Error("report unavailable");
+    },
+  });
+  await expect(completeConductorRun(input)).resolves.toBe(false);
+  expect(input.notifyConductor).toHaveBeenCalledWith(
+    expect.objectContaining({ status: "warning", report: null }),
+  );
+  process.exitCode = 0;
+});
+
+test("marks required image and publication failures", async () => {
+  process.exitCode = 0;
+  const input = setup({
+    publicationValidationFailed: true,
+    hasRequiredImageFailure: () => true,
+    exists: async () => false,
+  });
+  await expect(completeConductorRun(input)).resolves.toBe(false);
+  expect(input.notifyConductor).toHaveBeenCalledWith(
+    expect.objectContaining({ status: "failure" }),
+  );
+  process.exitCode = 0;
+});
+
+test("notifies about a rejected lane without result details", async () => {
+  process.exitCode = 0;
+  const input = setup({ results: [{ status: "rejected", reason: "lane failed" }] });
+  await completeConductorRun(input);
+  expect(input.notifyConductor).toHaveBeenCalledWith(
+    expect.objectContaining({ status: "failure" }),
+  );
+  process.exitCode = 0;
+});

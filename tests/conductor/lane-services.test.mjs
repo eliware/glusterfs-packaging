@@ -1,0 +1,39 @@
+import { test, expect } from "@jest/globals";
+import createLaneServices from "../../src/conductor/lane-services.mjs";
+
+test("provides the collaborators required by conductor lanes", () => {
+  const services = createLaneServices();
+  expect(Object.keys(services)).toEqual([
+    "attachPublishedPackageCheckpoint",
+    "mergePackageValidation",
+    "packageCandidateForPublication",
+    "packageSmoke2Complete",
+    "runPackageSmoke2",
+    "logPlannedImages",
+    "createLaneImageRecorder",
+    "findPublishedPackage",
+    "writePackageProvenance",
+    "writeImageProvenance",
+    "writeImageFailureProvenance",
+    "dispatchLaneWorkflow",
+    "prepareLanePackage",
+    "completeLanePackage",
+    "publishLanePackage",
+    "createImageWorkflowFields",
+    "runLocalImageBuild",
+    "completeLaneImage",
+    "recordLaneImageResults",
+    "finishLaneResult",
+    "prepareLaneImagePublication",
+    "selectLaneImageJobs",
+    "runLaneImages",
+    "createStageCheckpoints",
+    "createPublicationQueue",
+    "runConductorLane",
+    "runLanePackage",
+    "createPackagePaths",
+    "createLaneProvenanceWriters",
+    "imageTargetsForLane",
+  ]);
+  expect(Object.values(services).every((service) => typeof service === "function")).toBe(true);
+});

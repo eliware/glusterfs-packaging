@@ -1,0 +1,86 @@
+import { test, expect, jest } from "@jest/globals";
+import runLaneImages from "../../../../src/conductor/run/lane/images.mjs";
+
+const setup = (targets = []) => {
+  const recordImage = jest.fn(async () => {});
+  const createImageWorkflowFields = jest.fn(async () => ({ packaging_commit: "commit" }));
+  const runLocalImageBuild = jest.fn(async () => ({ imageResultFile: "/work/result.json" }));
+  const completeLaneImage = jest.fn(async () => ({
+    distribution: "debian",
+    imageResult: { image: "repo:tag" },
+    imageCheckpoint: { status: "published" },
+  }));
+  const recordLaneImageResults = jest.fn(async ({ images }) => ({
+    checkpoint: {},
+    images,
+    imageFailures: [],
+  }));
+  return {
+    lane: { id: "lane1", version: "1" },
+    checkpoint: {},
+    packageCheckpoint: null,
+    packageRecord: {},
+    skipPublication: false,
+    env: (_name, fallback) => fallback,
+    packageRepositoryUrl: () => "/repo/",
+    packageCandidateForPublication: () => "p1",
+    publishedRepositoryPath: () => "/repo/Release",
+    exists: async () => true,
+    run: jest.fn(async () => ({ stdout: "sha256:a" })),
+    log: jest.fn(),
+    prepareLaneImagePublication: async () => ({
+      packageProvenanceUrl: "prov",
+      publishedCandidate: "p1",
+      rpmRepoUrl: "rpm",
+      debRepository: "deb",
+    }),
+    selectLaneImageJobs: async () => ({ images: [{ image: "cached" }], imageJobs: targets }),
+    imageTargetsForLane: () => targets,
+    imageInputsMatch: jest.fn(),
+    baseImages: {},
+    baseImageDigests: {},
+    enqueuePublication: jest.fn(),
+    repoRoot: "/repo",
+    runId: "r1",
+    runInteractive: jest.fn(),
+    tempDir: jest.fn(),
+    validationFile: "/validation",
+    createLaneImageRecorder: jest.fn(() => recordImage),
+    createImageWorkflowFields,
+    runLocalImageBuild,
+    completeLaneImage,
+    recordLaneImageResults,
+    workspaceRoot: "/work",
+    localStatus: jest.fn(),
+    withLocalStageLock: jest.fn(),
+    readFile: jest.fn(),
+    assertValidationRecord: jest.fn(),
+    markPublicationVerified: jest.fn(),
+    writeImageProvenance: jest.fn(),
+    writeImageFailureProvenance: jest.fn(),
+    saveStageCheckpoint: jest.fn(),
+    notifyConductor: jest.fn(),
+    mkdir: jest.fn(),
+    recordImage,
+    recordLaneImageResultsMock: recordLaneImageResults,
+  };
+};
+
+test("reuses checkpoints when no image target needs a build", async () => {
+  const input = setup();
+  const result = await runLaneImages(input);
+  expect(result).toMatchObject({ imagesChanged: false, images: [{ image: "cached" }] });
+  expect(input.createImageWorkflowFields).not.toHaveBeenCalled();
+});
+
+test("builds and records selected image targets", async () => {
+  const input = setup([["debian", "debian", "gluster-debian"]]);
+  const result = await runLaneImages(input);
+  expect(result.imagesChanged).toBe(true);
+  expect(input.createImageWorkflowFields).toHaveBeenCalled();
+  expect(input.runLocalImageBuild).toHaveBeenCalled();
+  expect(input.completeLaneImage).toHaveBeenCalledWith(
+    expect.objectContaining({ packageProvenanceUrl: "prov", publishedCandidate: "p1" }),
+  );
+  expect(input.recordLaneImageResultsMock).toHaveBeenCalled();
+});

@@ -1,0 +1,137 @@
+import { EventEmitter } from "node:events";
+import { afterEach, test, expect, jest } from "@jest/globals";
+
+const spawn = jest.fn();
+const createWriteStream = jest.fn();
+const execFileAsync = jest.fn();
+const trace = jest.fn(async () => {});
+jest.unstable_mockModule("node:child_process", () => ({ spawn }));
+jest.unstable_mockModule("node:fs", () => ({ createWriteStream }));
+jest.unstable_mockModule("../../src/lib/values.mjs", () => ({ execFileAsync }));
+jest.unstable_mockModule("../../src/lib/trace.mjs", () => ({ default: trace }));
+const { default: run } = await import("../../src/lib/run.mjs");
+
+const createChild = () => {
+  const child = new EventEmitter();
+  child.stdout = new EventEmitter();
+  child.stderr = new EventEmitter();
+  child.stdin = { write: jest.fn(), end: jest.fn() };
+  return child;
+};
+
+afterEach(() => {
+  spawn.mockReset();
+  createWriteStream.mockReset();
+  execFileAsync.mockReset();
+  trace.mockClear();
+  jest.restoreAllMocks();
+});
+
+test("captures output from a normal command", async () => {
+  execFileAsync.mockResolvedValueOnce({ stdout: "built", stderr: "notice" });
+  await expect(run("build-tool", ["--check"], { capture: true })).resolves.toEqual({
+    stdout: "built",
+    stderr: "notice",
+  });
+  expect(execFileAsync).toHaveBeenCalledWith(
+    "build-tool",
+    ["--check"],
+    expect.objectContaining({ maxBuffer: 64 * 1024 * 1024 }),
+  );
+});
+
+test("writes normal command output when capture is disabled", async () => {
+  const stdout = jest.spyOn(process.stdout, "write").mockImplementation(() => true);
+  const stderr = jest.spyOn(process.stderr, "write").mockImplementation(() => true);
+  execFileAsync.mockResolvedValueOnce({ stdout: "built", stderr: "notice" });
+  await expect(run("build-tool")).resolves.toEqual({ stdout: "built", stderr: "notice" });
+  expect(stdout).toHaveBeenCalledWith("built");
+  expect(stderr).toHaveBeenCalledWith("notice");
+});
+
+test("records failed normal commands before rethrowing", async () => {
+  const error = Object.assign(new Error("tool failed"), { code: 3 });
+  execFileAsync.mockRejectedValueOnce(error);
+  await expect(run("build-tool", [], { cwd: "/workspace", timeout: 50 })).rejects.toBe(error);
+  expect(trace).toHaveBeenCalledWith(
+    "command-end",
+    expect.objectContaining({ exitCode: 3, stdout: "", stderr: "", error: "tool failed" }),
+  );
+});
+
+test("does not write empty output from a normal command", async () => {
+  const stdout = jest.spyOn(process.stdout, "write").mockImplementation(() => true);
+  const stderr = jest.spyOn(process.stderr, "write").mockImplementation(() => true);
+  execFileAsync.mockResolvedValueOnce({ stdout: "", stderr: "" });
+  await expect(run("quiet-tool")).resolves.toEqual({ stdout: "", stderr: "" });
+  expect(stdout).not.toHaveBeenCalled();
+  expect(stderr).not.toHaveBeenCalled();
+});
+
+test("captures streamed output and writes it to the process streams", async () => {
+  const child = createChild();
+  spawn.mockReturnValueOnce(child);
+  const stdout = jest.spyOn(process.stdout, "write").mockImplementation(() => true);
+  const stderr = jest.spyOn(process.stderr, "write").mockImplementation(() => true);
+  const result = run("stream-tool", ["--watch"], { stream: true });
+  child.stdout.emit("data", "out\n");
+  child.stderr.emit("data", "warn\n");
+  child.emit("exit", 0, null);
+  await expect(result).resolves.toEqual({ stdout: "out\n", stderr: "warn\n" });
+  expect(stdout).toHaveBeenCalledWith("out\n");
+  expect(stderr).toHaveBeenCalledWith("warn\n");
+});
+
+test("streams silently to a log and omits captured output", async () => {
+  const child = createChild();
+  const logStream = { write: jest.fn(), end: jest.fn((finish) => finish()) };
+  spawn.mockReturnValueOnce(child);
+  createWriteStream.mockReturnValueOnce(logStream);
+  const stdout = jest.spyOn(process.stdout, "write").mockImplementation(() => true);
+  const stderr = jest.spyOn(process.stderr, "write").mockImplementation(() => true);
+  const result = run("stream-tool", [], {
+    stream: true,
+    logFile: "/state/run.log",
+    silent: true,
+    captureStream: false,
+  });
+  child.stdout.emit("data", "out");
+  child.stderr.emit("data", "warn");
+  child.emit("exit", 0, null);
+  await expect(result).resolves.toEqual({ stdout: "", stderr: "" });
+  expect(logStream.write).toHaveBeenNthCalledWith(1, "out");
+  expect(logStream.write).toHaveBeenNthCalledWith(2, "warn");
+  expect(logStream.end).toHaveBeenCalled();
+  expect(stdout).not.toHaveBeenCalled();
+  expect(stderr).not.toHaveBeenCalled();
+});
+
+test("rejects streamed command failures with captured stderr", async () => {
+  const child = createChild();
+  spawn.mockReturnValueOnce(child);
+  const result = run("stream-tool", [], { stream: true, silent: true });
+  child.stderr.emit("data", " failed \n");
+  child.emit("exit", 2, null);
+  await expect(result).rejects.toMatchObject({
+    message: "stream-tool exited with 2: failed",
+    code: 2,
+    signal: null,
+    stderr: " failed \n",
+  });
+});
+
+test("uses the signal when a streamed command exits without a code", async () => {
+  const child = createChild();
+  spawn.mockReturnValueOnce(child);
+  const result = run("stream-tool", [], { stream: true, silent: true });
+  child.emit("exit", null, "SIGTERM");
+  await expect(result).rejects.toMatchObject({ message: "stream-tool exited with SIGTERM" });
+});
+
+test("rejects when the streamed process cannot start", async () => {
+  const child = createChild();
+  spawn.mockReturnValueOnce(child);
+  const result = run("missing-tool", [], { stream: true, silent: true });
+  child.emit("error", new Error("spawn failed"));
+  await expect(result).rejects.toThrow("spawn failed");
+});

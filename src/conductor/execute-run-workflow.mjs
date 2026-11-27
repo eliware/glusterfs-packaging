@@ -1,0 +1,87 @@
+export default async function executeRunWorkflow({
+  options,
+  runContext,
+  resolvedInputs,
+  laneExecution,
+  runtime,
+  services,
+}) {
+  const { lanes, inputs, baseImageReference, baseDigest } = resolvedInputs;
+  const { runLane, publicationQueue, publicationErrors, stageCheckpoints, laneContext } =
+    laneExecution;
+  const { runId, previous } = runContext;
+  const { dryRun, config } = options;
+  const log = runtime.log;
+  const { results, next } = await services.writeState({
+    lanes,
+    runLane,
+    publicationQueue: publicationQueue(),
+    publicationErrors,
+    dryRun,
+    runId,
+    inputs,
+    previous,
+    stageCheckpoints,
+    baseImageReference,
+    baseDigest,
+    notifyFailure: runtime.notifyFailure,
+    log,
+    NoOpRun: runtime.NoOpRun,
+    metadataVersion: services.metadataVersion,
+    stateFile: config.stateFile,
+    atomicWrite: services.atomicWrite,
+  });
+  const publicationFailed = await services.validatePublication({
+    dryRun,
+    skipPublication: config.skipPublication,
+    log,
+    notifyFailure: runtime.notifyFailure,
+    runId,
+    rebuildCatalog: async () => {
+      const publicationRoot = services.env("PUBLISH_ROOT", "/mnt/pvc/gluster-repository-http");
+      await services.runInteractive(
+        "node",
+        [
+          services.path.join(services.repoRoot, "bin/rebuild-catalog.mjs"),
+          "--publish-root",
+          publicationRoot,
+          "--output",
+          services.path.join(publicationRoot, "metadata/catalog.json"),
+        ],
+        { env: services.processEnv, silent: true },
+      );
+      log("catalog rebuilt from publication records");
+    },
+    reconcileCatalog: () =>
+      services.reconcileCatalog({
+        publicationRoot: services.env("PUBLISH_ROOT", "/mnt/pvc/gluster-repository-http"),
+        metadataVersion: services.metadataVersion,
+        readFile: services.readFile,
+        atomicWrite: services.atomicWrite,
+        log,
+      }),
+    validateFinalPublication: () =>
+      services.validatePublishedArtifacts({
+        results,
+        lanes,
+        publicationRoot: services.env("PUBLISH_ROOT", "/mnt/pvc/gluster-repository-http"),
+        publishedPackageRoot: laneContext.publishedPackageRoot,
+        log,
+      }),
+  });
+  const completedSuccessfully = await services.complete({
+    results,
+    lanes,
+    next,
+    publicationValidationFailed: publicationFailed,
+    runId,
+    dryRun,
+    env: services.env,
+    hasRequiredImageFailure: services.hasRequiredImageFailure,
+    log,
+    generateReleaseReport: services.generateReleaseReport,
+    exists: services.exists,
+    notifyConductor: services.notifyConductor,
+  });
+  return { completedSuccessfully, results };
+}

@@ -1,0 +1,67 @@
+import path from "node:path";
+
+export default async function publishLanePackage({
+  lane,
+  candidate,
+  dryRun,
+  skipPublication,
+  packageCheckpoint,
+  packageRecord,
+  checkpoint,
+  repoRoot,
+  enqueuePublication,
+  mkdir,
+  runInteractive,
+  appendFile,
+  log,
+  saveStageCheckpoint,
+  notifyConductor,
+}) {
+  if (candidate && !dryRun && !skipPublication) {
+    await enqueuePublication(lane.id, async () => {
+      const publicationLog = path.join(candidate, "logs", "publication.log");
+      await mkdir(path.dirname(publicationLog), { recursive: true });
+      try {
+        await runInteractive(
+          "node",
+          [
+            path.join(repoRoot, "bin/publish-package-candidate.mjs"),
+            lane.channel,
+            `${lane.id}-${lane.version}`,
+            candidate,
+          ],
+          {
+            env: { ...process.env, PUBLICATION_DEBUG_LOG: publicationLog },
+            silent: true,
+            logFile: publicationLog,
+          },
+        );
+      } catch (error) {
+        await appendFile(
+          publicationLog,
+          `[conductor] ${new Date().toISOString()} publication failed exit=${error.code ?? "unknown"} signal=${error.signal ?? "none"}\n` +
+            `command=${error.command ?? "node"} ${(error.args ?? []).join(" ")}\n` +
+            `stderr=${error.stderr || "<empty>"}\nstdout=${error.stdout || "<empty>"}\n`,
+        ).catch(() => {});
+        throw error;
+      }
+    });
+    log(`${lane.id}: packages published`);
+  } else if (!packageCheckpoint)
+    log(`${lane.id}: publication skipped`, dryRun ? "dry-run" : "no-publish");
+  if (!packageRecord) return checkpoint;
+  const publishedCheckpoint = { ...checkpoint, package: packageRecord };
+  delete publishedCheckpoint.package_candidate;
+  await saveStageCheckpoint(lane, publishedCheckpoint);
+  await notifyConductor({
+    title: `${lane.id} package checkpoint passed`,
+    description: "Package build, smoke test, provenance, signing, and publication completed.",
+    status: "success",
+    fields: [
+      { name: "Version", value: lane.version },
+      { name: "Format", value: lane.format },
+      { name: "Source", value: lane.sourceCommit.slice(0, 12) },
+    ],
+  });
+  return publishedCheckpoint;
+}

@@ -1,0 +1,82 @@
+import { afterEach, beforeEach, test, expect, jest } from "@jest/globals";
+
+const fs = { readFile: jest.fn(async () => '{"version":1}') };
+const atomicWrite = jest.fn(async () => {});
+const parseJson = jest.fn((value) => JSON.parse(value));
+const stringifyJson = jest.fn((value) => JSON.stringify(value));
+const assertMetadataDocument = jest.fn((value) => value);
+const migrateMetadata = jest.fn(async (document) => ({ document, changed: false }));
+jest.unstable_mockModule("node:fs/promises", () => fs);
+jest.unstable_mockModule("../../../src/lib.mjs", () => ({ atomicWrite }));
+jest.unstable_mockModule("../../../src/serialization.mjs", () => ({ parseJson, stringifyJson }));
+jest.unstable_mockModule("../../../src/metadata/version/assert/document.mjs", () => ({
+  default: assertMetadataDocument,
+}));
+jest.unstable_mockModule("../../../src/metadata/migrations/migrate.mjs", () => ({
+  default: migrateMetadata,
+}));
+const { default: readMetadata } = await import("../../../src/metadata/io/read.mjs");
+
+beforeEach(() => {
+  fs.readFile.mockReset().mockResolvedValue('{"version":1}');
+  atomicWrite.mockReset().mockResolvedValue(undefined);
+  parseJson.mockReset().mockImplementation((value) => JSON.parse(value));
+  stringifyJson.mockReset().mockImplementation((value) => JSON.stringify(value));
+  assertMetadataDocument.mockReset().mockImplementation((value) => value);
+  migrateMetadata
+    .mockReset()
+    .mockImplementation(async (document) => ({ document, changed: false }));
+});
+
+afterEach(() => {
+  jest.restoreAllMocks();
+});
+
+test("reads, migrates, and validates a metadata document", async () => {
+  const document = { metadata_version: "15.2.0", packages: [] };
+  fs.readFile.mockResolvedValueOnce(JSON.stringify(document));
+  migrateMetadata.mockResolvedValueOnce({ document, changed: false });
+  await expect(readMetadata("/catalog.json")).resolves.toEqual(document);
+  expect(parseJson).toHaveBeenCalledWith(JSON.stringify(document), "/catalog.json");
+  expect(migrateMetadata).toHaveBeenCalledWith(document, "/catalog.json");
+  expect(assertMetadataDocument).toHaveBeenCalledWith(document, "/catalog.json", []);
+  expect(atomicWrite).not.toHaveBeenCalled();
+});
+
+test("writes a document when migration changes its contents", async () => {
+  const document = { metadata_version: "15.2.0", packages: [] };
+  const migrated = { ...document, migrated: true };
+  fs.readFile.mockResolvedValueOnce(JSON.stringify(document));
+  migrateMetadata.mockResolvedValueOnce({ document: migrated, changed: true });
+  stringifyJson.mockReturnValueOnce('{"migrated":true}');
+  await expect(
+    readMetadata("/catalog.json", { label: "release catalog", required: ["packages"] }),
+  ).resolves.toEqual(migrated);
+  expect(assertMetadataDocument).toHaveBeenCalledWith(migrated, "release catalog", ["packages"]);
+  expect(atomicWrite).toHaveBeenCalledWith("/catalog.json", '{"migrated":true}');
+});
+
+test("returns null for a missing optional document", async () => {
+  fs.readFile.mockRejectedValueOnce(Object.assign(new Error("missing"), { code: "ENOENT" }));
+  await expect(readMetadata("/optional.json", { allowMissing: true })).resolves.toBeNull();
+});
+
+test("rethrows missing and invalid metadata errors when they are required", async () => {
+  const missing = Object.assign(new Error("missing"), { code: "ENOENT" });
+  fs.readFile.mockRejectedValueOnce(missing);
+  await expect(readMetadata("/required.json")).rejects.toBe(missing);
+
+  const invalid = new Error("invalid JSON");
+  parseJson.mockImplementationOnce(() => {
+    throw invalid;
+  });
+  await expect(readMetadata("/invalid.json", { allowMissing: true })).rejects.toBe(invalid);
+});
+
+test("returns null only for missing optional files after parsing errors", async () => {
+  const missing = Object.assign(new Error("missing"), { code: "ENOENT" });
+  fs.readFile.mockRejectedValueOnce(missing);
+  await expect(
+    readMetadata("/optional.json", { label: "optional", allowMissing: true }),
+  ).resolves.toBeNull();
+});

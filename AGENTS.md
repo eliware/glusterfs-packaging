@@ -1,0 +1,48 @@
+# AGENTS.md
+
+## Project
+
+Maintain GlusterFS package builds, signed repositories, runtime images, and release records.
+
+## Scope and boundaries
+
+Keep package and image release behavior in this repository.
+Keep publication credentials and runtime state outside Git.
+
+## Layout
+
+Keep implementation modules in `src/`.
+Keep launchers in `bin/`.
+Keep tests in `tests/` and fixtures in `test-fixtures/`.
+Keep examples in `examples/`, documentation in `docs/`, and specifications in `specs/`.
+
+## Development
+
+Use Node.js 26 or later and native ESM for maintained JavaScript modules.
+Keep each source module focused on one purpose.
+
+## Validation
+
+Run `npm test` for aggregate validation.
+Run `npm run lint` for lint checks.
+Run `npm run audit` for dependency checks.
+Run `npm run format` to format files.
+Run `npm run format:check` to check formatting.
+
+## Security
+
+Keep credentials, secrets, private data, and runtime state out of Git.
+
+## Changes
+
+Update focused tests and user documentation when behavior changes.
+Describe every user-visible change in `RELEASE_NOTES.md`.
+
+## Application
+
+Run focused tests first during development.
+Pass one or more test paths to `npm test`.
+Run one test file with `npm test -- tests/path/to/example.test.mjs`.
+Run multiple test files with `npm test -- tests/path/to/first.test.mjs tests/path/to/second.test.mjs`.
+Prevent repeated full-suite runs during development.
+Run the full `npm test` suite for final validation before a commit, milestone, or release.

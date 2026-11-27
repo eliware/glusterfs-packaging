@@ -1,0 +1,15 @@
+version: "15.2"
+description: Defines the deterministic release requirements for GlusterFS packaging.
+directives:
+  - id: E-7002.0
+    dos:
+      - Build GlusterFS RPM and DEB packages for the supported distributions.
+      - Sign repository metadata before publication.
+      - Validate packages and runtime images before publication.
+      - Record source commits, package candidates, validation results, and image digests.
+      - Keep credentials and runtime publication state outside Git.
+    donts:
+      - Do not publish a package candidate before its required smoke checks pass.
+      - Do not store signing credentials or private deployment data in the repository.
+    examples:
+      - /eliware/glusterfs-packaging/README.md

@@ -1,228 +1,99 @@
 # [![eliware.org](https://eliware.org/logos/brand.png)](https://discord.gg/M6aTR9eTwN)
 
-Documentation: [docs](docs/README.md) · [specifications](specs/README.md) · [examples](examples/README.md)
+## @eliware/glusterfs-packaging [![License](https://img.shields.io/github/license/eliware/glusterfs-packaging)](https://github.com/eliware/glusterfs-packaging/blob/main/LICENSE) [![CI](https://github.com/eliware/glusterfs-packaging/actions/workflows/ci.yaml/badge.svg)](https://github.com/eliware/glusterfs-packaging/actions/workflows/ci.yaml)
 
-## GlusterFS Packaging
-
-Reproducible GlusterFS package builds, signed repositories, runtime images, and
-provenance records maintained by Eliware.
-
-[![license](https://img.shields.io/github/license/eliware/glusterfs-packaging.svg)](LICENSE)
-[![build status](https://github.com/eliware/glusterfs-packaging/actions/workflows/nodejs.yml/badge.svg)](https://github.com/eliware/glusterfs-packaging/actions/workflows/nodejs.yml)
-
-The public repository and release catalog are available at
-[glusterfs.eliware.org](https://glusterfs.eliware.org/).
+Reproducible GlusterFS package builds, signed repositories, runtime images, and release provenance.
 
 ## Table of Contents
 
-- [Current status](#current-status)
-- [What this repository produces](#what-this-repository-produces)
-- [Release pipeline](#release-pipeline)
-- [Metadata and provenance](#metadata-and-provenance)
-- [Repository website integration](#repository-website-integration)
+- [Features](#features)
+- [Requirements](#requirements)
+- [Setup](#setup)
+- [Usage](#usage)
 - [Development](#development)
-- [Security boundaries](#security-boundaries)
-- [Project layout](#project-layout)
+- [Testing](#testing)
+- [Troubleshooting](#troubleshooting)
+- [Security](#security)
+- [Configuration](#configuration)
+- [Operations](#operations)
 - [Support](#support)
 - [Links](#links)
+- [License](#license)
 
-## Current status
+## Features
 
-This project has moved beyond its initial repository milestone. It now
-operates as a complete release system with:
+This repository builds and validates GlusterFS packages for RPM and DEB repositories.
+It signs repository metadata and records package provenance.
+It builds runtime images for supported distributions and records their validation results.
+The release conductor coordinates builds, checks, and publication metadata.
 
-- Stable and rolling GlusterFS RPM releases for EL10-compatible systems.
-- Native Debian and Ubuntu DEB repositories for Debian 12 and Ubuntu 24.04.
-- Signed repository metadata, checksums, provenance, release manifests, and
-  immutable publication records.
-- Runtime container images for the supported RPM and DEB distributions,
-  published to [GHCR](https://github.com/orgs/eliware/packages).
-- Independent package and image checkpoints so successful work is reusable.
-- Package Smoke-1, package Smoke-2, and container Smoke-3 validation gates.
-- Automated rolling previews with bounded retention.
-- A separate repository HTTP service consumes the published repositories and
-  metadata; its source is maintained in [`eliware/gluster-http`](https://github.com/eliware/gluster-http).
-- Discord notifications for conductor stages, checkpoint completion, and
-  failures.
-- Versioned metadata contracts tied to `package.json`, with ordered migration
-  modules for future metadata-shape changes.
+## Requirements
 
-## What this repository produces
+Use Node.js 26 or later and npm 12 or later for repository validation.
+Use Docker Engine for local container builds and smoke tests.
 
-### Package repositories
+## Setup
 
-RPM repositories are published under:
+Run `npm ci` from the repository root.
+Copy `.env.example` to an untracked `.env` file to set local values.
 
-```text
-https://glusterfs.eliware.org/el10/x86_64/stable/
-https://glusterfs.eliware.org/el10/x86_64/previews/<preview-id>/
-```
+## Usage
 
-APT repositories are published under distribution-specific paths:
-
-```text
-https://glusterfs.eliware.org/debian/bookworm/amd64/stable/
-https://glusterfs.eliware.org/ubuntu/noble/amd64/stable/
-```
-
-RPM and DEB packages are built independently because dependency resolution,
-toolchains, package formats, and repository metadata differ by target.
-
-### Container images
-
-Runtime images are published to GHCR under distribution-specific repositories.
-Stable tags identify the GlusterFS release; rolling tags identify the preview
-date and source commit. Every published image also receives an immutable
-digest recorded in the catalog and provenance records.
-
-Consumers should use the digest recorded by the catalog for reproducible
-deployments rather than relying on mutable convenience tags.
-
-The images are minimal GlusterFS runtime bases. They do not contain a consumer
-application; downstream projects add their own application and configuration.
-
-## Release pipeline
-
-The local conductor is the single release coordinator. It verifies upstream
-inputs and external services, evaluates independent package and image
-checkpoints, dispatches only the incomplete package lanes, and serializes
-publication metadata.
-
-The current package lanes are:
-
-| Lane             | Target                                    |
-| ---------------- | ----------------------------------------- |
-| `epel10-stable`  | EL10-compatible RPM repository            |
-| `epel10-rolling` | EL10-compatible RPM preview repository    |
-| `debian-stable`  | Debian 12 bookworm DEB repository         |
-| `debian-rolling` | Debian 12 bookworm DEB preview repository |
-| `ubuntu-stable`  | Ubuntu 24.04 noble DEB repository         |
-| `ubuntu-rolling` | Ubuntu 24.04 noble DEB preview repository |
-
-Each package lane builds its candidate, runs Smoke-1 in the builder, and
-returns its artifacts and evidence. The conductor then runs serialized local
-Smoke-2 against the candidate, signs and publishes passing repositories, builds
-the corresponding runtime images, runs Smoke-3, publishes passing images to
-GHCR, and records the final catalog/checkpoint/provenance state.
-
-Package and image completion are intentionally independent. A valid package
-checkpoint allows later runs to skip compilation while still completing any
-missing publication, provenance, or image work.
-
-The authoritative stage-by-stage description is
-[`docs/PIPELINE.md`](docs/PIPELINE.md). The shorter operational overview is
-[`AUTOMATION.md`](AUTOMATION.md).
-
-Deferred engineering work and future-release improvements are tracked in
-[`KNOWN_ISSUES.md`](KNOWN_ISSUES.md).
-
-## Metadata and provenance
-
-Every persistent metadata document carries a `metadata_version` identifying
-the newest schema-changing migration. It is deliberately independent of the
-application version in the root `package.json`. When a metadata shape changes,
-a migration is added under [`migrations/`](migrations/) using the target
-package version. Readers apply migrations in order, atomically persist
-successful changes, and reject missing, legacy, unknown, or newer metadata
-versions. Application-only releases leave the marker unchanged.
-
-Provenance records link package candidates to source commits, package
-validation, repository metadata, image inputs, image digests, container
-validation, and signed release manifests. The public catalog exposes hashes
-and public URLs rather than private environment values or local filesystem
-paths.
-
-See [`docs/METADATA.md`](docs/METADATA.md) and
-[`docs/logs.md`](docs/logs.md) for the evidence model.
-
-## Repository website integration
-
-The separate `eliware/gluster-http` repository serves the published package
-repositories, release metadata, provenance records, and shared-storage blog
-posts. Those HTTP-service features and their tests are maintained there; this
-project is the source of truth for the package, image, metadata, and provenance
-contracts that the HTTP service adapts.
+Read the [usage guide](docs/usage.md) for conductor commands and package workflows.
+Read the [release notes](RELEASE_NOTES.md) for release history.
+Browse published packages and records at [glusterfs.eliware.org](https://glusterfs.eliware.org/).
 
 ## Development
 
-### Requirements
+Read [AGENTS.md](AGENTS.md) before you change project files.
+Read [the specifications index](specs/README.md) for maintained project requirements.
+Read [the documentation index](docs/README.md) for pipeline, metadata, and operations guides.
+Keep signing credentials and deployment settings outside the repository.
 
-- Node.js 20 or newer and npm.
-- Git, Docker, GPG, native RPM/DEB tooling, and the relevant build container
-  tools for package development.
-- Chromium/Chrome and the Eliware branding asset are required for wet-run
-  release-card rendering; dry runs do not generate release cards.
+## Testing
 
-Install dependencies and run the core checks:
+Run `npm test` for aggregate validation.
+Run focused tests with `npm test -- tests/path/to/example.test.mjs`.
+Run `npm run lint`, `npm run audit`, and `npm run format:check` when those checks are required alone.
 
-```sh
-npm install
-npm test
-npm run test:gaps
-npm run lint
-npm run check
-```
+## Troubleshooting
 
-Generated build output, coverage, local credentials, and runtime state are
-ignored by Git. Browser screenshots and Lighthouse checks belong to the HTTP
-service repository.
+Read [the troubleshooting guide](docs/troubleshooting.md) when a build or release check fails.
+Check release logs and validation records before you retry a failed stage.
 
-### Local conductor modes
+## Security
 
-The conductor requires an explicit mode:
+Keep signing keys, webhook secrets, and private deployment data out of Git.
+Use operator-managed secret stores for credentials.
 
-```sh
-npm run conductor -- --help
-npm run conductor -- --dry-run
-npm run conductor -- --wet-run
-```
+## Configuration
 
-The systemd service performs its own dry-run preflight before a wet run. It
-requires deployment configuration for workspace, publication, backup, signing,
-registry, and notification settings. Those values belong in private operator
-configuration, never in Git.
+Copy `.env.example` to an untracked `.env` file for local settings.
+Set publication paths, signing credentials, and notification values through operator-managed configuration.
+Read [the metadata guide](docs/METADATA.md) before you change stored release records.
 
-## Security boundaries
+## Operations
 
-- Never commit private keys, passphrases, registry credentials, webhook URLs,
-  kubeconfigs, host inventories, volume IDs, or concrete private network
-  details.
-- Signing and registry credentials are supplied at runtime through external
-  secret configuration.
-- Deployment-specific storage, networking, DNS, Kubernetes, and backup
-  settings remain outside this repository.
-- Published records contain hashes and public references, not secret
-  environment dumps or private filesystem paths.
-- Do not bypass package, repository, provenance, or image smoke-test gates.
-
-## Project layout
-
-```text
-build-config/       target and distribution inputs
-containers/         pinned builder and runtime image definitions
-migrations/         versioned metadata migrations
-scripts/            conductor, build, validation, signing, and publication code
-tests/               unit, integration, smoke, and pipeline checks
-docs/                authoritative pipeline and operational documentation
-releases/            tracked release records
-```
+Run `npm run conductor -- --help` to see local conductor options.
+Use `--dry-run` to inspect a release plan before you start builds.
+Read [the pipeline guide](docs/PIPELINE.md) before you operate the release conductor.
 
 ## Support
 
-For questions, bug reports, or contribution discussion, open an issue in the
-[GitHub repository](https://github.com/eliware/glusterfs-packaging) or join the
-[Eliware Discord community](https://discord.gg/M6aTR9eTwN).
+For help, questions, or to chat with the author and community, visit:
+
+[![Discord](https://eliware.org/logos/discord_96.png)](https://discord.gg/M6aTR9eTwN)[![eliware.org](https://eliware.org/logos/eliware_96.png)](https://discord.gg/M6aTR9eTwN)
+
+**[eliware.org on Discord](https://discord.gg/M6aTR9eTwN)**
 
 ## Links
 
-- [Project website](https://glusterfs.eliware.org/)
-- [Eliware home page](https://eliware.org/)
-- [GitHub repository](https://github.com/eliware/glusterfs-packaging)
-- [Eliware GitHub organization](https://github.com/eliware)
-- [Eli Sterling on GitHub](https://github.com/eli-sterling)
-- [GHCR container packages](https://github.com/orgs/eliware/packages)
-- [Official GlusterFS project](https://www.gluster.org/)
-- [GlusterFS documentation](https://docs.gluster.org/)
-- [GlusterFS source repository](https://github.com/gluster/glusterfs)
-- [GlusterFS issue tracker](https://github.com/gluster/glusterfs/issues)
-- [Eliware Discord](https://discord.gg/M6aTR9eTwN)
+- [Home Page](https://eliware.org)
+- [GitHub Org](https://github.com/eliware)
+- [GitHub Repo](https://github.com/eliware/glusterfs-packaging)
+- [Bug Reports](https://github.com/eliware/glusterfs-packaging/issues)
+- [Discord](https://discord.gg/M6aTR9eTwN)
+
+## License
+
+[MIT © Eliware](LICENSE)

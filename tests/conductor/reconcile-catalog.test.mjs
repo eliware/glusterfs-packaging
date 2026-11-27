@@ -1,0 +1,103 @@
+import { test, expect, jest } from "@jest/globals";
+import path from "node:path";
+import reconcileCatalog from "../../src/conductor/reconcile-catalog.mjs";
+
+jest.useFakeTimers();
+jest.setSystemTime(new Date("2026-01-01T00:00:00.000Z"));
+const root = "/publish";
+const files = [
+  "el10/x86_64/stable/validation.json",
+  "debian/bookworm/amd64/stable/validation.json",
+  "ubuntu/noble/amd64/stable/validation.json",
+];
+const passed = {
+  repository_integrity: { status: "passed" },
+  provenance_verification: { status: "passed" },
+  distributions: [{ id: "debian", package_core: { status: "passed" } }],
+};
+const current = {
+  metadata_version: 1,
+  generated: "old",
+  package_format: "multi-platform",
+  repository_integrity: {
+    status: "passed",
+    detail: "stable RPM and DEB repository validations reconciled",
+  },
+  provenance_verification: {
+    status: "passed",
+    detail: "stable RPM and DEB provenance validations reconciled",
+  },
+  distributions: passed.distributions,
+};
+const makeRead =
+  ({ missing = false, matches = false, failed = false, noDistributions = false } = {}) =>
+  async (file) => {
+    if (file.endsWith("validation.json")) {
+      if (missing && file === path.join(root, files[2])) throw new Error("missing");
+      return JSON.stringify(
+        failed
+          ? { ...passed, repository_integrity: { status: "failed" }, distributions: [] }
+          : noDistributions
+            ? { ...passed, distributions: undefined }
+            : passed,
+      );
+    }
+    if (file.endsWith("catalog.json"))
+      return JSON.stringify(matches ? { stable: { validation: current } } : {});
+    return JSON.stringify(matches ? { validation: current } : {});
+  };
+
+test("defers reconciliation when an input validation is missing", async () => {
+  const log = jest.fn();
+  await expect(
+    reconcileCatalog({
+      publicationRoot: root,
+      metadataVersion: 1,
+      readFile: makeRead({ missing: true }),
+      atomicWrite: jest.fn(),
+      log,
+    }),
+  ).resolves.toBe(false);
+  expect(log).toHaveBeenCalledWith("catalog reconciliation deferred", expect.any(String));
+});
+
+test("leaves a current catalog unchanged", async () => {
+  await expect(
+    reconcileCatalog({
+      publicationRoot: root,
+      metadataVersion: 1,
+      readFile: makeRead({ matches: true }),
+      atomicWrite: jest.fn(),
+      log: jest.fn(),
+    }),
+  ).resolves.toBe(false);
+});
+
+test("repairs catalog validation and marks failed inputs", async () => {
+  const atomicWrite = jest.fn(async () => {});
+  const log = jest.fn();
+  await expect(
+    reconcileCatalog({
+      publicationRoot: root,
+      metadataVersion: 1,
+      readFile: makeRead({ failed: true }),
+      atomicWrite,
+      log,
+    }),
+  ).resolves.toBe(true);
+  expect(atomicWrite).toHaveBeenCalledTimes(2);
+  expect(JSON.parse(atomicWrite.mock.calls[0][1]).repository_integrity.status).toBe("failed");
+  expect(log).toHaveBeenCalledWith("catalog validation repaired", "0 distributions");
+});
+
+test("accepts validation records without distribution details", async () => {
+  const atomicWrite = jest.fn(async () => {});
+  await reconcileCatalog({
+    publicationRoot: root,
+    metadataVersion: 1,
+    readFile: makeRead({ noDistributions: true }),
+    atomicWrite,
+    log: jest.fn(),
+  });
+  expect(JSON.parse(atomicWrite.mock.calls[0][1]).repository_integrity.status).toBe("passed");
+});

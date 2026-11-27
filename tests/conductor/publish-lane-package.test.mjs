@@ -1,0 +1,95 @@
+import { test, expect, jest } from "@jest/globals";
+import publishLanePackage from "../../src/conductor/publish-lane-package.mjs";
+
+jest.useFakeTimers();
+jest.setSystemTime(new Date("2026-01-01T00:00:00.000Z"));
+const base = (overrides = {}) => ({
+  lane: { id: "lane1", channel: "stable", version: "1", format: "deb", sourceCommit: "abc" },
+  candidate: "/candidate",
+  dryRun: false,
+  skipPublication: false,
+  packageCheckpoint: null,
+  packageRecord: { candidate_id: "c1" },
+  checkpoint: { package_candidate: { status: "pending" } },
+  repoRoot: "/repo",
+  enqueuePublication: async (_label, run) => run(),
+  mkdir: async () => {},
+  runInteractive: async () => {},
+  appendFile: async () => {},
+  log: jest.fn(),
+  saveStageCheckpoint: jest.fn(async () => {}),
+  notifyConductor: jest.fn(async () => {}),
+  ...overrides,
+});
+
+test("publishes a package and saves its checkpoint", async () => {
+  const input = base();
+  const result = await publishLanePackage(input);
+  expect(result).toMatchObject({ package: { candidate_id: "c1" } });
+  expect(result).not.toHaveProperty("package_candidate");
+  expect(input.notifyConductor).toHaveBeenCalled();
+});
+
+test("records publication errors and rethrows them", async () => {
+  const appendFile = jest.fn(async () => {});
+  const error = Object.assign(new Error("publish failed"), {
+    code: 1,
+    command: "node",
+    args: ["publish"],
+  });
+  await expect(
+    publishLanePackage(
+      base({
+        runInteractive: async () => {
+          throw error;
+        },
+        appendFile,
+      }),
+    ),
+  ).rejects.toBe(error);
+  expect(appendFile).toHaveBeenCalled();
+});
+
+test("continues when publication log writing fails", async () => {
+  const error = new Error("disk full");
+  await expect(
+    publishLanePackage(
+      base({
+        runInteractive: async () => {
+          throw new Error("publish failed");
+        },
+        appendFile: async () => {
+          throw error;
+        },
+      }),
+    ),
+  ).rejects.toThrow("publish failed");
+});
+
+test("skips publication for dry runs and existing package checkpoints", async () => {
+  const log = jest.fn();
+  await publishLanePackage(base({ dryRun: true, packageRecord: null, log }));
+  expect(log).toHaveBeenCalledWith("lane1: publication skipped", "dry-run");
+  log.mockClear();
+  await publishLanePackage(
+    base({ candidate: undefined, packageCheckpoint: {}, packageRecord: null, log }),
+  );
+  expect(log).not.toHaveBeenCalled();
+});
+
+test("logs when publication is disabled without a package checkpoint", async () => {
+  const log = jest.fn();
+  const checkpoint = { package_candidate: { status: "pending" } };
+  await expect(
+    publishLanePackage(
+      base({
+        skipPublication: true,
+        packageRecord: null,
+        packageCheckpoint: null,
+        checkpoint,
+        log,
+      }),
+    ),
+  ).resolves.toBe(checkpoint);
+  expect(log).toHaveBeenCalledWith("lane1: publication skipped", "no-publish");
+});

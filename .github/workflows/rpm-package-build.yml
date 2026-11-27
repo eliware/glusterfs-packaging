@@ -31,7 +31,7 @@ jobs:
           PACKAGE_VERSION: ${{ inputs.package_version }}
           WORKSPACE_DIR: ${{ inputs.workspace_dir }}
           CANDIDATE_DIR: ${{ inputs.candidate_dir }}
-          BUILD_CONFIG: ${{ github.workspace }}/build-config/el10-x86_64.env
+          BUILD_CONFIG: ${{ github.workspace }}/config/el10-x86_64.env
           REPO_ROOT: ${{ github.workspace }}
           SOURCE_MAIN_DIR: ${{ inputs.workspace_dir }}/source-main
           SOURCE_DIR: ${{ inputs.workspace_dir }}/worktree-${{ inputs.channel }}-rpm
@@ -99,7 +99,7 @@ jobs:
           export STABLE_DIR="$RAM_ROOT/stable"
           export SELINUX_SOURCE_DIR="$RAM_ROOT/selinux-source"
           export CCACHE_DIR="$RAM_ROOT/ccache"
-          node scripts/build-workspace.mjs
+          node bin/build-workspace.mjs
           createrepo_c --update "$OUTPUT_DIR_RAM"
           sha256sum "$OUTPUT_DIR_RAM"/*.rpm > "$OUTPUT_DIR_RAM/SHA256SUMS"
           PACKAGE_FORMAT=rpm \
@@ -107,7 +107,7 @@ jobs:
             SMOKE_RESULT="$RAM_ROOT/validation.json" \
             SMOKE_BRICK_ROOT="$RAM_ROOT/smoke-brick" \
             SMOKE_DISTRIBUTION=centos-stream-10 \
-            node tests/smoke-installed-package.mjs
+            node bin/smoke-installed-package.mjs
           mkdir -p "$CANDIDATE_DIR/rpm"
           cp -a "$OUTPUT_DIR_RAM"/. "$CANDIDATE_DIR/rpm/"
           cp "$RAM_ROOT/validation.json" "$CANDIDATE_DIR/validation.json"
@@ -120,7 +120,7 @@ jobs:
             --slurpfile validation "$RAM_ROOT/validation.json" \
             '{package_format:$format,channel:$channel,source_ref:$source_ref,source_commit:$source_commit,version:$version,package_version:$package_version,candidate_dir:$candidate,build_log:$build_log,smoke_stage:"smoke-1",validation:$validation[0]}' \
             > "$CANDIDATE_DIR/result.json"
-          node scripts/candidate-readiness.mjs \
+          node bin/candidate-readiness.mjs \
             --write \
             --candidate-dir "$CANDIDATE_DIR" \
             --package-dir "$CANDIDATE_DIR/rpm"

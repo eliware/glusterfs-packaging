@@ -1,0 +1,66 @@
+import path from "node:path";
+import { mkdir, readFile } from "node:fs/promises";
+import { env, run } from "../lib.mjs";
+import { mergePackageSmoke2Records } from "./validation.mjs";
+import { assertValidationRecord } from "../validation-schema.mjs";
+
+export default async function runPackageSmoke2Target({
+  lane,
+  packageDir,
+  smokeWorkspace,
+  candidateRoot,
+  target_os,
+  priorRecords,
+  localStatus,
+  withLocalStageLock,
+  log,
+  repoRoot,
+  runId,
+  onResult,
+}) {
+  const status = localStatus(
+    `${lane.id}-smoke-2-${target_os}`,
+    `${lane.id} smoke-2 ${target_os}`,
+    "smoke-2",
+  );
+  const resultFile = path.join(smokeWorkspace, `smoke-2-${target_os}.json`);
+  await mkdir(smokeWorkspace, { recursive: true });
+  await status.update({ state: "queued", percent: 0, eta: "pending", log: "0/0" });
+  log(`${lane.id}: smoke-2 starting locally`, target_os);
+  try {
+    await withLocalStageLock("smoke-2", async () => {
+      await status.update({ state: "in_progress", percent: 50, eta: "running", log: "0/0" });
+      await run("node", [path.join(repoRoot, "bin/run-local-package-smoke.mjs")], {
+        capture: true,
+        env: {
+          ...process.env,
+          PACKAGE_FORMAT: lane.format,
+          REPO_DIR: packageDir,
+          SMOKE_OS: target_os,
+          SMOKE_RESULT: resultFile,
+          CONTAINER_RUNTIME: env("CONTAINER_RUNTIME", "docker"),
+          CONDUCTOR_RUN_ID: runId,
+          UNSIGNED_CANDIDATE: candidateRoot ? "1" : "0",
+        },
+      });
+    });
+    await status.update({ state: "success", percent: 100, eta: "complete", log: "1/1" });
+  } catch (error) {
+    await status.update({
+      state: "failure",
+      percent: 100,
+      eta: "failed",
+      log: "0/1",
+      error: error.message,
+    });
+    throw error;
+  }
+  const validation = JSON.parse(await readFile(resultFile, "utf8"));
+  assertValidationRecord(validation, {
+    coreField: "package_core",
+    label: `${lane.id}/${target_os} smoke-2`,
+  });
+  const record = { target_os, validation, workflow: "local-docker", run_id: runId };
+  await onResult(record, mergePackageSmoke2Records(lane, priorRecords, [record]));
+  return record;
+}

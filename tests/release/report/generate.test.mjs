@@ -1,0 +1,58 @@
+import { jest, test, expect } from "@jest/globals";
+import createFsPromisesMock from "../../../test-fixtures/mocks/fs-promises.mjs";
+
+const fs = createFsPromisesMock(jest);
+const readFile = fs.api.readFile;
+fs.api.readFile = jest.fn(async (file, encoding) =>
+  file instanceof URL ? Buffer.from("<svg />") : readFile(file, encoding),
+);
+const page = {
+  setContent: jest.fn(async () => {}),
+  setViewport: jest.fn(async () => {}),
+  screenshot: jest.fn(async ({ path }) => fs.api.writeFile(path, "png")),
+};
+const browser = { close: jest.fn(async () => {}), newPage: jest.fn(async () => page) };
+const puppeteer = { launch: jest.fn(async () => browser) };
+jest.unstable_mockModule("node:fs/promises", () => fs.api);
+jest.unstable_mockModule("puppeteer", () => ({ default: puppeteer }));
+const { default: generateReleaseReport } = await import("../../../src/release/report/generate.mjs");
+
+test("release report writes the card and report for published lanes", async () => {
+  const result = await generateReleaseReport({
+    runId: "run-1",
+    outputRoot: "/publish",
+    baseUrl: "https://example.test",
+    results: [{ id: "lane-1", status: "published", build: { package_format: "rpm" } }],
+  });
+  expect(result).toMatchObject({
+    cardUrl: "https://example.test/metadata/runs/run-1/release-card.png",
+    successful: 1,
+    total: 1,
+  });
+  expect(browser.close).toHaveBeenCalledTimes(1);
+  expect(fs.files.has("/publish/metadata/latest-release-card.png")).toBe(true);
+});
+
+test("renders partial and failed reports with default paths and closes on render errors", async () => {
+  const results = [
+    {
+      status: "fulfilled",
+      id: "debian-stable",
+      build: { package_format: "deb", distribution: "debian", version: "15.2.0" },
+    },
+    {
+      status: "partial",
+      id: "ubuntu-stable",
+      build: { package_format: "deb", distribution: "ubuntu" },
+    },
+    { status: "failed", id: "epel10-stable", error: "build failed" },
+  ];
+  const failed = await generateReleaseReport({ runId: "run-failed", results });
+  expect(failed).toMatchObject({ successful: 1, partial: 1, total: 3, packageCount: 1 });
+  await generateReleaseReport({ runId: "run-partial", results: results.slice(0, 2) });
+  page.screenshot.mockRejectedValueOnce(new Error("render failed"));
+  await expect(generateReleaseReport({ runId: "run-error", results: [] })).rejects.toThrow(
+    "render failed",
+  );
+  expect(browser.close).toHaveBeenCalledTimes(4);
+});

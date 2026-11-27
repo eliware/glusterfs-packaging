@@ -1,91 +1,137 @@
 {
-    "name": "glusterfs-packaging",
-    "version": "0.1.0",
-    "description": "Reproducible GlusterFS package builds, signed repositories, runtime images, and release provenance.",
-    "keywords": [
-        "glusterfs",
-        "rpm",
-        "dnf",
-        "centos",
-        "repository",
-        "packaging",
-        "debian",
-        "ubuntu",
-        "containers",
-        "provenance",
-        "release-automation"
+  "name": "@eliware/glusterfs-packaging",
+  "version": "15.2.0",
+  "type": "module",
+  "description": "Reproducible GlusterFS package builds, signed repositories, runtime images, and release provenance.",
+  "keywords": [
+    "glusterfs",
+    "rpm",
+    "dnf",
+    "centos",
+    "repository",
+    "packaging",
+    "debian",
+    "ubuntu",
+    "containers",
+    "provenance",
+    "release-automation"
+  ],
+  "private": true,
+  "main": "./bin/conductor.mjs",
+  "bin": {
+    "glusterfs-packaging": "./bin/conductor.mjs"
+  },
+  "scripts": {
+    "test": "eliware-test",
+    "lint": "eliware-test --lint",
+    "audit": "eliware-test --audit",
+    "format": "eliware-test --format",
+    "format:check": "eliware-test --format-check",
+    "check": "npm run check:scripts",
+    "check:scripts": "node scripts/check-syntax.mjs",
+    "verify:provenance": "node scripts/verify-provenance.mjs",
+    "conductor": "node bin/conductor.mjs"
+  },
+  "engines": {
+    "node": ">=26"
+  },
+  "dependencies": {
+    "@eliware/discord-webhook": "^15.0.1"
+  },
+  "devDependencies": {
+    "@eliware/test": "^15.2.0",
+    "prettier": "^3.10.1",
+    "puppeteer": "^25.19.0"
+  },
+  "jest": {
+    "testEnvironment": "node",
+    "testMatch": [
+      "**/tests/**/*.test.mjs"
     ],
-    "type": "module",
-    "main": "scripts/conductor.mjs",
-    "scripts": {
-        "check": "npm run check:scripts",
-        "check:scripts": "node scripts/check-syntax.mjs",
-        "format": "prettier --write scripts tests containers package.json",
-        "format:check": "prettier --check scripts tests containers package.json",
-        "test": "eliware-test --ignore-100x4",
-        "audit": "npm audit --omit=dev --audit-level=moderate --ignore-scripts",
-        "lint": "eliware-test --lint",
-        "verify:provenance": "node scripts/verify-provenance.mjs",
-        "conductor": "node scripts/conductor.mjs"
-    },
-    "devDependencies": {
-        "@eliware/test": "^3.0.0",
-        "prettier": "^3.9.10",
-        "puppeteer": "^25.16.0"
-    },
-    "jest": {
-        "testEnvironment": "node",
-        "testMatch": [
-            "**/?(*.)+(spec|test).[jt]s?(x)",
-            "**/?(*.)+(spec|test).mjs",
-            "**/?(*.)+(spec|test).cjs"
-        ],
-        "setupFiles": [
-            "<rootDir>/tests/setup.mjs"
-        ]
-    },
-    "engines": {
-        "node": ">=26"
-    },
-    "repository": {
-        "type": "git",
-        "url": "git+ssh://git@github.com/eliware/glusterfs-packaging.git"
-    },
-    "author": "Eliware",
-    "license": "MIT",
-    "bugs": {
-        "url": "https://github.com/eliware/glusterfs-packaging/issues"
-    },
-    "homepage": "https://github.com/eliware/glusterfs-packaging#readme",
-    "packageManager": "npm@12.0.2",
-    "private": true,
-    "allowScripts": {
-        "puppeteer@25.8.0": true,
-        "unrs-resolver": false
-    },
-    "dependencies": {
-        "@eliware/discord-webhook": "^15.0.1"
-    },
-    "prettier": {
-        "printWidth": 100,
-        "tabWidth": 2,
-        "useTabs": false,
-        "semi": true,
-        "singleQuote": false,
-        "quoteProps": "as-needed",
-        "jsxSingleQuote": false,
-        "trailingComma": "all",
-        "bracketSpacing": true,
-        "bracketSameLine": false,
-        "arrowParens": "always",
-        "proseWrap": "preserve",
-        "endOfLine": "lf"
-    },
-    "eliware": {
-        "id": "E-7002",
-        "apply": [
-            "general",
-            "application"
-        ]
+    "collectCoverageFrom": [
+      "src/**/*.mjs"
+    ],
+    "coverageReporters": [
+      "text",
+      "json-summary"
+    ],
+    "coverageThreshold": {
+      "global": {
+        "branches": 100,
+        "functions": 100,
+        "lines": 100,
+        "statements": 100
+      }
     }
+  },
+  "prettier": {
+    "printWidth": 100,
+    "tabWidth": 2,
+    "useTabs": false,
+    "semi": true,
+    "singleQuote": false,
+    "quoteProps": "as-needed",
+    "jsxSingleQuote": false,
+    "trailingComma": "all",
+    "bracketSpacing": true,
+    "bracketSameLine": false,
+    "arrowParens": "always",
+    "proseWrap": "preserve",
+    "endOfLine": "lf"
+  },
+  "author": "Eliware <eliware@eliware.org>",
+  "license": "MIT",
+  "repository": {
+    "type": "git",
+    "url": "git+https://github.com/eliware/glusterfs-packaging.git"
+  },
+  "homepage": "https://github.com/eliware/glusterfs-packaging#readme",
+  "bugs": {
+    "url": "https://github.com/eliware/glusterfs-packaging/issues"
+  },
+  "eliware": {
+    "id": "E-7002",
+    "apply": [
+      "general",
+      "application"
+    ],
+    "exempt": [
+      {
+        "ruleId": "E-0.1.0.1.7",
+        "reason": "Retain the custom RPM and DEB candidate build workflows required by the release conductor.",
+        "approver": "Eli",
+        "approvalTimestamp": "2026-11-27T01:12:28Z",
+        "expiry": null,
+        "paths": [
+          ".github/workflows/deb-package-build.yml",
+          ".github/workflows/rpm-package-build.yml"
+        ]
+      }
+    ]
+  },
+  "exports": {
+    ".": "./bin/conductor.mjs",
+    "./src/serialization.mjs": "./src/serialization.mjs",
+    "./src/metadata/io.mjs": "./src/metadata/io.mjs",
+    "./src/metadata/version.mjs": "./src/metadata/version.mjs",
+    "./src/metadata/migrations.mjs": "./src/metadata/migrations.mjs",
+    "./src/image/labels.mjs": "./src/image/labels.mjs",
+    "./src/base-image-inputs.mjs": "./src/base-image-inputs.mjs",
+    "./src/image/identifiers.mjs": "./src/image/identifiers.mjs",
+    "./src/publication/paths.mjs": "./src/publication/paths.mjs",
+    "./src/local-image/build.mjs": "./src/local-image/build.mjs",
+    "./src/local-image/publish.mjs": "./src/local-image/publish.mjs",
+    "./src/validation-schema.mjs": "./src/validation-schema.mjs",
+    "./src/conductor-status.mjs": "./src/conductor-status.mjs",
+    "./src/discord-notifier.mjs": "./src/discord-notifier.mjs",
+    "./src/lane-config.mjs": "./src/lane-config.mjs",
+    "./src/candidate-readiness.mjs": "./src/candidate-readiness.mjs",
+    "./src/audit-ghcr-catalog.mjs": "./src/audit-ghcr-catalog.mjs",
+    "./src/lib.mjs": "./src/lib.mjs",
+    "./src/local-image/result.mjs": "./src/local-image/result.mjs",
+    "./src/docker-hub/auth.mjs": "./src/docker-hub/auth.mjs",
+    "./src/docker-hub/quota.mjs": "./src/docker-hub/quota.mjs",
+    "./src/package/validation.mjs": "./src/package/validation.mjs",
+    "./src/release/report.mjs": "./src/release/report.mjs"
+  }
 }

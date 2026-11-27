@@ -1,14 +1,13 @@
+import { test, expect } from "@jest/globals";
 import {
   CONTAINER_CHECKS,
   PACKAGE_CHECKS,
   markPublicationVerified,
   assertValidationRecord,
-} from "../scripts/validation-schema.mjs";
+} from "../src/validation-schema.mjs";
 
 const record = (checks, coreField) => ({
-  checks: Object.fromEntries(
-    checks.map((check) => [check, { status: "passed" }]),
-  ),
+  checks: Object.fromEntries(checks.map((check) => [check, { status: "passed" }])),
   distributions: [{ [coreField]: { status: "passed" } }],
 });
 

@@ -1,7 +1,7 @@
 #!/usr/bin/env node
 import { spawn } from "node:child_process";
 import { writeFile } from "node:fs/promises";
-import { withMetadataVersion } from "../src/metadata/version.mjs";
+import writeContainerSmokeResult from "../src/package/smoke/container-result.mjs";
 
 const smokeMount = "/" + ["tmp", "gluster-smoke"].join("/");
 const smokeBrick = "/" + ["var", "lib", "gluster", "smoke-brick"].join("/");
@@ -69,33 +69,17 @@ const core = await runContainer(
 const status = core.code === 0 ? "passed" : "failed";
 const detail =
   `${core.stdout}${core.stderr}`.trim().split("\n").slice(-3).join("; ") || "no detail";
-const validation = withMetadataVersion({
-  run_id: conductorRunId,
+const validation = await writeContainerSmokeResult({
+  runId: conductorRunId,
+  resultFile,
+  distribution: distributionId,
+  label,
+  status,
+  detail,
+  repositoryDetail: "verified by the conductor against the package repository",
+  provenanceDetail: "generated and verified by the conductor after image publication",
   generated: new Date().toISOString().replace(/\.\d{3}Z$/, "Z"),
-  repository_integrity: {
-    status: "not-tested",
-    detail: "verified by the conductor against the package repository",
-  },
-  provenance_verification: {
-    status: "not-tested",
-    detail: "generated and verified by the conductor after image publication",
-  },
-  checks: {
-    install: { status },
-    cli_available: { status },
-    volume_create_mount: { status },
-    file_lifecycle: { status },
-    volume_unmount_delete: { status },
-    service_shutdown: { status },
-  },
-  distributions: [
-    {
-      id: distributionId,
-      label,
-      container_core: { status, detail },
-    },
-  ],
+  write: writeFile,
 });
-await writeFile(resultFile, `${JSON.stringify(validation, null, 2)}\n`);
 console.log(JSON.stringify(validation, null, 2));
 if (core.code !== 0) process.exit(1);

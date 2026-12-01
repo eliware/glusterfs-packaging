@@ -1,0 +1,36 @@
+import { expect, jest, test } from "@jest/globals";
+import writeContainerSmokeResult from "../../../src/package/smoke/container-result.mjs";
+
+test("writes a container lifecycle result with shared check statuses", async () => {
+  const write = jest.fn(async () => {});
+  const validation = await writeContainerSmokeResult({
+    runId: "run-1",
+    resultFile: "/result.json",
+    distribution: "centos-stream-10",
+    label: "CentOS Stream 10",
+    status: "passed",
+    detail: "lifecycle passed",
+    repositoryDetail: "checked later",
+    provenanceDetail: "checked later",
+    generated: "2026-12-01T12:00:00Z",
+    write,
+  });
+  expect(validation.checks).toEqual(
+    Object.fromEntries(
+      [
+        "install",
+        "cli_available",
+        "volume_create_mount",
+        "file_lifecycle",
+        "volume_unmount_delete",
+        "service_shutdown",
+      ].map((name) => [name, { status: "passed" }]),
+    ),
+  );
+  expect(validation.distributions[0]).toEqual({
+    id: "centos-stream-10",
+    label: "CentOS Stream 10",
+    container_core: { status: "passed", detail: "lifecycle passed" },
+  });
+  expect(write).toHaveBeenCalledWith("/result.json", expect.stringContaining('"run_id": "run-1"'));
+});

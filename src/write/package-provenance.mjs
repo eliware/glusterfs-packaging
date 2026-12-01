@@ -3,6 +3,7 @@ import os from "node:os";
 import path from "node:path";
 import { repoRoot, runInteractive } from "../lib.mjs";
 import createPackageProvenanceWriterArgs from "./package-provenance/arguments.mjs";
+import stagePackageProvenanceAssets from "./package-provenance/assets.mjs";
 
 export default async function writePackageProvenance(
   { outputDir, packageRoot, recordFile, format, assets = [] } = {},
@@ -52,26 +53,14 @@ export default async function writePackageProvenance(
     }
     const stagedAssets = path.join(stage, "assets");
     await createDir(stagedAssets, { recursive: true });
-    const suppliedAssetNames = new Set(assets.map(([, file]) => path.basename(file)));
-    try {
-      for (const name of await list(path.join(outputDir, "assets")))
-        if (name !== "publication.log" && !suppliedAssetNames.has(name))
-          await copy(path.join(outputDir, "assets", name), path.join(stagedAssets, name));
-    } catch {
-      // Continue when the output directory has no generated assets.
-    }
-    for (const [label, file] of assets) {
-      if (!label || !file) throw new Error("--asset requires LABEL FILE");
-      const destination = path.join(stagedAssets, path.basename(file));
-      if (
-        await pathAccess(destination)
-          .then(() => true)
-          .catch(() => false)
-      )
-        throw new Error(`duplicate provenance asset basename: ${path.basename(file)}`);
-      await copy(file, destination);
-    }
-    const stagedAssetNames = await list(stagedAssets);
+    const stagedAssetNames = await stagePackageProvenanceAssets({
+      outputDir,
+      stagedAssets,
+      assets,
+      list,
+      copy,
+      pathAccess,
+    });
     const writerArgs = createPackageProvenanceWriterArgs({
       root,
       outputDir,

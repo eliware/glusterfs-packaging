@@ -1,4 +1,6 @@
 import { test, expect } from "@jest/globals";
 import method from "../../src/conductor-status/progress.mjs";
+import { formatStatusProgress } from "../../src/conductor-status.mjs";
 
-test("exposes the format status progress method", () => expect(typeof method).toBe("function"));
+test("exports the progress formatter through the public module", () =>
+  expect(formatStatusProgress).toBe(method));

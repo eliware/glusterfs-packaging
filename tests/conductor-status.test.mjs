@@ -43,6 +43,7 @@ test("formats build status progress and complete status lines", () => {
     "in_progress stage=package-build 42% eta=3m log=120/8533 run=run-1 lane=epel10-stable",
   );
   expect(formatStatusProgress({ image_log: "12/40" })).toBe("image-log=12/40");
+  expect(formatStatusProgress({})).toBe("0% eta=pending log=0/0");
 });
 
 test("creates a normalized local status document", () => {

@@ -1,4 +1,6 @@
 import { test, expect } from "@jest/globals";
 import method from "../../../src/image/identifiers/stable-tags.mjs";
+import { stableImageTags } from "../../../src/image/identifiers.mjs";
 
-test("exposes the stable tag method", () => expect(typeof method).toBe("function"));
+test("exports stable tag generation through the public identifiers module", () =>
+  expect(stableImageTags).toBe(method));

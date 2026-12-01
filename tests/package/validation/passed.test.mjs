@@ -1,4 +1,6 @@
 import { test, expect } from "@jest/globals";
 import method from "../../../src/package/validation/passed.mjs";
+import { packageSmoke2Passed } from "../../../src/package/validation.mjs";
 
-test("exposes the package smoke result check method", () => expect(typeof method).toBe("function"));
+test("exports smoke result checks through the validation module", () =>
+  expect(packageSmoke2Passed).toBe(method));

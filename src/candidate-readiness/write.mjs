@@ -1,20 +1,10 @@
 import crypto from "node:crypto";
 import path from "node:path";
-import { mkdir, open, readFile, readdir, rename, rm } from "node:fs/promises";
+import { mkdir, readFile, readdir, rm } from "node:fs/promises";
+import durableWrite from "./durable-write.mjs";
 const MANIFEST_NAME = ".candidate-manifest.json";
 const READY_NAME = ".candidate-ready.json";
 const digestBuffer = (contents) => crypto.createHash("sha256").update(contents).digest("hex");
-async function durableWrite(file, contents) {
-  const temporary = `${file}.${process.pid}.${crypto.randomUUID()}.tmp`;
-  const handle = await open(temporary, "w");
-  try {
-    await handle.writeFile(contents);
-    await handle.sync();
-  } finally {
-    await handle.close();
-  }
-  await rename(temporary, file);
-}
 async function walkFiles(root, current = root, output = []) {
   for (const entry of await readdir(current, { withFileTypes: true })) {
     if (entry.name === MANIFEST_NAME || entry.name === READY_NAME) continue;

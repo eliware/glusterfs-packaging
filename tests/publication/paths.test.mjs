@@ -1,26 +1,6 @@
 import { test, expect } from "@jest/globals";
-import {
-  packagePublicationRelativePath,
-  publicationFile,
-  publicationRelativePath,
-} from "../../src/publication/paths.mjs";
+import { publicationFile, publicationRelativePath } from "../../src/publication/paths.mjs";
 import path from "node:path";
-
-test.each([
-  ["rpm", "epel10", undefined, "el10/x86_64/previews/rolling-abc"],
-  ["deb", "debian", "bookworm", "debian/bookworm/amd64/previews/rolling-abc"],
-  ["deb", "ubuntu", "noble", "ubuntu/noble/amd64/previews/rolling-abc"],
-])("builds the %s preview publication path", (packageFormat, distribution, suite, expected) => {
-  expect(
-    packagePublicationRelativePath({
-      packageFormat,
-      distribution,
-      suite,
-      channel: "preview",
-      candidate: "rolling-abc",
-    }),
-  ).toBe(expected);
-});
 
 test.each([
   ["/metadata/runs/run/image/provenance.json", "metadata/runs/run/image/provenance.json"],

@@ -13,6 +13,14 @@ test("builds stable and preview RPM publication paths", () => {
       candidate: "epel10-rolling-2026.11.27-abcdef",
     }),
   ).toBe("el10/x86_64/previews/epel10-rolling-2026.11.27-abcdef");
+  expect(
+    packagePublicationRelativePath({
+      packageFormat: "rpm",
+      distribution: "epel10",
+      channel: "preview",
+      candidate: "rolling-abc",
+    }),
+  ).toBe("el10/x86_64/previews/rolling-abc");
 });
 
 test("builds Debian publication paths and validates required values", () => {
@@ -32,6 +40,24 @@ test("builds Debian publication paths and validates required values", () => {
       candidate: "ubuntu-preview-1",
     }),
   ).toBe("ubuntu/noble/amd64/previews/ubuntu-preview-1");
+  expect(
+    packagePublicationRelativePath({
+      packageFormat: "deb",
+      distribution: "debian",
+      suite: "bookworm",
+      channel: "preview",
+      candidate: "rolling-abc",
+    }),
+  ).toBe("debian/bookworm/amd64/previews/rolling-abc");
+  expect(
+    packagePublicationRelativePath({
+      packageFormat: "deb",
+      distribution: "ubuntu",
+      suite: "noble",
+      channel: "preview",
+      candidate: "rolling-abc",
+    }),
+  ).toBe("ubuntu/noble/amd64/previews/rolling-abc");
   expect(() => packagePublicationRelativePath({ distribution: "debian" })).toThrow(
     "package format is required",
   );

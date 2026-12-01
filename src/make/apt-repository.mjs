@@ -1,6 +1,7 @@
 import path from "node:path";
 import { copyFile, mkdir, readdir, rm, writeFile } from "node:fs/promises";
 import { env, run } from "../lib.mjs";
+import signAptRelease from "../sign/apt/release.mjs";
 
 export default async function makeAptRepository(
   repository = path.resolve(process.argv[2] || env("APT_REPO_ROOT", "")),
@@ -65,48 +66,6 @@ export default async function makeAptRepository(
   ).stdout;
   const releaseFile = path.join(repository, "dists", suite, "Release");
   await write(releaseFile, release);
-  const key = readEnv("APT_SIGNING_KEY", readEnv("RPM_SIGNING_KEY", ""));
-  if (key) {
-    const passphrase = readEnv(
-      "APT_SIGNING_PASSPHRASE_FILE",
-      readEnv("RPM_SIGNING_PASSPHRASE_FILE", ""),
-    );
-    const extra = passphrase
-      ? ["--no-tty", "--pinentry-mode", "loopback", "--passphrase-file", passphrase]
-      : ["--no-tty", "--pinentry-mode", "loopback"];
-    const signingEnv = { ...environment };
-    delete signingEnv.GPG_TTY;
-    await execute(
-      "gpg",
-      [
-        "--batch",
-        "--yes",
-        ...extra,
-        "--clearsign",
-        "--local-user",
-        key,
-        "--output",
-        path.join(repository, "dists", suite, "InRelease"),
-        releaseFile,
-      ],
-      { env: signingEnv },
-    );
-    await execute(
-      "gpg",
-      [
-        "--batch",
-        "--yes",
-        ...extra,
-        "--armor",
-        "--detach-sign",
-        "--local-user",
-        key,
-        "--output",
-        path.join(repository, "dists", suite, "Release.gpg"),
-        releaseFile,
-      ],
-      { env: signingEnv },
-    );
-  }
+  await signAptRelease({ releaseFile, suite, repository, readEnv, execute, environment });
   log("APT repository generated: " + repository);
 }

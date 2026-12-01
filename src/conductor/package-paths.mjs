@@ -1,34 +1,29 @@
 import path from "node:path";
+import packagePublicationRelativePath from "../publication/paths/package-relative.mjs";
+import catalogRepositoryLinks from "../catalog-repositories.mjs";
 
 export default function createPackagePaths(env) {
-  const publishedPackageRoot = (lane) => {
-    const root = env("PUBLISH_ROOT", "/mnt/pvc/gluster-repository-http");
-    const candidate = `${lane.id}-${lane.version}`;
-    if (lane.format === "rpm")
-      return path.posix.join(
-        root,
-        "el10",
-        "x86_64",
-        lane.channel === "preview" ? "previews" : "stable",
-        ...(lane.channel === "preview" ? [candidate] : []),
-      );
-    return path.posix.join(
-      root,
-      lane.distribution,
-      lane.suite,
-      "amd64",
-      lane.channel === "preview" ? "previews" : "stable",
-      ...(lane.channel === "preview" ? [candidate] : []),
+  const candidateFor = (lane) => `${lane.id}-${lane.version}`;
+  const publicationOptions = (lane) => ({
+    packageFormat: lane.format,
+    distribution: lane.distribution,
+    suite: lane.suite,
+    channel: lane.channel,
+    candidate: candidateFor(lane),
+  });
+  const publishedPackageRoot = (lane) =>
+    path.posix.join(
+      env("PUBLISH_ROOT", "/mnt/pvc/gluster-repository-http"),
+      packagePublicationRelativePath(publicationOptions(lane)),
     );
-  };
   const publishedRepositoryPath = (lane) =>
     path.posix.join(
       publishedPackageRoot(lane),
       lane.format === "rpm" ? "repodata/repomd.xml" : "dists/stable/Release",
     );
-  const packageRepositoryUrl = (lane, candidate = `${lane.id}-${lane.version}`) =>
-    lane.format === "rpm"
-      ? `/el10/x86_64/${lane.channel === "preview" ? `previews/${candidate}` : "stable"}/`
-      : `/${lane.distribution}/${lane.suite}/amd64/${lane.channel === "preview" ? `previews/${candidate}` : "stable"}/`;
+  const packageRepositoryUrl = (lane, candidate = candidateFor(lane)) =>
+    catalogRepositoryLinks({ ...publicationOptions(lane), candidate }).repositories[
+      lane.format === "rpm" ? "rpm" : "deb"
+    ];
   return { publishedPackageRoot, publishedRepositoryPath, packageRepositoryUrl };
 }

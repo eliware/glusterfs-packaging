@@ -3,6 +3,7 @@ import { readFile as read, stat as getStat } from "node:fs/promises";
 import path from "node:path";
 import { run as runCommand } from "./lib.mjs";
 import verifyProvenanceSignature from "./verify-provenance/signature.mjs";
+import resolveProvenancePath from "./verify-provenance/paths.mjs";
 
 export default async function verifyProvenance(directory = process.argv[2], dependencies = {}) {
   const {
@@ -34,24 +35,14 @@ export default async function verifyProvenance(directory = process.argv[2], depe
       }),
   );
   const listedPaths = new Set((provenance.files || []).map((file) => file.path));
-  const safePath = (value) => {
-    if (!value || path.isAbsolute(value) || value.includes("\\"))
-      throw new Error(`invalid provenance path: ${value}`);
-    const normalized = path.posix.normalize(value);
-    if (normalized === "." || normalized.startsWith("../") || normalized.includes("/../"))
-      throw new Error(`invalid provenance path: ${value}`);
-    return normalized;
-  };
   for (const file of expected.keys())
-    if (!listedPaths.has(file) || safePath(file) !== file)
+    if (
+      !listedPaths.has(file) ||
+      resolveProvenancePath(file, { directory, treeRoot }).relativePath !== file
+    )
       throw new Error(`checksum manifest contains unlisted file: ${file}`);
   for (const file of provenance.files || []) {
-    const relativePath = safePath(file.path);
-    const fileRoot = relativePath.startsWith("assets/") ? directory : treeRoot;
-    const filePath = path.resolve(fileRoot, relativePath);
-    const relativeToRoot = path.relative(path.resolve(fileRoot), filePath);
-    if (relativeToRoot.startsWith("..") || path.isAbsolute(relativeToRoot))
-      throw new Error(`provenance path escapes root: ${file.path}`);
+    const { filePath } = resolveProvenancePath(file.path, { directory, treeRoot });
     const info = await stat(filePath);
     const digest = createHash("sha256")
       .update(await readFile(filePath))

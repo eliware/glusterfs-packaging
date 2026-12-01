@@ -8,8 +8,8 @@ test("adds the current metadata version to a smoke validation record", () => {
   });
 });
 
-test("rejects a record with an unsupported metadata version", () => {
-  expect(() => createPackageSmokeValidationRecord({ metadata_version: "0.0.1" })).toThrow(
-    "metadata version 0.0.1 is unsupported",
+test("rejects a legacy metadata version field", () => {
+  expect(() => createPackageSmokeValidationRecord({ meta_version: "1.0.0" })).toThrow(
+    "metadata document uses legacy meta_version",
   );
 });

@@ -25,15 +25,12 @@ test("writes sorted file hashes and atomic ready markers", async () => {
     file_count: 2,
   });
   expect(fs.api.rename).toHaveBeenCalledTimes(2);
-});
-
-test("writes an empty manifest when the candidate and package paths match", async () => {
   const directory = "/workspace/empty-candidate";
   await fs.api.mkdir(directory, { recursive: true });
-  const result = await writeManifest({ candidateDir: directory, packageDir: directory });
-  expect(result.manifest.package_dir).toBe(".");
-  expect(result.manifest.files).toEqual([]);
-  expect(JSON.parse(await fs.api.readFile(result.readyPath, "utf8")).file_count).toBe(0);
+  const emptyResult = await writeManifest({ candidateDir: directory, packageDir: directory });
+  expect(emptyResult.manifest.package_dir).toBe(".");
+  expect(emptyResult.manifest.files).toEqual([]);
+  expect(JSON.parse(await fs.api.readFile(emptyResult.readyPath, "utf8")).file_count).toBe(0);
 });
 
 test("rejects package folders with unsupported entries", async () => {

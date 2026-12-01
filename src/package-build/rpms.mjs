@@ -12,6 +12,7 @@ import {
 import pythonPatchAction from "../python-patch.mjs";
 import prepareRpmSource from "./rpms/prepare-source.mjs";
 import configureRpmSource from "./rpms/configure-source.mjs";
+import collectRpmArtifacts from "./rpms/collect-artifacts.mjs";
 
 export default async function buildRpms() {
   const configFile = env("BUILD_CONFIG", path.join(repoRoot, "config/el10-x86_64.env"));
@@ -68,9 +69,6 @@ export default async function buildRpms() {
     cwd: sourceDir,
     env: buildEnv,
   });
-  for (const file of await readdir(path.join(sourceDir, "extras/LinuxRPM")))
-    if (file.endsWith(".rpm"))
-      await copyFile(path.join(sourceDir, "extras/LinuxRPM", file), path.join(outputDir, file));
   if (!(await exists(path.join(selinuxDir, "glusterfs-selinux.spec"))))
     await runInteractive("git", [
       "clone",
@@ -83,8 +81,11 @@ export default async function buildRpms() {
     ]);
   for (const target of ["prep", "rpms", "srcrpm"])
     await runInteractive("make", [target], { cwd: selinuxDir });
-  for (const file of await readdir(selinuxDir))
-    if (file.endsWith(".rpm"))
-      await copyFile(path.join(selinuxDir, file), path.join(outputDir, file));
+  await collectRpmArtifacts({
+    directories: [path.join(sourceDir, "extras/LinuxRPM"), selinuxDir],
+    outputDir,
+    list: readdir,
+    copyFile,
+  });
   console.log(`Built packages into ${outputDir}`);
 }

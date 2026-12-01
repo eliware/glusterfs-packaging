@@ -2,7 +2,8 @@ import path from "node:path";
 import { copyFile, mkdir, readFile, writeFile } from "node:fs/promises";
 import { withMetadataVersion } from "../../metadata/version.mjs";
 import buildPlatformData from "./platform-data.mjs";
-import buildReleaseCardHtml from "./card-html.mjs";
+import buildReleaseCardHtml from "./card/html.mjs";
+import buildReleaseCardFields from "./card/fields.mjs";
 import renderReleaseCard from "./render-card.mjs";
 import updateLatestReleaseArtifacts from "./update-latest.mjs";
 export default async function generateReleaseReport({
@@ -38,9 +39,8 @@ export default async function generateReleaseReport({
   const cardUrl = `${baseUrl}/metadata/runs/${runId}/release-card.png`;
   const reportUrl = `${baseUrl}/metadata/runs/${runId}/release-report.json`;
   const latestCardUrl = `${baseUrl}/metadata/latest-release-card.png`;
-  const card = buildReleaseCardHtml({
+  const html = buildReleaseCardHtml({
     data,
-    baseUrl,
     status,
     statusColor,
     logoData,
@@ -50,8 +50,7 @@ export default async function generateReleaseReport({
     packageCount,
     images,
   });
-  const html = card.html;
-  const fields = card.fields;
+  const fields = buildReleaseCardFields({ data, baseUrl });
   const htmlPath = path.join(directory, "release-card.html");
   const pngPath = path.join(directory, "release-card.png");
   const reportPath = path.join(directory, "release-report.json");

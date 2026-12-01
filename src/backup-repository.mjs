@@ -8,6 +8,7 @@ import {
 import path from "node:path";
 import { randomUUID } from "node:crypto";
 import { env as readEnv, run as runCommand } from "./lib.mjs";
+import rotateBackupGenerations from "./backup/rotate-generations.mjs";
 
 export default async function backupRepository(dependencies = {}) {
   const {
@@ -54,19 +55,6 @@ export default async function backupRepository(dependencies = {}) {
       .filter((entry) => entry.isDirectory() && /^\d+$/.test(entry.name))
       .map((entry) => Number(entry.name))
       .sort((left, right) => left - right);
-  const rotate = async (root) => {
-    await mkdir(root, { recursive: true });
-    await remove(path.join(root, String(retention)), { recursive: true, force: true });
-    for (let generation = retention - 1; generation >= 1; generation -= 1) {
-      const source = path.join(root, String(generation));
-      const destination = path.join(root, String(generation + 1));
-      try {
-        await move(source, destination);
-      } catch (error) {
-        if (error.code !== "ENOENT") throw error;
-      }
-    }
-  };
   const staging = path.join(backupRoot, `.staging-${processId}-${uuid()}`);
   await mkdir(staging, { recursive: true });
   try {
@@ -91,7 +79,7 @@ export default async function backupRepository(dependencies = {}) {
         "",
       ].join("\n"),
     );
-    await rotate(backupRoot);
+    await rotateBackupGenerations({ root: backupRoot, retention, mkdir, remove, move });
     await move(staging, path.join(backupRoot, "1"));
     await retry("remote rotation", "ssh", [
       "-o",

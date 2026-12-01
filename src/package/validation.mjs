@@ -1,4 +1,5 @@
 export { default as packageSmoke2Targets } from "./validation/targets.mjs";
+export { default as packageSmoke2Directory } from "./validation/directory.mjs";
 export { default as packageCheckpointInputsMatch } from "./validation/checkpoint-inputs-match.mjs";
 export { default as packageCandidateForPublication } from "./validation/candidate-for-publication.mjs";
 export { default as attachPublishedPackageCheckpoint } from "./validation/attach-checkpoint.mjs";

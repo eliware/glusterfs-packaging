@@ -1,4 +1,3 @@
-import path from "node:path";
 import { env, exists } from "../lib.mjs";
 import { waitForCandidate } from "../candidate-readiness.mjs";
 import {
@@ -7,6 +6,7 @@ import {
   packageSmoke2Targets,
 } from "./validation.mjs";
 import runPackageSmoke2Target from "./lane-target.mjs";
+import packageSmoke2Directory from "./validation/directory.mjs";
 export default async function runPackageSmoke2({
   lane,
   packageRoot,
@@ -36,7 +36,7 @@ export default async function runPackageSmoke2({
         ],
       },
     }));
-  const packageDir = resolveSmokePackageDir(lane, packageRoot, candidateRoot);
+  const packageDir = packageSmoke2Directory({ lane, packageRoot, candidateRoot });
   if (!(await exists(packageDir)))
     throw new Error(`${lane.id}: package directory for smoke-2 is missing: ${packageDir}`);
   if (candidateRoot) {
@@ -72,10 +72,4 @@ export default async function runPackageSmoke2({
   const merged = mergePackageSmoke2Records(lane, priorRecords, results);
   log(`${lane.id}: smoke-2 passed`, merged.map(({ target_os }) => target_os).join(","));
   return merged;
-}
-function resolveSmokePackageDir(lane, packageRoot, candidateRoot) {
-  if (lane.format === "rpm") return candidateRoot ? path.join(packageRoot, "rpm") : packageRoot;
-  return candidateRoot
-    ? path.join(packageRoot, "deb", lane.distribution, lane.suite, "amd64", lane.version)
-    : packageRoot;
 }

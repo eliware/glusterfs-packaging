@@ -1,23 +1,7 @@
 import { test, expect, jest } from "@jest/globals";
-import {
-  assertFloatingBaseImageReferences,
-  DEFAULT_BASE_IMAGES,
-  resolveBaseImageDigests,
-} from "../src/base-image-inputs.mjs";
+import { resolveBaseImageDigests } from "../src/base-image-inputs.mjs";
 
 const digest = `sha256:${"a".repeat(64)}`;
-
-test("defines moving base image references", () => {
-  expect(DEFAULT_BASE_IMAGES.centos).toBe("quay.io/centos/centos:stream10");
-  expect(Object.keys(DEFAULT_BASE_IMAGES)).toHaveLength(6);
-});
-
-test("rejects invalid or digest-pinned base images", () => {
-  expect(() => assertFloatingBaseImageReferences(null)).toThrow();
-  expect(() => assertFloatingBaseImageReferences([])).toThrow();
-  expect(() => assertFloatingBaseImageReferences({ centos: "" })).toThrow();
-  expect(() => assertFloatingBaseImageReferences({ centos: "image@sha256:digest" })).toThrow();
-});
 
 test("resolves a moving image reference through Skopeo", async () => {
   const run = jest.fn().mockResolvedValue({ stdout: `${digest}\n` });

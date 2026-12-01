@@ -1,4 +1,6 @@
 import path from "node:path";
+import collectLabeledTreeFiles from "./files/labeled-tree.mjs";
+import collectTreeRootFiles from "./files/tree-root.mjs";
 
 export default async function collectProvenanceFiles({
   outputDir,
@@ -24,23 +26,6 @@ export default async function collectProvenanceFiles({
     if (!info.isFile()) throw new Error(`${label} is not a file: ${file}`);
     files.push({ label, path: publicPath, ...(await hashFile(file)) });
   };
-  const walk = async (directory, prefix) => {
-    for (const entry of await readDir(directory, { withFileTypes: true })) {
-      const file = path.join(directory, entry.name);
-      if (entry.isDirectory()) await walk(file, `${prefix}/${entry.name}`);
-      else if (entry.isFile()) await addFile(`${prefix}/${entry.name}`, file);
-      else throw new Error(`provenance tree contains unsupported entry: ${file}`);
-    }
-  };
-  const walkRoot = async (directory, prefix = "") => {
-    for (const entry of await readDir(directory, { withFileTypes: true })) {
-      const file = path.join(directory, entry.name);
-      const relative = prefix ? `${prefix}/${entry.name}` : entry.name;
-      if (entry.isDirectory()) await walkRoot(file, relative);
-      else if (entry.isFile()) await addFile(relative, file, relative);
-      else throw new Error(`provenance tree contains unsupported entry: ${file}`);
-    }
-  };
   for (const [label, file] of assets) {
     if (!label || !file) throw new Error("--asset requires LABEL FILE");
     const destination = path.join(outputDir, "assets", path.basename(file));
@@ -50,8 +35,11 @@ export default async function collectProvenanceFiles({
   }
   for (const [label, directory] of trees) {
     if (!label || !directory) throw new Error("--tree requires LABEL DIRECTORY");
-    await walk(directory, label);
+    for (const entry of await collectLabeledTreeFiles({ directory, prefix: label, readDir }))
+      await addFile(entry.label, entry.file);
   }
-  for (const directory of treeRoots) await walkRoot(directory);
+  for (const directory of treeRoots)
+    for (const entry of await collectTreeRootFiles({ directory, readDir }))
+      await addFile(entry.label, entry.file, entry.publicPath);
   return files.sort((left, right) => left.path.localeCompare(right.path));
 }

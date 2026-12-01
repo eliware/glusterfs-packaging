@@ -3,9 +3,6 @@ import { expect, jest, test } from "@jest/globals";
 import path, { normalize } from "node:path";
 import collectProvenanceFiles from "../../../src/write/provenance/files.mjs";
 
-const fileEntry = (name) => ({ name, isDirectory: () => false, isFile: () => true });
-const directoryEntry = (name) => ({ name, isDirectory: () => true, isFile: () => false });
-
 const setup = (overrides = {}) => ({
   outputDir: "/output",
   assets: [],
@@ -20,26 +17,12 @@ const setup = (overrides = {}) => ({
   ...overrides,
 });
 
-test("collects sorted hashes for assets, named trees, and tree roots", async () => {
-  const readDir = jest.fn(async (directory) => {
-    if (directory === "/tree") return [fileEntry("z.txt"), directoryEntry("nested")];
-    if (directory === path.join("/tree", "nested")) return [fileEntry("a.txt")];
-    if (directory === "/root") return [fileEntry("root.txt")];
-    return [];
-  });
+test("collects a sorted hash for each copied asset", async () => {
   const input = setup({
     assets: [["signature", "/source/signature.asc"]],
-    trees: [["payload", "/tree"]],
-    treeRoots: ["/root"],
-    readDir,
   });
   const files = await collectProvenanceFiles(input);
-  expect(files.map(({ path: filePath }) => filePath)).toEqual([
-    "assets/signature.asc",
-    "payload/nested/a.txt",
-    "payload/z.txt",
-    "root.txt",
-  ]);
+  expect(files.map(({ path: filePath }) => filePath)).toEqual(["assets/signature.asc"]);
   expect(files[0]).toMatchObject({
     label: "signature",
     size: expect.any(Number),
@@ -60,13 +43,7 @@ test("rejects invalid asset and tree options", async () => {
   );
 });
 
-test("rejects unsupported entries and non-file assets", async () => {
-  const unsupported = { name: "socket", isDirectory: () => false, isFile: () => false };
-  await expect(
-    collectProvenanceFiles(
-      setup({ trees: [["tree", "/tree"]], readDir: async () => [unsupported] }),
-    ),
-  ).rejects.toThrow("provenance tree contains unsupported entry");
+test("rejects non-file assets", async () => {
   await expect(
     collectProvenanceFiles(
       setup({

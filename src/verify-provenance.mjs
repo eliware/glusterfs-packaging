@@ -2,6 +2,7 @@ import { createHash } from "node:crypto";
 import { readFile as read, stat as getStat } from "node:fs/promises";
 import path from "node:path";
 import { run as runCommand } from "./lib.mjs";
+import verifyProvenanceSignature from "./verify-provenance/signature.mjs";
 
 export default async function verifyProvenance(directory = process.argv[2], dependencies = {}) {
   const {
@@ -63,17 +64,6 @@ export default async function verifyProvenance(directory = process.argv[2], depe
   const checksumHash = createHash("sha256").update(checksums).digest("hex");
   if (checksumHash !== provenance.checksums_sha256)
     throw new Error("checksum manifest digest does not match provenance");
-  const signature = `${provenanceFile}.asc`;
-  try {
-    await stat(signature);
-    await run("gpg", ["--batch", "--verify", signature, provenanceFile]);
-  } catch (error) {
-    if (
-      environment.ALLOW_UNSIGNED_PROVENANCE === "1" &&
-      environment.PROVENANCE_MODE === "development"
-    )
-      warn(`Signature verification skipped: ${error.message}`);
-    else throw error;
-  }
+  await verifyProvenanceSignature({ directory, provenanceFile, stat, run, environment, warn });
   log(`Verified provenance for ${provenance.record?.kind || "record"}`);
 }

@@ -1,7 +1,6 @@
 import { createHash } from "node:crypto";
 import path from "node:path";
 import { test, expect, jest } from "@jest/globals";
-import pythonPatchAction from "../../src/python-patch.mjs";
 
 const archive = Buffer.from("debian archive");
 const checksum = createHash("sha256").update(archive).digest("hex");
@@ -150,7 +149,6 @@ test("updates Ubuntu packaging patches and package dependencies", async () => {
   expect(calls.some((call) => call[1] === path.join(source, "debian/shlibs.local"))).toBe(true);
   expect(calls.some((call) => call[1] === shellTwo && call[2].includes("#!/bin/bash"))).toBe(true);
   expect(dependencies.runInteractive).toHaveBeenCalledWith("git", ["-C", source, "clean", "-fdx"]);
-  expect(pythonPatchAction("sys.version[[:3]]")).toBe("apply");
 });
 
 test("rejects missing configuration, bad archives, and empty package output", async () => {

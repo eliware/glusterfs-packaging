@@ -2,6 +2,7 @@ import { access, cp, mkdir, mkdtemp, readdir, readFile, rm, writeFile } from "no
 import os from "node:os";
 import path from "node:path";
 import { repoRoot, runInteractive } from "../lib.mjs";
+import createPackageProvenanceWriterArgs from "./package-provenance/writer-args.mjs";
 
 export default async function writePackageProvenance(
   { outputDir, packageRoot, recordFile, format, assets = [] } = {},
@@ -70,20 +71,16 @@ export default async function writePackageProvenance(
         throw new Error(`duplicate provenance asset basename: ${path.basename(file)}`);
       await copy(file, destination);
     }
-    const writerArgs = [
-      path.join(root, "bin/write-provenance.mjs"),
-      "--output-dir",
+    const stagedAssetNames = await list(stagedAssets);
+    const writerArgs = createPackageProvenanceWriterArgs({
+      root,
       outputDir,
-      "--record-json",
       recordPath,
-      "--tree-root",
       payload,
-    ];
-    for (const [label, file] of assets)
-      writerArgs.push("--asset", label, path.join(stagedAssets, path.basename(file)));
-    for (const name of await list(stagedAssets))
-      if (!assets.some(([, file]) => path.basename(file) === name))
-        writerArgs.push("--asset", name, path.join(stagedAssets, name));
+      stagedAssets,
+      assets,
+      stagedAssetNames,
+    });
     await executeInteractive("node", writerArgs, { env: environment });
     log(`Rebuilt final ${format} package provenance in ${outputDir}`);
   } finally {

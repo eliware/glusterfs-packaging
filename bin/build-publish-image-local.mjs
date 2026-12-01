@@ -1,3 +1,3 @@
-import buildPublishLocalImage from "../src/package-build/publish-image-local.mjs";
+import buildPublishLocalImage from "../src/local-image/pipeline.mjs";
 
 await buildPublishLocalImage();

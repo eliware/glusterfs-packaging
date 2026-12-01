@@ -32,8 +32,7 @@ jest.unstable_mockModule("../../src/local-image/result.mjs", () => ({
   writeLocalImageResult: writeResult,
   writePendingImagePublication: writePending,
 }));
-const { default: buildPublishLocalImage } =
-  await import("../../src/package-build/publish-image-local.mjs");
+const { default: buildPublishLocalImage } = await import("../../src/local-image/pipeline.mjs");
 
 const requiredSettings = {
   IMAGE_RESULT: "/results/image.json",

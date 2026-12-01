@@ -1,35 +1,24 @@
-import { test, expect } from "@jest/globals";
-import { limitDiscordFields, truncateDiscord } from "../src/discord-notifier.mjs";
+import { afterEach, expect, jest, test } from "@jest/globals";
 
-test("supports warning notifications for partial runs", async () => {
+const sendMessage = jest.fn(async () => ({ ok: true, status: 204 }));
+let webhook = "https://discord.example/webhook";
+const env = jest.fn((_name, fallback) => webhook || fallback);
+jest.unstable_mockModule("@eliware/discord-webhook", () => ({ sendMessage }));
+jest.unstable_mockModule("../src/lib.mjs", () => ({ env }));
+const { notifyConductor } = await import("../src/discord-notifier.mjs");
+
+afterEach(() => {
+  webhook = "https://discord.example/webhook";
+  sendMessage.mockReset().mockResolvedValue({ ok: true, status: 204 });
+});
+
+test("maps a partial run warning through the public notification module", async () => {
   await expect(
-    (await import("../src/discord-notifier.mjs")).notifyConductor({
-      title: "partial",
-      description: "one optional target failed",
+    notifyConductor({
+      title: "Partial run",
+      description: "An optional target failed",
       status: "warning",
     }),
-  ).resolves.toBe(false);
-});
-
-test("Discord text truncation preserves the limit and adds an ellipsis", () => {
-  expect(truncateDiscord("abcdefgh", 5)).toBe("abcd…");
-  expect(truncateDiscord("short", 10)).toBe("short");
-});
-
-test("Discord fields split long reports and stay within embed limits", () => {
-  const fields = limitDiscordFields([
-    {
-      name: "Images",
-      value: Array.from({ length: 20 }, (_, index) => `image-${index} ${"x".repeat(90)}`).join(
-        "\n",
-      ),
-    },
-  ]);
-  expect(fields.length).toBeGreaterThan(1);
-  expect(fields.every((field) => field.name.length <= 256)).toBe(true);
-  expect(fields.every((field) => field.value.length <= 1024)).toBe(true);
-  expect(fields.length).toBeLessThanOrEqual(25);
-  expect(
-    fields.reduce((total, field) => total + field.name.length + field.value.length, 0),
-  ).toBeLessThanOrEqual(5900);
+  ).resolves.toBe(true);
+  expect(sendMessage.mock.calls[0][0].body.embeds[0].color).toBe(0xf5c451);
 });

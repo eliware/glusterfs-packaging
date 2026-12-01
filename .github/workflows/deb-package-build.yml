@@ -104,18 +104,7 @@ jobs:
           GLUSTER_VERSION="${{ inputs.gluster_version }}" TARGET_OS="$TARGET_OS" DEB_SUITE="$DEB_SUITE" \
           CANDIDATE_DIR="$CANDIDATE_DIR" PACKAGE_VERSION="${{ inputs.package_version }}" \
           VALIDATION_FILE="$RAM_ROOT/validation.json" BUILD_LOG="$BUILD_LOG" \
-          node --input-type=module -e '
-            import { readFile, writeFile } from "node:fs/promises";
-            const validation = JSON.parse(await readFile(process.env.VALIDATION_FILE, "utf8"));
-            await writeFile(process.env.CANDIDATE_DIR + "/result.json", JSON.stringify({
-              package_format: "deb", channel: process.env.CHANNEL,
-              distribution: process.env.TARGET_OS, suite: process.env.DEB_SUITE,
-              source_ref: process.env.SOURCE_REF, source_commit: process.env.SOURCE_COMMIT,
-              version: process.env.GLUSTER_VERSION, package_version: process.env.PACKAGE_VERSION,
-              candidate_dir: process.env.CANDIDATE_DIR, build_log: process.env.BUILD_LOG,
-              smoke_stage: "smoke-1", validation
-            }, null, 2) + "\n");
-          '
+          node bin/write-deb-build-result.mjs
           node bin/candidate-readiness.mjs \
             --write \
             --candidate-dir "$CANDIDATE_DIR" \

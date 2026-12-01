@@ -1,6 +1,7 @@
 import path from "node:path";
 import collectLabeledTreeFiles from "./files/labeled-tree.mjs";
 import collectTreeRootFiles from "./files/tree-root.mjs";
+import hashProvenanceFile from "./files/hash.mjs";
 
 export default async function collectProvenanceFiles({
   outputDir,
@@ -15,17 +16,8 @@ export default async function collectProvenanceFiles({
   createHash,
 }) {
   const files = [];
-  const hashFile = async (file) => {
-    const hash = createHash("sha256");
-    const contents = await readFile(file);
-    hash.update(contents);
-    return { sha256: hash.digest("hex"), size: contents.byteLength };
-  };
-  const addFile = async (label, file, publicPath = label) => {
-    const info = await stat(file);
-    if (!info.isFile()) throw new Error(`${label} is not a file: ${file}`);
-    files.push({ label, path: publicPath, ...(await hashFile(file)) });
-  };
+  const addFile = async (label, file, publicPath = label) =>
+    files.push(await hashProvenanceFile({ label, file, publicPath, readFile, stat, createHash }));
   for (const [label, file] of assets) {
     if (!label || !file) throw new Error("--asset requires LABEL FILE");
     const destination = path.join(outputDir, "assets", path.basename(file));

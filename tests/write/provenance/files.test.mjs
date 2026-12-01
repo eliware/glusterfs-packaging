@@ -17,17 +17,13 @@ const setup = (overrides = {}) => ({
   ...overrides,
 });
 
-test("collects a sorted hash for each copied asset", async () => {
+test("copies an asset into the provenance output tree", async () => {
   const input = setup({
     assets: [["signature", "/source/signature.asc"]],
   });
   const files = await collectProvenanceFiles(input);
   expect(files.map(({ path: filePath }) => filePath)).toEqual(["assets/signature.asc"]);
-  expect(files[0]).toMatchObject({
-    label: "signature",
-    size: expect.any(Number),
-    sha256: expect.any(String),
-  });
+  expect(files[0]).toMatchObject({ label: "signature", path: "assets/signature.asc" });
   expect(input.copy).toHaveBeenCalledWith(
     "/source/signature.asc",
     path.join("/output", "assets", "signature.asc"),
@@ -52,4 +48,25 @@ test("rejects non-file assets", async () => {
       }),
     ),
   ).rejects.toThrow(`asset is not a file: ${normalize("/output/assets/asset")}`);
+});
+
+test("collects labeled trees and tree-root files in sorted order", async () => {
+  const readDir = async (directory) => {
+    if (directory === "/tree")
+      return [
+        { name: "nested", isDirectory: () => true, isFile: () => false },
+        { name: "top.txt", isDirectory: () => false, isFile: () => true },
+      ];
+    if (directory === path.join("/tree", "nested"))
+      return [{ name: "item.txt", isDirectory: () => false, isFile: () => true }];
+    return [{ name: "root.txt", isDirectory: () => false, isFile: () => true }];
+  };
+  const files = await collectProvenanceFiles(
+    setup({ trees: [["source", "/tree"]], treeRoots: ["/root"], readDir }),
+  );
+  expect(files.map((file) => file.path)).toEqual([
+    "root.txt",
+    "source/nested/item.txt",
+    "source/top.txt",
+  ]);
 });

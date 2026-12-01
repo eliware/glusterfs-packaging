@@ -1,9 +1,16 @@
-import { expect, test } from "@jest/globals";
-import { waitForCandidate, writeCandidateManifest } from "../src/candidate-readiness.mjs";
-import waitForCandidateImplementation from "../src/candidate-readiness/wait.mjs";
-import writeCandidateManifestImplementation from "../src/candidate-readiness/write.mjs";
+import { expect, jest, test } from "@jest/globals";
 
-test("exports the candidate manifest writer and verifier", () => {
-  expect(waitForCandidate).toBe(waitForCandidateImplementation);
-  expect(writeCandidateManifest).toBe(writeCandidateManifestImplementation);
+const wait = jest.fn(async () => ({ ready: true }));
+const write = jest.fn(async () => ({ written: true }));
+jest.unstable_mockModule("../src/candidate-readiness/wait.mjs", () => ({ default: wait }));
+jest.unstable_mockModule("../src/candidate-readiness/write.mjs", () => ({ default: write }));
+const { waitForCandidate, writeCandidateManifest } = await import("../src/candidate-readiness.mjs");
+
+test("routes public manifest operations to their implementations", async () => {
+  await expect(waitForCandidate({ candidateDir: "/candidate" })).resolves.toEqual({ ready: true });
+  await expect(writeCandidateManifest({ candidateDir: "/candidate" })).resolves.toEqual({
+    written: true,
+  });
+  expect(wait).toHaveBeenCalledWith({ candidateDir: "/candidate" });
+  expect(write).toHaveBeenCalledWith({ candidateDir: "/candidate" });
 });

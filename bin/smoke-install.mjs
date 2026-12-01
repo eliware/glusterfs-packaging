@@ -4,6 +4,7 @@ import { readFile } from "node:fs/promises";
 import { env, exists, repoRoot, run } from "../src/lib.mjs";
 import writePackageSmokeValidation from "../src/package/smoke-validation.mjs";
 import createSelinuxSmokeCheck from "../src/package/smoke/selinux.mjs";
+import buildRpmSmokeLifecycle from "../src/package/smoke/rpm-lifecycle.mjs";
 
 const smokeMount = "/" + ["tmp", "gluster-smoke"].join("/");
 const smokeBrick = "/" + ["var", "lib", "gluster-smoke", "brick"].join("/");
@@ -23,82 +24,14 @@ const matrix = JSON.parse(await readFile(matrixFile, "utf8"));
 const targets = selectedId ? matrix.filter((target) => target.id === selectedId) : matrix;
 if (targets.length === 0) throw new Error(`unknown smoke-test target: ${selectedId}`);
 
-const lifecycle = `
-set -Eeuo pipefail
-export LANG=C
-
-dnf -y install dnf-plugins-core
-%REPOSITORY_SETUP%
-dnf -y --repofrompath=eliware-glusterfs,file:///repo \\
-  --setopt=eliware-glusterfs.gpgcheck=%GPGCHECK% \\
-  --setopt=eliware-glusterfs.repo_gpgcheck=%REPO_GPGCHECK% \\
-  --enablerepo=eliware-glusterfs \\
-  install glusterfs glusterfs-cli glusterfs-fuse glusterfs-server glusterfs-selinux
-
-rpm -q glusterfs glusterfs-cli glusterfs-fuse glusterfs-server glusterfs-selinux
-glusterd --version
-
-%SELINUX_CHECK%
-
-mkdir -p /run/gluster /var/log/gluster /var/lib/glusterd /var/lib/gluster-smoke/brick MOUNT_PATH
-glusterd --no-daemon >/var/log/gluster/glusterd-smoke.log 2>&1 &
-glusterd_pid=$!
-cleanup() {
-  set +e
-  umount MOUNT_PATH 2>/dev/null
-  gluster --mode=script volume stop smokevol 2>/dev/null
-  gluster --mode=script volume delete smokevol 2>/dev/null
-  kill "$glusterd_pid" 2>/dev/null
-  wait "$glusterd_pid" 2>/dev/null
-}
-trap cleanup EXIT
-
-for attempt in $(seq 1 60); do
-  if gluster volume info >/dev/null 2>&1; then break; fi
-  if ! kill -0 "$glusterd_pid" 2>/dev/null; then
-    cat /var/log/gluster/glusterd-smoke.log
-    exit 1
-  fi
-  sleep 1
-done
-gluster volume info >/dev/null
-
-gluster volume create smokevol "$HOSTNAME:%BRICK_PATH%" force
-gluster volume start smokevol
-gluster volume info smokevol
-mount -t glusterfs -o backup-volfile-servers=localhost localhost:/smokevol MOUNT_PATH
-
-test ! -e MOUNT_PATH/smoke.txt
-printf 'first value\\n' >MOUNT_PATH/smoke.txt
-test "$(cat MOUNT_PATH/smoke.txt)" = "first value"
-printf 'updated value\\n' >MOUNT_PATH/smoke.txt
-test "$(cat MOUNT_PATH/smoke.txt)" = "updated value"
-rm MOUNT_PATH/smoke.txt
-test ! -e MOUNT_PATH/smoke.txt
-
-umount MOUNT_PATH
-gluster --mode=script volume stop smokevol
-gluster --mode=script volume delete smokevol
-if gluster volume info smokevol >/dev/null 2>&1; then
-  echo 'temporary smoke-test volume still exists' >&2
-  exit 1
-fi
-kill "$glusterd_pid"
-wait "$glusterd_pid" || true
-trap - EXIT
-test ! -e MOUNT_PATH/smoke.txt
-printf 'Gluster lifecycle smoke test passed\\n'
-`.trim();
-
 function commandFor(target) {
-  const setup = target.repositories.join("\n");
-  const script = lifecycle
-    .replace("%REPOSITORY_SETUP%", setup)
-    .replace("%SELINUX_CHECK%", selinuxCheck.script)
-    .replaceAll("%GPGCHECK%", unsignedCandidate ? "0" : "1")
-    .replaceAll("%REPO_GPGCHECK%", unsignedCandidate ? "0" : "1")
-    .replaceAll("MOUNT_PATH", smokeMount)
-    .replaceAll("%BRICK_PATH%", smokeBrick);
+  const script = buildRpmSmokeLifecycle({
+    mountPath: smokeMount,
+    brickPath: smokeBrick,
+    repositorySetup: target.repositories.join("\n"),
+    selinuxCheck: selinuxCheck.script,
+    gpgCheck: unsignedCandidate ? "0" : "1",
+  });
   return [
     "run",
     "--rm",
@@ -111,7 +44,6 @@ function commandFor(target) {
     script,
   ];
 }
-
 async function runTarget(target) {
   console.log(`[${target.id}] starting ${target.image}`);
   try {

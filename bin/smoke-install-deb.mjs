@@ -1,7 +1,6 @@
 #!/usr/bin/env node
-import { writeFile } from "node:fs/promises";
 import { env, run } from "../src/lib.mjs";
-import { withMetadataVersion } from "../src/metadata/version.mjs";
+import writePackageSmokeValidation from "../src/package/smoke-validation.mjs";
 
 const smokeMount = "/" + ["tmp", "gluster-smoke"].join("/");
 const smokeBrick = "/" + ["var", "lib", "gluster-smoke", "brick"].join("/");
@@ -86,42 +85,9 @@ try {
 } catch (error) {
   result.package_core = { status: "failed", detail: error.message };
   if (resultFile)
-    await writeFile(
+    await writePackageSmokeValidation({
       resultFile,
-      JSON.stringify(
-        withMetadataVersion({
-          run_id: conductorRunId,
-          generated: new Date().toISOString(),
-          package_format: "deb",
-          repository_integrity: {
-            status: "not-tested",
-            detail: "verified by the conductor after publication",
-          },
-          provenance_verification: {
-            status: "not-tested",
-            detail: "generated and verified by the conductor after publication",
-          },
-          checks: {
-            install: { status: "failed" },
-            service_start: { status: "failed" },
-            volume_create_mount: { status: "failed" },
-            file_lifecycle: { status: "failed" },
-            volume_unmount_delete: { status: "failed" },
-            service_shutdown: { status: "failed" },
-          },
-          distributions: [result],
-        }),
-        null,
-        2,
-      ) + "\n",
-    );
-  throw error;
-}
-if (resultFile)
-  await writeFile(
-    resultFile,
-    JSON.stringify(
-      withMetadataVersion({
+      record: {
         run_id: conductorRunId,
         generated: new Date().toISOString(),
         package_format: "deb",
@@ -134,17 +100,41 @@ if (resultFile)
           detail: "generated and verified by the conductor after publication",
         },
         checks: {
-          install: { status: "passed" },
-          service_start: { status: "passed" },
-          volume_create_mount: { status: "passed" },
-          file_lifecycle: { status: "passed" },
-          volume_unmount_delete: { status: "passed" },
-          service_shutdown: { status: "passed" },
+          install: { status: "failed" },
+          service_start: { status: "failed" },
+          volume_create_mount: { status: "failed" },
+          file_lifecycle: { status: "failed" },
+          volume_unmount_delete: { status: "failed" },
+          service_shutdown: { status: "failed" },
         },
         distributions: [result],
-      }),
-      null,
-      2,
-    ) + "\n",
-  );
+      },
+    });
+  throw error;
+}
+await writePackageSmokeValidation({
+  resultFile,
+  record: {
+    run_id: conductorRunId,
+    generated: new Date().toISOString(),
+    package_format: "deb",
+    repository_integrity: {
+      status: "not-tested",
+      detail: "verified by the conductor after publication",
+    },
+    provenance_verification: {
+      status: "not-tested",
+      detail: "generated and verified by the conductor after publication",
+    },
+    checks: {
+      install: { status: "passed" },
+      service_start: { status: "passed" },
+      volume_create_mount: { status: "passed" },
+      file_lifecycle: { status: "passed" },
+      volume_unmount_delete: { status: "passed" },
+      service_shutdown: { status: "passed" },
+    },
+    distributions: [result],
+  },
+});
 console.log("DEB smoke test passed for " + target);

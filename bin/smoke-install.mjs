@@ -1,8 +1,8 @@
 #!/usr/bin/env node
 import path from "node:path";
-import { readFile, writeFile } from "node:fs/promises";
+import { readFile } from "node:fs/promises";
 import { env, exists, repoRoot, run } from "../src/lib.mjs";
-import { withMetadataVersion } from "../src/metadata/version.mjs";
+import writePackageSmokeValidation from "../src/package/smoke-validation.mjs";
 
 const smokeMount = "/" + ["tmp", "gluster-smoke"].join("/");
 const smokeBrick = "/" + ["var", "lib", "gluster-smoke", "brick"].join("/");
@@ -153,23 +153,23 @@ async function runTarget(target) {
 }
 
 const results = await Promise.all(targets.map(runTarget));
-const validation = withMetadataVersion({
-  run_id: conductorRunId,
-  generated: new Date().toISOString().replace(/\.\d{3}Z$/, "Z"),
-  required_baseline: "centos-stream-10",
-  checks: {
-    install: { status: "passed" },
-    service_start: { status: "passed" },
-    volume_create_mount: { status: "passed" },
-    file_lifecycle: { status: "passed" },
-    volume_unmount_delete: { status: "passed" },
-    service_shutdown: { status: "passed" },
+await writePackageSmokeValidation({
+  resultFile,
+  record: {
+    run_id: conductorRunId,
+    generated: new Date().toISOString().replace(/\.\d{3}Z$/, "Z"),
+    required_baseline: "centos-stream-10",
+    checks: {
+      install: { status: "passed" },
+      service_start: { status: "passed" },
+      volume_create_mount: { status: "passed" },
+      file_lifecycle: { status: "passed" },
+      volume_unmount_delete: { status: "passed" },
+      service_shutdown: { status: "passed" },
+    },
+    distributions: results,
   },
-  distributions: results,
 });
-if (resultFile) {
-  await writeFile(resultFile, `${JSON.stringify(validation, null, 2)}\n`);
-}
 
 const baseline = results.find((result) => result.id === "centos-stream-10");
 const coreFailures = results.filter((result) => result.package_core?.status !== "passed");

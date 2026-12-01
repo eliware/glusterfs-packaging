@@ -1,8 +1,8 @@
 #!/usr/bin/env node
 import path from "node:path";
-import { readdir, writeFile } from "node:fs/promises";
+import { readdir } from "node:fs/promises";
 import { env, repoRoot, run, runInteractive } from "../src/lib.mjs";
-import { withMetadataVersion } from "../src/metadata/version.mjs";
+import writePackageSmokeValidation from "../src/package/smoke-validation.mjs";
 
 const smokeMount = "/" + ["tmp", "gluster-smoke"].join("/");
 const format = env("PACKAGE_FORMAT");
@@ -123,35 +123,37 @@ trap - EXIT
 
 await runInteractive("bash", ["-euc", lifecycle.replaceAll("MOUNT_PATH", smokeMount)]);
 
-const validation = withMetadataVersion({
-  run_id: conductorRunId,
-  generated: new Date().toISOString(),
-  package_format: format,
-  repository_integrity: {
-    status: "not-tested",
-    detail: "verified by the conductor after publication",
-  },
-  provenance_verification: {
-    status: "not-tested",
-    detail: "generated and verified by the conductor after publication",
-  },
-  checks: {
-    install: { status: "passed" },
-    service_start: { status: "passed" },
-    volume_create_mount: { status: "passed" },
-    file_lifecycle: { status: "passed" },
-    volume_unmount_delete: { status: "passed" },
-    service_shutdown: { status: "passed" },
-  },
-  distributions: [
-    {
-      id: distribution,
-      label: distribution,
-      ...(format === "rpm"
-        ? { package_core: { status: "passed" } }
-        : { package_core: { status: "passed" } }),
+await writePackageSmokeValidation({
+  resultFile,
+  record: {
+    run_id: conductorRunId,
+    generated: new Date().toISOString(),
+    package_format: format,
+    repository_integrity: {
+      status: "not-tested",
+      detail: "verified by the conductor after publication",
     },
-  ],
+    provenance_verification: {
+      status: "not-tested",
+      detail: "generated and verified by the conductor after publication",
+    },
+    checks: {
+      install: { status: "passed" },
+      service_start: { status: "passed" },
+      volume_create_mount: { status: "passed" },
+      file_lifecycle: { status: "passed" },
+      volume_unmount_delete: { status: "passed" },
+      service_shutdown: { status: "passed" },
+    },
+    distributions: [
+      {
+        id: distribution,
+        label: distribution,
+        ...(format === "rpm"
+          ? { package_core: { status: "passed" } }
+          : { package_core: { status: "passed" } }),
+      },
+    ],
+  },
 });
-await writeFile(resultFile, JSON.stringify(validation, null, 2) + "\n");
 console.log(`${format.toUpperCase()} package lifecycle smoke test passed`);

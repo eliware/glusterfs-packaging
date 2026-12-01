@@ -31,6 +31,16 @@ test("resolves Docker Hub tags through skopeo with configured credentials", asyn
   );
 });
 
+test("resolves non-Docker Hub tags without an auth file", async () => {
+  const services = dependencies({ isDockerHubReference: () => false });
+  await resolveDigests({ centos: "quay.io/centos/centos:stream10" }, services);
+  expect(services.run).toHaveBeenCalledWith(
+    "skopeo",
+    ["inspect", "--format", "{{.Digest}}", "docker://quay.io/centos/centos:stream10"],
+    { capture: true, timeout: 30000 },
+  );
+});
+
 test("falls back to Docker manifest inspection when skopeo has no digest", async () => {
   const run = jest
     .fn()
@@ -43,6 +53,21 @@ test("falls back to Docker manifest inspection when skopeo has no digest", async
     ),
   ).resolves.toEqual({ gluster: digest });
   expect(run.mock.calls[0][1]).not.toContain("--authfile");
+  expect(run.mock.calls[1][0]).toBe("docker");
+});
+
+test("falls back to Docker inspection for Docker Hub when skopeo fails", async () => {
+  const run = jest
+    .fn()
+    .mockRejectedValueOnce(new Error("Skopeo unavailable"))
+    .mockResolvedValueOnce({ stdout: JSON.stringify({ digest }) });
+  await expect(
+    resolveDigests(
+      { ubuntu: "ubuntu:24.04" },
+      dependencies({ run, dockerAuthFile: () => "auth.json", isDockerHubReference: () => true }),
+    ),
+  ).resolves.toEqual({ ubuntu: digest });
+  expect(run.mock.calls[0][1]).toContain("--authfile");
   expect(run.mock.calls[1][0]).toBe("docker");
 });
 

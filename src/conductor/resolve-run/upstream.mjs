@@ -1,0 +1,69 @@
+export default async function resolveUpstreamInputs({
+  retryUpstream,
+  run,
+  checkGitHubRateLimit,
+  log,
+}) {
+  const githubQuota = await checkGitHubRateLimit();
+  if (githubQuota.checked)
+    log(
+      "GitHub API quota",
+      `${githubQuota.remaining}/${githubQuota.limit} remaining reset=${new Date(githubQuota.reset * 1000).toISOString()}`,
+    );
+  const releases = JSON.parse(
+    (
+      await retryUpstream("Gluster release API", () =>
+        run(
+          "curl",
+          [
+            "--fail",
+            "--silent",
+            "--show-error",
+            "--retry",
+            "0",
+            "https://api.github.com/repos/gluster/glusterfs/releases?per_page=100",
+          ],
+          { capture: true, timeout: 30000 },
+        ),
+      )
+    ).stdout,
+  );
+  const stableTag = releases
+    .filter((item) => !item.draft && !item.prerelease && /^v\d+\.\d+$/.test(item.tag_name))
+    .sort((a, b) => String(a.published_at).localeCompare(String(b.published_at)))
+    .at(-1)?.tag_name;
+  if (!stableTag) throw new Error("no stable GlusterFS release found");
+  const tagCommit = (
+    await retryUpstream(`Gluster tag ${stableTag}`, () =>
+      run(
+        "git",
+        ["ls-remote", "https://github.com/gluster/glusterfs.git", `refs/tags/${stableTag}^{}`],
+        { capture: true, timeout: 30000 },
+      ),
+    )
+  ).stdout.split(/\s+/)[0];
+  const sourceCommit =
+    tagCommit ||
+    (
+      await retryUpstream(`Gluster tag ${stableTag}`, () =>
+        run(
+          "git",
+          ["ls-remote", "https://github.com/gluster/glusterfs.git", `refs/tags/${stableTag}`],
+          { capture: true, timeout: 30000 },
+        ),
+      )
+    ).stdout.split(/\s+/)[0];
+  const rollingCommit = (
+    await retryUpstream("Gluster devel branch", () =>
+      run("git", ["ls-remote", "https://github.com/gluster/glusterfs.git", "refs/heads/devel"], {
+        capture: true,
+        timeout: 30000,
+      }),
+    )
+  ).stdout.split(/\s+/)[0];
+  log(
+    "upstream check complete",
+    `stable=${stableTag} stable_commit=${sourceCommit.slice(0, 12)} rolling_commit=${rollingCommit.slice(0, 12)}`,
+  );
+  return { stableTag, sourceCommit, rollingCommit };
+}

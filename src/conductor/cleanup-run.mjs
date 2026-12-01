@@ -1,4 +1,5 @@
 import commitPublication from "./commit-publication.mjs";
+import cleanupConductorStatus from "./cleanup/status.mjs";
 
 export default async function cleanupConductorRun({
   conductorStatus,
@@ -14,8 +15,7 @@ export default async function cleanupConductorRun({
   notifyFailure,
   lockDir,
 }) {
-  if (conductorStatus) conductorStatus.stop();
-  if (statusDirectory) await rm(statusDirectory, { recursive: true, force: true });
+  await cleanupConductorStatus({ conductorStatus, statusDirectory, rm });
   await commitPublication({
     repositoryCommitScript,
     dryRun,

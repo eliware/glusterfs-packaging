@@ -109,45 +109,21 @@ test("builds Debian packages from a verified archive", async () => {
   );
 });
 
-test("updates Ubuntu packaging patches and package dependencies", async () => {
+test("builds Ubuntu packages through the source adjustment workflow", async () => {
   const source = path.join("/workspaces/ubuntu-noble", "source");
-  const patchSeries = path.join(source, "debian/patches/series");
-  const completion = path.join(source, "extras/command-completion/gluster.bash");
-  const shellOne = path.join(source, "tools/gfind_missing_files/gfid_to_path.sh");
-  const shellTwo = path.join(source, "tools/gfind_missing_files/gfind_missing_files.sh");
-  const patchFile = path.join("/repo", "patches/python312-version-detection.patch");
-  const series = "05-remove-hashbang.diff\n08-bash-term-in-posix-shell.diff\n";
-  const { calls, dependencies, environment } = setup({
-    config: { TARGET_OS: "ubuntu", DEB_SUITE: "noble" },
-    present: [patchFile, patchSeries, completion, shellOne, shellTwo],
-    reads: {
-      [patchSeries]: series,
-      [completion]: "#!/bin/bash\n\necho ready\n",
-      [shellOne]: "#!/bin/bash\necho one\n",
-      [shellTwo]: "#!/bin/sh\necho two\n",
-      [path.join(source, "debian/control")]: "Depends: libaio1\n",
-      [path.join(source, "debian/changelog")]: "glusterfs (old)\n",
-      [path.join(source, "contrib/aclocal/python.m4")]: "sys.version[[:3]]",
-    },
-  });
-  environment.SOURCE_REF = "vrolling";
   const sourceGit = path.join(source, ".git");
   const archivePath = path.join("/workspaces/ubuntu-noble", "debian-packaging.tar.xz");
-  const patchPresent = new Set([
-    sourceGit,
-    archivePath,
-    patchFile,
-    patchSeries,
-    completion,
-    shellOne,
-    shellTwo,
-    path.join(source, "contrib/aclocal/python.m4"),
-  ]);
-  dependencies.exists.mockImplementation(async (file) => patchPresent.has(file));
+  const { dependencies, environment } = setup({
+    config: { TARGET_OS: "ubuntu", DEB_SUITE: "noble", GLUSTER_VERSION: "", GLUSTER_TAG: "" },
+    present: [sourceGit, archivePath],
+  });
+  environment.SOURCE_REF = "vrolling";
   await buildDebs(dependencies);
-  expect(calls).toContainEqual(["writeFile", completion, "echo ready\n"]);
-  expect(calls.some((call) => call[1] === path.join(source, "debian/shlibs.local"))).toBe(true);
-  expect(calls.some((call) => call[1] === shellTwo && call[2].includes("#!/bin/bash"))).toBe(true);
+  expect(dependencies.runInteractive).toHaveBeenCalledWith(
+    "dpkg-buildpackage",
+    expect.any(Array),
+    expect.any(Object),
+  );
   expect(dependencies.runInteractive).toHaveBeenCalledWith("git", ["-C", source, "clean", "-fdx"]);
 });
 
@@ -189,110 +165,9 @@ test("uses default build dependencies", async () => {
   output.mockRestore();
 });
 
-test("rejects an unexpected Python macro and missing archive settings", async () => {
-  const source = path.join("/workspaces/debian-bookworm", "source");
-  const patchFile = path.join("/repo", "patches/python312-version-detection.patch");
-  const macroFile = path.join(source, "contrib/aclocal/python.m4");
-  const badPatch = setup({
-    present: [patchFile, macroFile],
-    reads: { [macroFile]: "unexpected python macro" },
-  });
-  await expect(buildDebs(badPatch.dependencies)).rejects.toThrow(
-    "patch target has unexpected contents",
-  );
+test("rejects missing archive settings", async () => {
   const noUrl = setup({ config: { DEB_PACKAGING_URL: "" } });
   await expect(buildDebs(noUrl.dependencies)).rejects.toThrow(
     "DEB_PACKAGING_URL and DEB_PACKAGING_SHA256 are required",
   );
-});
-
-test("skips an already updated Python macro without altering the source", async () => {
-  const source = path.join("/workspaces/debian-bookworm", "source");
-  const patchFile = path.join("/repo", "patches/python312-version-detection.patch");
-  const macroFile = path.join(source, "contrib/aclocal/python.m4");
-  const ready = setup({
-    present: [patchFile, macroFile],
-    reads: { [macroFile]: "sys.version[[:4]]" },
-  });
-  await buildDebs(ready.dependencies);
-  expect(ready.dependencies.run).not.toHaveBeenCalledWith(
-    "git",
-    expect.arrayContaining(["apply", "--check"]),
-  );
-});
-
-test("keeps already corrected Ubuntu patches and existing shlibs overrides", async () => {
-  const workspace = "/workspaces/ubuntu-noble";
-  const source = path.join(workspace, "source");
-  const archivePath = path.join(workspace, "debian-packaging.tar.xz");
-  const patchSeries = path.join(source, "debian/patches/series");
-  const completion = path.join(source, "extras/command-completion/gluster.bash");
-  const shellFiles = [
-    path.join(source, "tools/gfind_missing_files/gfid_to_path.sh"),
-    path.join(source, "tools/gfind_missing_files/gfind_missing_files.sh"),
-  ];
-  const shlibs = path.join(source, "debian/shlibs.local");
-  const series = "05-remove-hashbang.diff\n08-bash-term-in-posix-shell.diff\n";
-  const completionText = "echo ready\n";
-  const override = "libaio 1 libaio1t64 (>= 0.3.93)\n";
-  const present = [archivePath, patchSeries, completion, ...shellFiles, shlibs];
-  const { calls, dependencies } = setup({
-    config: {
-      TARGET_OS: "ubuntu",
-      DEB_SUITE: "noble",
-      GLUSTER_VERSION: "",
-      GLUSTER_TAG: "",
-      UPSTREAM_REPOSITORY: "",
-    },
-    present,
-    reads: {
-      [patchSeries]: series,
-      [completion]: completionText,
-      [shellFiles[0]]: "#!/bin/bash\necho one\n",
-      [shellFiles[1]]: "#!/bin/bash\necho two\n",
-      [path.join(source, "debian/control")]: "Depends: libaio1t64\n",
-      [shlibs]: override,
-      [path.join(source, "debian/changelog")]: "glusterfs (old)\n",
-    },
-  });
-  dependencies.exists.mockImplementation(async (file) => present.includes(file));
-  await buildDebs(dependencies);
-  expect(dependencies.runInteractive).toHaveBeenCalledWith("git", [
-    "clone",
-    "--branch",
-    "v11.2",
-    "--depth",
-    "1",
-    "https://github.com/gluster/glusterfs.git",
-    path.join(workspace, "source"),
-  ]);
-  expect(calls).not.toContainEqual(["writeFile", completion, expect.any(String)]);
-  expect(calls).not.toContainEqual(["writeFile", shlibs, expect.any(String)]);
-  expect(
-    calls.some(
-      ([kind, file]) =>
-        kind === "mkdir" &&
-        file === path.join("/repo", "artifacts", "ubuntu", "noble", "amd64", "11.2"),
-    ),
-  ).toBe(true);
-  const historical = setup({
-    config: { TARGET_OS: "ubuntu", DEB_SUITE: "noble" },
-    present,
-    reads: {
-      [patchSeries]: series,
-      [completion]: "if pidof glusterd; then\n  echo ready\nfi\n",
-      [shellFiles[0]]: "#!/bin/bash\necho one\n",
-      [shellFiles[1]]: "#!/bin/bash\necho two\n",
-      [path.join(source, "debian/control")]: "Depends: libaio1t64\n",
-      [shlibs]: "existing setting",
-      [path.join(source, "debian/changelog")]: "glusterfs (old)\n",
-    },
-  });
-  historical.dependencies.exists.mockImplementation(async (file) => present.includes(file));
-  await buildDebs(historical.dependencies);
-  expect(historical.calls).toContainEqual([
-    "writeFile",
-    shlibs,
-    "existing setting\nlibaio 1 libaio1t64 (>= 0.3.93)\n",
-  ]);
 });

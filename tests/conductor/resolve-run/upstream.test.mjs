@@ -1,0 +1,52 @@
+import { expect, jest, test } from "@jest/globals";
+import resolveUpstreamInputs from "../../../src/conductor/resolve-run/upstream.mjs";
+
+const releases = [
+  { tag_name: "v11.1", draft: false, prerelease: false, published_at: "2025-12-01" },
+  { tag_name: "v11.2", draft: false, prerelease: false, published_at: "2026-01-01" },
+  { tag_name: "v12.0-rc1", draft: false, prerelease: true, published_at: "2026-02-01" },
+];
+
+const setup = (overrides = {}) => {
+  const run = jest.fn(async (_command, args) =>
+    args[0] === "--fail" ? { stdout: JSON.stringify(releases) } : { stdout: "commit\n" },
+  );
+  const retryUpstream = jest.fn(async (_label, operation) => operation());
+  const checkGitHubRateLimit = jest.fn(async () => ({ checked: false }));
+  const log = jest.fn();
+  return { run, retryUpstream, checkGitHubRateLimit, log, ...overrides };
+};
+
+test("selects the latest stable release and resolves source commits", async () => {
+  await expect(resolveUpstreamInputs(setup())).resolves.toEqual({
+    stableTag: "v11.2",
+    sourceCommit: "commit",
+    rollingCommit: "commit",
+  });
+});
+
+test("uses the unpeeled tag and logs quota information when needed", async () => {
+  const input = setup({
+    run: async (_command, args) => {
+      if (args[0] === "--fail") return { stdout: JSON.stringify(releases) };
+      return { stdout: args.some((value) => String(value).includes("^{}")) ? "\n" : "fallback\n" };
+    },
+    checkGitHubRateLimit: async () => ({
+      checked: true,
+      remaining: 2,
+      limit: 5,
+      reset: 1767225600,
+    }),
+  });
+  const result = await resolveUpstreamInputs(input);
+  expect(result.sourceCommit).toBe("fallback");
+  expect(input.log).toHaveBeenCalledWith(
+    "GitHub API quota",
+    expect.stringContaining("2/5 remaining"),
+  );
+});
+
+test("rejects a response without stable release tags", async () => {
+  const input = setup({ run: async () => ({ stdout: "[]" }) });
+  await expect(resolveUpstreamInputs(input)).rejects.toThrow("no stable GlusterFS release found");
+});

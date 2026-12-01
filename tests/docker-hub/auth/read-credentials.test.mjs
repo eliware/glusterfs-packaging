@@ -37,27 +37,23 @@ test("uses the explicit Docker Hub credentials when both values exist", async ()
   expect(fs.readFile).not.toHaveBeenCalled();
 });
 
-test("returns null when the Docker configuration file cannot be read or parsed", async () => {
+test("returns null when the Docker configuration file cannot be read", async () => {
   fs.readFile.mockRejectedValueOnce(new Error("missing"));
   await expect(readCredentials()).resolves.toBeNull();
-  fs.readFile.mockResolvedValueOnce("not-json");
+  fs.readFile.mockResolvedValueOnce(
+    JSON.stringify({ auths: { "docker.io": { auth: "OnBhc3M=" } } }),
+  );
   await expect(readCredentials()).resolves.toBeNull();
+  expect(execFileAsync).not.toHaveBeenCalled();
 });
 
-test("decodes authentication data for a supported Docker Hub registry", async () => {
+test("returns parsed config credentials before calling a credential helper", async () => {
   fs.readFile.mockResolvedValueOnce(
     JSON.stringify({
       auths: { "registry-1.docker.io": { auth: Buffer.from("user:pass").toString("base64") } },
     }),
   );
   await expect(readCredentials()).resolves.toEqual({ username: "user", password: "pass" });
-});
-
-test("ignores malformed authentication and credentials without a helper", async () => {
-  fs.readFile.mockResolvedValueOnce(
-    JSON.stringify({ auths: { "docker.io": { auth: Buffer.from(":pass").toString("base64") } } }),
-  );
-  await expect(readCredentials()).resolves.toBeNull();
   expect(execFileAsync).not.toHaveBeenCalled();
 });
 

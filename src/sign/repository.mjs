@@ -1,6 +1,8 @@
 import path from "node:path";
 import { cp, mkdir, readdir, rm, writeFile } from "node:fs/promises";
 import { env, repoRoot, run, runInteractive } from "../lib.mjs";
+import copyStableRepository from "./copy-stable-repository.mjs";
+import exportSigningKey from "./export-signing-key.mjs";
 
 export default async function signRepository(
   versionDir = process.argv[2] || path.join(repoRoot, "artifacts/el10/x86_64/stable"),
@@ -73,13 +75,7 @@ export default async function signRepository(
         { env: signingEnv },
       );
   }
-  await removePath(stableDir, { recursive: true, force: true });
-  await createDirectory(stableDir, { recursive: true });
-  await copy(versionDir, stableDir, { recursive: true });
-  await createDirectory(path.join(root, "artifacts/keys"), { recursive: true });
-  const exported = (
-    await execute("gpg", ["--armor", "--export", key], { capture: true, env: signingEnv })
-  ).stdout;
-  await write(path.join(root, "artifacts/keys/RPM-GPG-KEY-ELIWARE-GLUSTER"), exported);
+  await copyStableRepository({ versionDir, stableDir, removePath, createDirectory, copy });
+  await exportSigningKey({ key, environment: signingEnv, execute, createDirectory, write, root });
   log(`Signed repositories with ${key}`);
 }

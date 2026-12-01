@@ -4,6 +4,7 @@ import { mkdir } from "node:fs/promises";
 import { readMetadata, writeMetadata } from "./metadata/io.mjs";
 import collectFailureTargets from "./rebuild-catalog/failures.mjs";
 import collectCatalogRecords from "./rebuild-catalog/records.mjs";
+import buildCatalogImages from "./rebuild-catalog/images.mjs";
 const newest = (records) =>
   [...records].sort((left, right) =>
     String(right.built || right.generated).localeCompare(String(left.built || left.generated)),
@@ -37,20 +38,7 @@ export default async function rebuildCatalog({ root, output, generation = null }
     allowMissing: true,
   });
   const failedImages = await collectFailureTargets(path.join(root, "metadata/runs"));
-  const imageRecords = [...stableRecords, ...previewRecords].filter(
-    (record) =>
-      record.image?.repository &&
-      record.image?.digest &&
-      (() => {
-        const failedAt = failedImages.get(
-          `${record.image.package_candidate}:${record.image.distribution}`,
-        );
-        return !failedAt || String(record.built || record.generated) > failedAt;
-      })(),
-  );
-  const images = Array.from(
-    new Map(imageRecords.map((record) => [record.image.digest, record])).values(),
-  ).sort((left, right) => String(right.built).localeCompare(String(left.built)));
+  const images = buildCatalogImages([...stableRecords, ...previewRecords], failedImages);
   const activeGeneration =
     generation ||
     previousCatalog?.active_generation ||

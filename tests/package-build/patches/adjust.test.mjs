@@ -1,6 +1,6 @@
 import { expect, jest, test } from "@jest/globals";
 import path from "node:path";
-import adjustDebSource from "../../src/package-build/patches.mjs";
+import adjustDebSource from "../../../src/package-build/patches/adjust.mjs";
 
 test("leaves absent Debian patch files unchanged", async () => {
   const write = jest.fn();

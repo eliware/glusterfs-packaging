@@ -1,7 +1,7 @@
 import path from "node:path";
-import adjustHashbangPatch from "./patches/hashbang.mjs";
-import adjustShellPatch from "./patches/shell.mjs";
-import adjustUbuntuPackages from "./patches/ubuntu.mjs";
+import adjustHashbangPatch from "./hashbang.mjs";
+import adjustShellPatch from "./shell.mjs";
+import adjustUbuntuPackages from "./ubuntu.mjs";
 
 export default async function adjustDebSource(options) {
   const { sourceDir, target, has, read, write, log } = options;

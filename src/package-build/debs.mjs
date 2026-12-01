@@ -4,7 +4,7 @@ import { createReadStream } from "node:fs";
 import { copyFile, mkdir, readFile, readdir, rm, writeFile } from "node:fs/promises";
 import { env, exists, parseEnvFile, repoRoot, run, runInteractive } from "../lib.mjs";
 import prepareDebSource from "./checkout.mjs";
-import adjustDebSource from "./patches.mjs";
+import adjustDebSource from "./patches/adjust.mjs";
 export default async function buildDebs(options = {}) {
   const {
     environment = process.env,

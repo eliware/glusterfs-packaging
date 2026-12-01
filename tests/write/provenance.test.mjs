@@ -57,10 +57,9 @@ reset();
 afterEach(reset);
 
 test("writes checksums and provenance for assets and nested trees", async () => {
-  settings.PROVENANCE_SIGNING_KEY = "provenance-key";
-  settings.PROVENANCE_PASSPHRASE_FILE = "/secret/passphrase";
-  const environment = { GPG_TTY: "terminal", KEEP: "value" };
+  settings.PROVENANCE_ALLOW_UNSIGNED = "1";
   const log = jest.fn();
+  const warn = jest.fn();
   const outputDir = "/output";
   await writeProvenance(
     {
@@ -71,9 +70,9 @@ test("writes checksums and provenance for assets and nested trees", async () => 
       treeRoots: ["/root-tree"],
     },
     {
-      environment,
       now: () => new Date("2026-11-27T12:30:45.123Z"),
       log,
+      warn,
     },
   );
   const provenanceFile = path.join(outputDir, "provenance.json");
@@ -94,9 +93,6 @@ test("writes checksums and provenance for assets and nested trees", async () => 
     path.join(outputDir, "checksums.sha256"),
     expect.stringContaining("assets/signature.asc"),
   );
-  expect(executeInteractive.mock.calls[0][1]).toContain("/secret/passphrase");
-  expect(executeInteractive.mock.calls[0][2]).toEqual({ env: { KEEP: "value" } });
-  expect(environment.GPG_TTY).toBe("terminal");
   expect(log).toHaveBeenCalledWith("Wrote provenance record with 5 files to /output");
 });
 
@@ -150,27 +146,13 @@ test("rejects non-file assets and unsupported entries in both tree modes", async
   ).rejects.toThrow("provenance tree contains unsupported entry");
 });
 
-test("allows explicitly unsigned provenance and rejects unsigned output by default", async () => {
-  await expect(
-    writeProvenance({ outputDir: "/out", recordFile: "/record.json" }, { log: jest.fn() }),
-  ).rejects.toThrow("set PROVENANCE_SIGNING_KEY or explicitly allow unsigned provenance");
-  settings.PROVENANCE_ALLOW_UNSIGNED = "1";
-  const warn = jest.fn();
-  await writeProvenance(
-    { outputDir: "/out", recordFile: "/record.json" },
-    { warn, log: jest.fn() },
-  );
-  expect(warn).toHaveBeenCalledWith("Writing explicitly unsigned provenance");
-  expect(executeInteractive).not.toHaveBeenCalled();
-});
-
 test("uses the default dependencies and signing options when callers omit them", async () => {
-  settings.APT_SIGNING_KEY = "apt-key";
+  settings.PROVENANCE_ALLOW_UNSIGNED = "1";
   const log = jest.spyOn(console, "log").mockImplementation(() => {});
+  const warn = jest.spyOn(console, "warn").mockImplementation(() => {});
   await writeProvenance({ outputDir: "/out", recordFile: "/record.json" });
   expect(readFile).toHaveBeenCalledWith("/record.json", "utf8");
-  expect(executeInteractive.mock.calls[0][1]).toContain("apt-key");
-  expect(executeInteractive.mock.calls[0][1]).not.toContain("--passphrase-file");
   expect(log).toHaveBeenCalledWith("Wrote provenance record with 0 files to /out");
   log.mockRestore();
+  warn.mockRestore();
 });

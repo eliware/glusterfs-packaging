@@ -1,5 +1,5 @@
 import { expect, jest, test } from "@jest/globals";
-import signProvenance from "../../../src/write/provenance/signature.mjs";
+import signProvenance from "../../../src/write/provenance/sign.mjs";
 
 const setup = (settings = {}) => {
   const readEnv = jest.fn((name, fallback = "") => settings[name] ?? fallback);
@@ -38,4 +38,11 @@ test("signs provenance with the selected key and passphrase", async () => {
     expect.arrayContaining(["--local-user", "release-key", "--passphrase-file", "/key/pass"]),
     { env: { KEEP: "value" } },
   );
+});
+
+test("uses the APT key fallback without passphrase arguments", async () => {
+  const input = setup({ APT_SIGNING_KEY: "apt-key" });
+  await signProvenance(input.input);
+  expect(input.executeInteractive.mock.calls[0][1]).toContain("apt-key");
+  expect(input.executeInteractive.mock.calls[0][1]).not.toContain("--passphrase-file");
 });

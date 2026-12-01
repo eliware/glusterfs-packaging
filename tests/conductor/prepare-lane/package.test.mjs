@@ -34,17 +34,19 @@ const setup = (overrides = {}) => ({
   ...overrides,
 });
 
-test("reuses a published package checkpoint", async () => {
+test("prepares lane output from a published package checkpoint", async () => {
   const packageCheckpoint = {
     build: { id: 1 },
     validation: { status: "passed" },
     smoke2: [{ status: "passed" }],
     published_root: "/repo",
   };
+  const dispatch = jest.fn(async () => ({ validation: { status: "passed" } }));
   const result = await prepareLanePackage(
     setup({
       previousCheckpoint: { package_candidate: { status: "old" } },
       publishedPackage: async () => packageCheckpoint,
+      dispatch,
     }),
   );
   expect(result).toMatchObject({
@@ -53,6 +55,7 @@ test("reuses a published package checkpoint", async () => {
     validationFile: path.join("/tmp/validation", "validation.json"),
   });
   expect(result.checkpoint).not.toHaveProperty("package_candidate");
+  expect(dispatch).not.toHaveBeenCalled();
 });
 
 test("resumes a valid pending package", async () => {

@@ -1,7 +1,8 @@
 import path from "node:path";
 import { cp, lstat, mkdir, rm, writeFile } from "node:fs/promises";
 import { withMetadataVersion } from "../../metadata/version.mjs";
-import createCandidateRetention from "./retention.mjs";
+import removeMisplacedDebPreview from "./retention/misplaced-deb.mjs";
+import removeExpiredPreviewGenerations from "./retention/expired-previews.mjs";
 
 export default function createCandidateFilesystem({
   candidate,
@@ -16,13 +17,13 @@ export default function createCandidateFilesystem({
   exists,
 }) {
   const generationRecord = path.posix.join(generationRoot, "generation.json");
-  const retention = createCandidateRetention({
+  const retentionOptions = {
     candidate,
     mode,
     packageFormat,
     publishRoot,
     releaseTarget,
-  });
+  };
   const copyRelease = async (source, relativeTarget) => {
     const sourceTarget = path.posix.join(generationRoot, relativeTarget);
     await rm(sourceTarget, { recursive: true, force: true });
@@ -68,7 +69,8 @@ export default function createCandidateFilesystem({
     copyOptional,
     copyProvenance,
     copyRelease,
-    ...retention,
+    removeMisplacedDebPreview: () => removeMisplacedDebPreview(retentionOptions),
+    removeExpiredPreviewGenerations: () => removeExpiredPreviewGenerations(retentionOptions),
     writeGenerationRecord,
   };
 }

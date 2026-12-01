@@ -1,4 +1,5 @@
 import path from "node:path";
+import assertConfiguredPackageIdentity from "./package/identity.mjs";
 
 export default async function configureRpmSource({
   commandExists,
@@ -27,21 +28,8 @@ export default async function configureRpmSource({
   };
   await mkdir(ccacheDir, { recursive: true });
   const configureStamp = path.posix.join(path.posix.dirname(sourceDir), "configure-inputs.json");
-  const assertConfiguredPackageIdentity = async () => {
-    if (!packageVersionOverride) return;
-    const makefile = await readFile(path.posix.join(sourceDir, "Makefile"), "utf8");
-    const version = makefile.match(/^PACKAGE_VERSION = (.+)$/m)?.[1]?.trim();
-    const release = makefile.match(/^PACKAGE_RELEASE = (.+)$/m)?.[1]?.trim();
-    const expected = packageVersionOverride.match(
-      /^(\d+\.\d+(?:\.\d+)?|\d{4}\.\d{2}\.\d{2})-?(?:0\.git([0-9a-f]+))?$/i,
-    );
-    const expectedVersion = expected?.[1] || packageVersionOverride;
-    const expectedRelease = expected?.[2] ? `0.git${expected[2]}` : "0";
-    if (version !== expectedVersion || release !== expectedRelease)
-      throw new Error(
-        `configured RPM identity ${version}-${release} does not match expected ${expectedVersion}-${expectedRelease}`,
-      );
-  };
+  const validateIdentity = () =>
+    assertConfiguredPackageIdentity({ packageVersionOverride, readFile, sourceDir });
   const configureInputs = JSON.stringify({
     sourceRevision: (
       await run("git", ["-C", sourceDir, "rev-parse", "HEAD"], { capture: true })
@@ -94,9 +82,9 @@ export default async function configureRpmSource({
       await writeFile(configureFile, lines.join("\n"));
     }
     await runInteractive("./configure", configureOptions, { cwd: sourceDir, env: buildEnv });
-    await assertConfiguredPackageIdentity();
+    await validateIdentity();
     await writeFile(configureStamp, `${configureInputs}\n`);
   }
-  await assertConfiguredPackageIdentity();
+  await validateIdentity();
   return { buildEnv, configureOptions };
 }

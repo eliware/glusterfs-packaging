@@ -1,5 +1,5 @@
 import path from "node:path";
-import writeRpmPackageVersion from "./package-version.mjs";
+import writeRpmPackageVersion from "./package/version.mjs";
 
 export default async function prepareRpmSource({
   config,

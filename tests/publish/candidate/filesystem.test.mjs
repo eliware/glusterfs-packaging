@@ -38,6 +38,8 @@ test("candidate file operations copy releases, provenance, and generation record
   await files.copyOptional("", "/target/absent");
   await files.copyProvenance("/target");
   await create({ provenanceRoot: "" }).copyProvenance("/target");
+  await files.removeMisplacedDebPreview();
+  await files.removeExpiredPreviewGenerations();
   await files.writeGenerationRecord();
   expect(fs.cp).toHaveBeenCalled();
   expect(fs.writeFile).toHaveBeenCalled();

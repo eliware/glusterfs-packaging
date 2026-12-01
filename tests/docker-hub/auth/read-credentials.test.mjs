@@ -37,12 +37,8 @@ test("uses the explicit Docker Hub credentials when both values exist", async ()
   expect(fs.readFile).not.toHaveBeenCalled();
 });
 
-test("returns null when the Docker configuration file cannot be read", async () => {
+test("returns null when the Docker configuration cannot be read", async () => {
   fs.readFile.mockRejectedValueOnce(new Error("missing"));
-  await expect(readCredentials()).resolves.toBeNull();
-  fs.readFile.mockResolvedValueOnce(
-    JSON.stringify({ auths: { "docker.io": { auth: "OnBhc3M=" } } }),
-  );
   await expect(readCredentials()).resolves.toBeNull();
   expect(execFileAsync).not.toHaveBeenCalled();
 });

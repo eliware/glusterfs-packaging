@@ -1,5 +1,5 @@
 import { expect, jest, test } from "@jest/globals";
-import writeRpmPackageVersion from "../../../src/package-build/rpms/package-version.mjs";
+import writeRpmPackageVersion from "../../../../src/package-build/rpms/package/version.mjs";
 
 const setup = (packageVersionOverride) => ({
   packageVersionOverride,

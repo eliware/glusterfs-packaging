@@ -1,4 +1,4 @@
-import { DOCKER_HUB_REGISTRIES } from "./config-file.mjs";
+import { DOCKER_HUB_REGISTRIES } from "./config/file.mjs";
 
 function registryEntry(config, property) {
   for (const registry of DOCKER_HUB_REGISTRIES)

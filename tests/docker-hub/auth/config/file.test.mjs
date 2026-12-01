@@ -2,7 +2,7 @@ import { afterEach, test, expect } from "@jest/globals";
 import path from "node:path";
 import dockerConfigFile, {
   DOCKER_HUB_REGISTRIES,
-} from "../../../src/docker-hub/auth/config-file.mjs";
+} from "../../../../src/docker-hub/auth/config/file.mjs";
 
 const originalDockerConfig = process.env.DOCKER_CONFIG;
 

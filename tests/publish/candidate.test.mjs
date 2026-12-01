@@ -11,7 +11,7 @@ const env = jest.fn(
 const exists = jest.fn(async () => true);
 const run = jest.fn(async () => ({ stdout: "fuse.glusterfs\n" }));
 const runInteractive = jest.fn();
-const atomicWrite = jest.fn();
+const writeActiveGeneration = jest.fn();
 const acquireLock = jest.fn(async () => jest.fn());
 const switchTarget = jest.fn();
 const copyRelease = jest.fn();
@@ -35,12 +35,14 @@ jest.unstable_mockModule("node:crypto", () => ({ randomUUID: () => "12345678-uui
 jest.unstable_mockModule("node:fs/promises", () => ({ mkdir: jest.fn(), readdir: jest.fn() }));
 jest.unstable_mockModule("../../src/publication/lock.mjs", () => ({ default: acquireLock }));
 jest.unstable_mockModule("../../src/lib.mjs", () => ({
-  atomicWrite,
   env,
   exists,
   repoRoot: "/repo",
   run,
   runInteractive,
+}));
+jest.unstable_mockModule("../../src/publish/candidate/active-generation.mjs", () => ({
+  default: writeActiveGeneration,
 }));
 jest.unstable_mockModule("../../src/metadata/version.mjs", () => ({
   withMetadataVersion: (value) => value,
@@ -86,7 +88,7 @@ const reset = () => {
     exists,
     run,
     runInteractive,
-    atomicWrite,
+    writeActiveGeneration,
     acquireLock,
     switchTarget,
     createFilesystem,
@@ -154,9 +156,11 @@ test("publishes a complete candidate and writes the active generation", async ()
     }),
   );
   expect(removeExpiredPreviewGenerations).not.toHaveBeenCalled();
-  expect(atomicWrite).toHaveBeenCalledWith(
-    path.join("/publish", "metadata/active-generation.json"),
-    expect.stringContaining('"generation"'),
+  expect(writeActiveGeneration).toHaveBeenCalledWith(
+    expect.objectContaining({
+      metadataPath: path.join("/publish", "metadata/active-generation.json"),
+      generation: expect.any(String),
+    }),
   );
   expect(output).toHaveBeenCalledWith(expect.stringContaining("Published candidate candidate-1"));
   expect(acquireLock.mock.results[0].value).toBeDefined();

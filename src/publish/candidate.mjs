@@ -3,8 +3,8 @@ import path from "node:path";
 import { randomUUID } from "node:crypto";
 import { mkdir, readdir } from "node:fs/promises";
 import acquirePublicationLock from "../publication/lock.mjs";
-import { atomicWrite, env, exists, repoRoot, run, runInteractive } from "../lib.mjs";
-import { withMetadataVersion } from "../metadata/version.mjs";
+import { env, exists, repoRoot, run, runInteractive } from "../lib.mjs";
+import writeActiveGeneration from "./candidate/active-generation.mjs";
 import switchPublicationTarget from "../publication/switch.mjs";
 import createCandidateFilesystem from "./candidate/filesystem.mjs";
 import publishFullCandidateCatalog from "./candidate/full-catalog.mjs";
@@ -126,18 +126,10 @@ export default async function publishCandidate() {
       path.join(publishRoot, "keys/RPM-GPG-KEY-ELIWARE-GLUSTER"),
     );
     await writeGenerationRecord();
-    await atomicWrite(
-      path.join(publishRoot, "metadata/active-generation.json"),
-      `${JSON.stringify(
-        withMetadataVersion({
-          schema: 1,
-          generation,
-          updated: new Date().toISOString().replace(/\.\d{3}Z$/, "Z"),
-        }),
-        null,
-        2,
-      )}\n`,
-    );
+    await writeActiveGeneration({
+      metadataPath: path.join(publishRoot, "metadata/active-generation.json"),
+      generation,
+    });
     console.log(
       `${rpmOnly ? "Published RPM candidate" : "Published candidate"} ${candidate} as generation ${generation}`,
     );

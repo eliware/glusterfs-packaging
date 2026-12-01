@@ -1,6 +1,5 @@
-import path from "node:path";
 import { exists, env, run } from "../../lib.mjs";
-import { readdir } from "node:fs/promises";
+import findAptReleaseFiles from "./release-files.mjs";
 import signAptRelease from "./release.mjs";
 
 export default async function signAptRepositories(
@@ -10,7 +9,7 @@ export default async function signAptRepositories(
   const {
     readEnv = env,
     has = exists,
-    list = readdir,
+    list,
     execute = run,
     environment = process.env,
     log = console.log,
@@ -18,25 +17,21 @@ export default async function signAptRepositories(
   if (!root) throw new Error("DEB_ROOT is required");
   const key = readEnv("APT_SIGNING_KEY", readEnv("RPM_SIGNING_KEY", ""));
   if (!key) throw new Error("APT_SIGNING_KEY or RPM_SIGNING_KEY is required");
-  async function sign(directory) {
-    const release = path.join(directory, "dists/stable/Release");
-    if (!(await has(release))) return;
+  const releaseFiles = await findAptReleaseFiles({
+    root,
+    releaseVersion: environment.RELEASE_VERSION || "11.2",
+    has,
+    list,
+  });
+  for (const release of releaseFiles) {
     await signAptRelease({
       releaseFile: release,
       suite: "stable",
-      repository: directory,
+      repository: release.slice(0, -"/dists/stable/Release".length),
       readEnv,
       execute,
       environment,
     });
-  }
-  for (const distribution of await list(root)) {
-    const distributionRoot = path.join(root, distribution);
-    for (const suite of await list(distributionRoot)) {
-      const suiteRoot = path.join(distributionRoot, suite);
-      for (const architecture of await list(suiteRoot))
-        await sign(path.join(suiteRoot, architecture, environment.RELEASE_VERSION || "11.2"));
-    }
   }
   log("Signed Debian-family repository metadata");
 }

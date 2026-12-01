@@ -1,6 +1,6 @@
 import { readdir, readFile } from "node:fs/promises";
-import path from "node:path";
 import { env, run } from "./lib.mjs";
+import readPublishedGeneration from "./repository/generation.mjs";
 
 export default async function commitPublishRepository(dependencies = {}) {
   const {
@@ -28,25 +28,7 @@ export default async function commitPublishRepository(dependencies = {}) {
   const branch =
     configuredBranch || (await git(["symbolic-ref", "--quiet", "--short", "HEAD"])).stdout.trim();
   if (!branch) throw new Error("repository HEAD is detached; set REPOSITORY_GIT_BRANCH");
-  let generation = "unknown";
-  try {
-    const generations = await list(path.join(root, ".generations"));
-    generation =
-      generations
-        .filter((name) => /^\d{8}T[^-]+-.+$/.test(name))
-        .sort()
-        .at(-1) || generation;
-  } catch {
-    // Keep the default when generation data is unavailable.
-  }
-  try {
-    const active = JSON.parse(
-      await read(path.join(root, "metadata", "active-generation.json"), "utf8"),
-    );
-    if (generation === "unknown") generation = active.generation || generation;
-  } catch {
-    // The Git snapshot remains useful when generation metadata is missing.
-  }
+  const generation = await readPublishedGeneration({ root, list, read });
   await git(["add", "--all"]);
   await git(
     [

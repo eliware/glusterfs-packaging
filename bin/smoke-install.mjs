@@ -3,6 +3,7 @@ import path from "node:path";
 import { readFile } from "node:fs/promises";
 import { env, exists, repoRoot, run } from "../src/lib.mjs";
 import writePackageSmokeValidation from "../src/package/smoke-validation.mjs";
+import createSelinuxSmokeCheck from "../src/package/smoke/selinux.mjs";
 
 const smokeMount = "/" + ["tmp", "gluster-smoke"].join("/");
 const smokeBrick = "/" + ["var", "lib", "gluster-smoke", "brick"].join("/");
@@ -14,6 +15,7 @@ const matrixFile = env("SMOKE_MATRIX", path.join(repoRoot, "config/alternate-os-
 const selectedId = env("SMOKE_OS", "");
 const resultFile = env("SMOKE_RESULT", "");
 const unsignedCandidate = env("UNSIGNED_CANDIDATE", "0") === "1";
+const selinuxCheck = createSelinuxSmokeCheck();
 
 if (!(await exists(repoDir))) throw new Error(`repository directory does not exist: ${repoDir}`);
 
@@ -36,22 +38,7 @@ dnf -y --repofrompath=eliware-glusterfs,file:///repo \\
 rpm -q glusterfs glusterfs-cli glusterfs-fuse glusterfs-server glusterfs-selinux
 glusterd --version
 
-selinux_status=passed
-selinux_mode=unknown
-if command -v getenforce >/dev/null 2>&1; then
-  selinux_mode=$(getenforce)
-fi
-selinux_detail="module loaded; mode $selinux_mode"
-if ! command -v semodule >/dev/null 2>&1; then
-  selinux_status=not-tested
-  selinux_detail='semodule unavailable'
-elif ! semodule -B >/dev/null 2>&1; then
-  selinux_status=failed
-  selinux_detail='SELinux policy rebuild failed'
-elif ! semodule -l 2>/dev/null | awk '$1 == "glusterd" { found=1 } END { exit found ? 0 : 1 }'; then
-  selinux_status=failed
-  selinux_detail='glusterd SELinux module was not loaded'
-fi
+%SELINUX_CHECK%
 
 mkdir -p /run/gluster /var/log/gluster /var/lib/glusterd /var/lib/gluster-smoke/brick MOUNT_PATH
 glusterd --no-daemon >/var/log/gluster/glusterd-smoke.log 2>&1 &
@@ -101,13 +88,13 @@ wait "$glusterd_pid" || true
 trap - EXIT
 test ! -e MOUNT_PATH/smoke.txt
 printf 'Gluster lifecycle smoke test passed\\n'
-printf '__SMOKE_SELINUX__%s|%s\\n' "$selinux_status" "$selinux_detail"
 `.trim();
 
 function commandFor(target) {
   const setup = target.repositories.join("\n");
   const script = lifecycle
     .replace("%REPOSITORY_SETUP%", setup)
+    .replace("%SELINUX_CHECK%", selinuxCheck.script)
     .replaceAll("%GPGCHECK%", unsignedCandidate ? "0" : "1")
     .replaceAll("%REPO_GPGCHECK%", unsignedCandidate ? "0" : "1")
     .replaceAll("MOUNT_PATH", smokeMount)
@@ -129,9 +116,7 @@ async function runTarget(target) {
   console.log(`[${target.id}] starting ${target.image}`);
   try {
     const output = await run(runtime, commandFor(target), { capture: true });
-    const marker = output.stdout.match(/__SMOKE_SELINUX__([^|]+)\|([^\n]+)/);
-    const selinuxStatus = marker?.[1] || "not-tested";
-    const selinuxDetail = marker?.[2] || "test result unavailable";
+    const { status: selinuxStatus, detail: selinuxDetail } = selinuxCheck.parse(output.stdout);
     console.log(`[${target.id}] package core passed; SELinux ${selinuxStatus}`);
     return {
       id: target.id,

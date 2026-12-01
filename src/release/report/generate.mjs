@@ -4,6 +4,7 @@ import { withMetadataVersion } from "../../metadata/version.mjs";
 import buildPlatformData from "./platform-data.mjs";
 import buildReleaseCardHtml from "./card-html.mjs";
 import renderReleaseCard from "./render-card.mjs";
+import updateLatestReleaseArtifacts from "./update-latest.mjs";
 export default async function generateReleaseReport({
   runId,
   results,
@@ -78,12 +79,15 @@ export default async function generateReleaseReport({
     },
   });
   await writeFile(reportPath, `${JSON.stringify(report, null, 2)}\n`);
-  const latestPath = path.join(outputRoot, "metadata", "latest-release-card.png");
-  await copyFile(pngPath, latestPath);
-  await writeFile(
-    path.join(outputRoot, "metadata", "latest-release-report.json"),
-    `${JSON.stringify(withMetadataVersion({ run_id: runId, report: reportUrl, card: latestCardUrl }), null, 2)}\n`,
-  );
+  await updateLatestReleaseArtifacts({
+    outputRoot,
+    pngPath,
+    runId,
+    reportUrl,
+    latestCardUrl,
+    copyFile,
+    writeFile,
+  });
   return {
     cardUrl,
     reportUrl,

@@ -1,6 +1,7 @@
 import path from "node:path";
-import { cp, lstat, mkdir, readFile, readdir, rm, writeFile } from "node:fs/promises";
+import { cp, lstat, mkdir, rm, writeFile } from "node:fs/promises";
 import { withMetadataVersion } from "../../metadata/version.mjs";
+import createCandidateRetention from "./retention.mjs";
 
 export default function createCandidateFilesystem({
   candidate,
@@ -15,6 +16,13 @@ export default function createCandidateFilesystem({
   exists,
 }) {
   const generationRecord = path.posix.join(generationRoot, "generation.json");
+  const retention = createCandidateRetention({
+    candidate,
+    mode,
+    packageFormat,
+    publishRoot,
+    releaseTarget,
+  });
   const copyRelease = async (source, relativeTarget) => {
     const sourceTarget = path.posix.join(generationRoot, relativeTarget);
     await rm(sourceTarget, { recursive: true, force: true });
@@ -38,20 +46,6 @@ export default function createCandidateFilesystem({
       path.posix.join(target, "assets"),
     );
   };
-  const removeMisplacedDebPreview = async () => {
-    if (mode !== "preview" || packageFormat !== "deb") return;
-    const misplaced = releaseTarget(path.posix.join("el10/x86_64/previews", candidate));
-    try {
-      const contents = await readdir(misplaced);
-      const allowed = new Set(["metadata.json"]);
-      if (contents.length && contents.every((name) => allowed.has(name)))
-        await rm(misplaced, { recursive: true, force: true });
-      else if (contents.length)
-        throw new Error(`unexpected files in misplaced DEB preview: ${misplaced}`);
-    } catch (error) {
-      if (error.code !== "ENOENT") throw error;
-    }
-  };
   const writeGenerationRecord = async () => {
     await mkdir(generationRoot, { recursive: true });
     await writeFile(
@@ -70,38 +64,11 @@ export default function createCandidateFilesystem({
       )}\n`,
     );
   };
-  const removeExpiredPreviewGenerations = async () => {
-    if (mode !== "preview") return;
-    const previewRoot = releaseTarget("el10/x86_64/previews");
-    await mkdir(previewRoot, { recursive: true });
-    const names = (await readdir(previewRoot, { withFileTypes: true }))
-      .filter((entry) => entry.isDirectory() || entry.isSymbolicLink())
-      .map((entry) => entry.name)
-      .filter((name) => /^epel10-rolling-\d{4}\.\d{2}\.\d{2}-[0-9a-f]+$/.test(name))
-      .sort()
-      .reverse();
-    for (const name of names.slice(30)) {
-      await rm(path.posix.join(previewRoot, name), { recursive: true, force: true });
-      for (const generationName of await readdir(path.posix.join(publishRoot, ".generations"))) {
-        const generationDir = path.posix.join(publishRoot, ".generations", generationName);
-        try {
-          const record = JSON.parse(
-            await readFile(path.posix.join(generationDir, "generation.json"), "utf8"),
-          );
-          if (record.mode === "preview" && record.candidate === name)
-            await rm(generationDir, { recursive: true, force: true });
-        } catch {
-          // Ignore incomplete or removed generation records.
-        }
-      }
-    }
-  };
   return {
     copyOptional,
     copyProvenance,
     copyRelease,
-    removeExpiredPreviewGenerations,
-    removeMisplacedDebPreview,
+    ...retention,
     writeGenerationRecord,
   };
 }

@@ -1,4 +1,5 @@
 import path from "node:path";
+import aptSigningConfig from "./signing-config.mjs";
 
 export default async function signAptRelease({
   releaseFile,
@@ -8,17 +9,9 @@ export default async function signAptRelease({
   execute,
   environment = process.env,
 }) {
-  const key = readEnv("APT_SIGNING_KEY", readEnv("RPM_SIGNING_KEY", ""));
-  if (!key) return;
-  const passphrase = readEnv(
-    "APT_SIGNING_PASSPHRASE_FILE",
-    readEnv("RPM_SIGNING_PASSPHRASE_FILE", ""),
-  );
-  const extra = passphrase
-    ? ["--no-tty", "--pinentry-mode", "loopback", "--passphrase-file", passphrase]
-    : ["--no-tty", "--pinentry-mode", "loopback"];
-  const signingEnv = { ...environment };
-  delete signingEnv.GPG_TTY;
+  const signing = aptSigningConfig({ readEnv, environment });
+  if (!signing) return;
+  const { key, extra, environment: signingEnv } = signing;
   const location = (name) => path.join(repository, "dists", suite, name);
   await execute(
     "gpg",

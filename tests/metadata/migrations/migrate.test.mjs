@@ -24,8 +24,8 @@ test("rejects invalid, legacy, missing, and newer metadata versions", async () =
     "metadata document uses legacy meta_version",
   );
   await expect(migrateMetadata({})).rejects.toThrow("metadata version is missing");
-  await expect(migrateMetadata({ metadata_version: "15.2.1" }, "catalog")).rejects.toThrow(
-    "catalog metadata version 15.2.1 is newer than package version 15.2.0",
+  await expect(migrateMetadata({ metadata_version: "16.0.1" }, "catalog")).rejects.toThrow(
+    "catalog metadata version 16.0.1 is newer than package version 16.0.0",
   );
 });
 

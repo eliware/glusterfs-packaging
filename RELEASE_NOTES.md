@@ -1,17 +1,17 @@
 # Release Notes
 
-## 15.2.0 — 2026-11-27
+## 16.0.0 — 2026-12-01
 
 ### Added
 
-- The repository follows Eliware conventions 15.2.0 and uses `eliware-test` validation commands.
+- The repository follows Eliware conventions 16.0.0 and uses `eliware-test` 16.0.0.
 - The documentation covers setup, package use, configuration, operations, and troubleshooting.
 - The project separates source modules, launchers, development scripts, tests, fixtures, documentation, and specifications.
 - The tests match source modules and enforce full coverage in all four categories.
 
 ### Changed
 
-- The package manifest and lockfile use version 15.2.0 and current declared dependencies.
+- The package manifest and lockfile use version 16.0.0 and current declared dependencies.
 - The conductor reuses completed Debian package candidates for image builds.
 - The publication pipeline serializes repository metadata updates and keeps immutable release records.
 - The catalog and release reports include package, image, and validation details.
@@ -25,6 +25,9 @@
 - Debian builds check that both shell patch targets exist before applying the rolling-source workaround.
 - The pipeline tracks moving operating-system base image tags and uses compatible test tools.
 - Debian image builds use available package candidates.
+- The conductor passes wrapped provenance writers to image lanes so RPM image builds complete.
+- Release reports load the brand image from the repository assets directory.
+- The conductor retains workflow run identity and matches dispatched runs by title and UUID.
 
 ## 0.1.0 — 2026-08-18
 

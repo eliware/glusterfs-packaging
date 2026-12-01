@@ -3,9 +3,14 @@ import createFsPromisesMock from "../../../test-fixtures/mocks/fs-promises.mjs";
 
 const fs = createFsPromisesMock(jest);
 const readFile = fs.api.readFile;
-fs.api.readFile = jest.fn(async (file, encoding) =>
-  file instanceof URL ? Buffer.from("<svg />") : readFile(file, encoding),
-);
+const logoFiles = [];
+fs.api.readFile = jest.fn(async (file, encoding) => {
+  if (file instanceof URL) {
+    logoFiles.push(file);
+    return Buffer.from("<svg />");
+  }
+  return readFile(file, encoding);
+});
 const page = {
   setContent: jest.fn(async () => {}),
   setViewport: jest.fn(async () => {}),
@@ -31,6 +36,7 @@ test("release report writes the card and report for published lanes", async () =
   });
   expect(browser.close).toHaveBeenCalledTimes(1);
   expect(fs.files.has("/publish/metadata/latest-release-card.png")).toBe(true);
+  expect(logoFiles[0].pathname.replaceAll("\\", "/")).toMatch(/\/assets\/eliware-brand\.svg$/);
   const previousChrome = process.env.CHROME_BIN;
   process.env.CHROME_BIN = "/custom/chrome";
   await generateReleaseReport({ runId: "run-custom-chrome", outputRoot: "/publish", results: [] });

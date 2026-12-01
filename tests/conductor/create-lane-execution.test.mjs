@@ -8,6 +8,8 @@ test("builds lane services and invokes package, dispatch, and lane stages", asyn
   const publishedPackage = jest.fn(async () => "package");
   const dispatchLaneWorkflow = jest.fn(async () => "dispatched");
   const runConductorLane = jest.fn(async () => "lane result");
+  const writeImageProvenance = jest.fn();
+  const writeImageFailureProvenance = jest.fn();
   const services = {
     createStageCheckpoints: jest.fn(() => ({ stageCheckpoints, saveStageCheckpoint })),
     createPublicationQueue: jest.fn(() => ({
@@ -22,8 +24,8 @@ test("builds lane services and invokes package, dispatch, and lane stages", asyn
     findPublishedPackage: publishedPackage,
     createLaneProvenanceWriters: jest.fn(() => ({
       writeProvenance: jest.fn(),
-      writeImageProvenance: jest.fn(),
-      writeImageFailureProvenance: jest.fn(),
+      writeImageProvenance,
+      writeImageFailureProvenance,
     })),
     dispatchLaneWorkflow,
     runConductorLane,
@@ -92,4 +94,6 @@ test("builds lane services and invokes package, dispatch, and lane stages", asyn
     expect.objectContaining({ statusDirectory: "status" }),
   );
   expect(runConductorLane).toHaveBeenCalledWith("lane", execution.laneContext);
+  expect(execution.laneContext.writeImageProvenance).toBe(writeImageProvenance);
+  expect(execution.laneContext.writeImageFailureProvenance).toBe(writeImageFailureProvenance);
 });

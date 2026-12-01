@@ -5,6 +5,7 @@ import { copyFile, mkdir, readFile, readdir, rm, writeFile } from "node:fs/promi
 import { env, exists, parseEnvFile, repoRoot, run, runInteractive } from "../lib.mjs";
 import prepareDebSource from "./checkout.mjs";
 import adjustDebSource from "./patches/adjust.mjs";
+import updateDebChangelog from "./debs/changelog.mjs";
 export default async function buildDebs(options = {}) {
   const {
     environment = process.env,
@@ -75,13 +76,8 @@ export default async function buildDebs(options = {}) {
     remove,
   });
   await adjustDebSource({ sourceDir, target, has, read, write, log });
-  const changelog = path.join(sourceDir, "debian/changelog");
-  const changelogText = await read(changelog, "utf8");
   const packageVersion = readEnv("DEB_PACKAGE_VERSION", config.DEB_PACKAGE_VERSION);
-  await write(
-    changelog,
-    changelogText.replace(/^glusterfs \([^)]*\)/m, "glusterfs (" + packageVersion + ")"),
-  );
+  await updateDebChangelog({ sourceDir, packageVersion, read, write });
   await executeInteractive("apt-get", ["update"]);
   await executeInteractive(
     "mk-build-deps",

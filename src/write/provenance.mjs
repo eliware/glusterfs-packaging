@@ -10,7 +10,7 @@ import {
 import path from "node:path";
 import { env, runInteractive } from "../lib.mjs";
 import withMetadataVersion from "../metadata/version/with-version.mjs";
-import signProvenance from "./sign-provenance.mjs";
+import signProvenance from "./provenance/signature.mjs";
 import collectProvenanceFiles from "./provenance/files.mjs";
 
 export default async function writeProvenance(

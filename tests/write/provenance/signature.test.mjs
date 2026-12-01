@@ -1,5 +1,5 @@
 import { expect, jest, test } from "@jest/globals";
-import signProvenance from "../../src/write/sign-provenance.mjs";
+import signProvenance from "../../../src/write/provenance/signature.mjs";
 
 const setup = (settings = {}) => {
   const readEnv = jest.fn((name, fallback = "") => settings[name] ?? fallback);

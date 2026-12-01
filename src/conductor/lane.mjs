@@ -1,5 +1,6 @@
 import path from "node:path";
 import { readFile, rename, rm, writeFile } from "node:fs/promises";
+import withImageValidationFile from "./image/validation-file.mjs";
 
 /**
  * Create the publication callback used by a lane's image stage.
@@ -35,87 +36,82 @@ export default function createLaneImageRecorder({
       "metadata",
       `catalog.json.${runId}-${lane.id}-${distribution}.next`,
     );
-    const containerValidationDir = await tempDir("gluster-container-validation-");
-    const containerValidationFile = path.join(containerValidationDir, "container-validation.json");
-    await writeFile(
-      containerValidationFile,
-      `${JSON.stringify(imageResult.container_validation, null, 2)}\n`,
-    );
-    try {
-      await enqueuePublication(`${lane.id}/${distribution}`, async () => {
-        const catalogArgs = [
-          path.join(repoRoot, "bin/write-catalog.mjs"),
-          "--output",
-          output,
-          "--publish-root",
-          pathRoot,
-          "--channel",
-          lane.channel,
-          "--version",
-          lane.version,
-          "--built",
-          new Date().toISOString(),
-          "--image",
-          imageResult.image,
-          "--digest",
-          imageResult.digest,
-          "--candidate",
-          `${lane.id}-${lane.version}`,
-          "--package-candidate",
-          `${lane.id}-${lane.version}`,
-          "--generation",
-          active.generation,
-          "--source-ref",
-          lane.sourceRef,
-          "--source-commit",
-          lane.sourceCommit,
-          "--validation-file",
-          validationFile,
-          "--container-validation-file",
-          containerValidationFile,
-          "--distribution",
-          distribution,
-          ...(lane.suite ? ["--suite", lane.suite] : []),
-          "--provenance",
-          provenanceUrl,
-          "--package-provenance",
-          packageProvenanceUrl,
-          "--base-image-digest",
-          imageResult.base_image_digest || baseImageDigests[imageBaseKey],
-          "--base-image",
-          imageResult.base_image || baseImages[imageBaseKey],
-        ];
-        await runInteractive("node", catalogArgs, {
-          env: process.env,
-          silent: true,
-        });
-        await rename(output, path.join(pathRoot, "metadata/catalog.json"));
-        await runInteractive(
-          "node",
-          [path.join(repoRoot, "bin/generate-repository-index.mjs"), "--root", pathRoot],
-          {
-            silent: true,
-          },
-        );
-        await runInteractive(
-          "node",
-          [
-            path.join(repoRoot, "bin/write-release-manifest.mjs"),
-            "--root",
+    await withImageValidationFile({
+      containerValidation: imageResult.container_validation,
+      tempDir,
+      writeFile,
+      removePath: rm,
+      run: async (containerValidationFile) => {
+        await enqueuePublication(`${lane.id}/${distribution}`, async () => {
+          const catalogArgs = [
+            path.join(repoRoot, "bin/write-catalog.mjs"),
+            "--output",
+            output,
+            "--publish-root",
             pathRoot,
+            "--channel",
+            lane.channel,
+            "--version",
+            lane.version,
+            "--built",
+            new Date().toISOString(),
+            "--image",
+            imageResult.image,
+            "--digest",
+            imageResult.digest,
+            "--candidate",
+            `${lane.id}-${lane.version}`,
+            "--package-candidate",
+            `${lane.id}-${lane.version}`,
             "--generation",
             active.generation,
-          ],
-          {
+            "--source-ref",
+            lane.sourceRef,
+            "--source-commit",
+            lane.sourceCommit,
+            "--validation-file",
+            validationFile,
+            "--container-validation-file",
+            containerValidationFile,
+            "--distribution",
+            distribution,
+            ...(lane.suite ? ["--suite", lane.suite] : []),
+            "--provenance",
+            provenanceUrl,
+            "--package-provenance",
+            packageProvenanceUrl,
+            "--base-image-digest",
+            imageResult.base_image_digest || baseImageDigests[imageBaseKey],
+            "--base-image",
+            imageResult.base_image || baseImages[imageBaseKey],
+          ];
+          await runInteractive("node", catalogArgs, {
+            env: process.env,
             silent: true,
-          },
-        );
-      });
-    } finally {
-      await rm(containerValidationDir, {
-        recursive: true,
-        force: true,
-      });
-    }
+          });
+          await rename(output, path.join(pathRoot, "metadata/catalog.json"));
+          await runInteractive(
+            "node",
+            [path.join(repoRoot, "bin/generate-repository-index.mjs"), "--root", pathRoot],
+            {
+              silent: true,
+            },
+          );
+          await runInteractive(
+            "node",
+            [
+              path.join(repoRoot, "bin/write-release-manifest.mjs"),
+              "--root",
+              pathRoot,
+              "--generation",
+              active.generation,
+            ],
+            {
+              silent: true,
+            },
+          );
+        });
+      },
+    });
   };
 }

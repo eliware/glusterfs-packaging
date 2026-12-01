@@ -13,6 +13,7 @@ const setup = () => {
     ["suite", "bookworm"],
   ]);
   const captured = {};
+  const readdir = jest.fn(async () => []);
   const dependencies = {
     parseCatalogArguments: () => ({ args, required: (key) => args.get(key) }),
     buildCatalogLists: jest.fn(async ({ readJson }) => {
@@ -27,12 +28,13 @@ const setup = () => {
     writeCatalogRecord: jest.fn(async (value) => (captured.record = value)),
     writeCatalogDocument: jest.fn(async (value) => (captured.document = value)),
     readMetadata: jest.fn(async () => null),
+    readdir,
     writeMetadata: jest.fn(async (...values) => captured.metadata?.push(values)),
     assertValidationRecord: jest.fn(),
     readFile: jest.fn(async () => JSON.stringify({ checks: {} })),
     mkdir: jest.fn(async () => {}),
   };
-  return { args, captured, dependencies };
+  return { args, captured, dependencies, readdir };
 };
 
 test("writes a rootless package catalog and package record", async () => {
@@ -55,7 +57,7 @@ test("writes a rootless package catalog and package record", async () => {
 });
 
 test("writes a rooted image catalog with validation and provenance metadata", async () => {
-  const { args, captured, dependencies } = setup();
+  const { args, captured, dependencies, readdir } = setup();
   args.delete("package-only");
   args.set("publish-root", "/publish");
   args.set("image", "ghcr.io/example/gluster:15.2.0");
@@ -75,6 +77,7 @@ test("writes a rooted image catalog with validation and provenance metadata", as
     base: { digest: "sha256:base", short: "base" },
   });
   expect(dependencies.writeMetadata).toHaveBeenCalledTimes(1);
+  expect(dependencies.buildCatalogLists).toHaveBeenCalledWith(expect.objectContaining({ readdir }));
 });
 
 test("rejects missing arguments after resolving default module dependencies", async () => {

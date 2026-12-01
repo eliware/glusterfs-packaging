@@ -1,5 +1,5 @@
 import path from "node:path";
-import { mkdir, readFile } from "node:fs/promises";
+import { mkdir, readFile, readdir } from "node:fs/promises";
 import { readMetadata, writeMetadata } from "../../metadata/io.mjs";
 import parseCatalogArguments from "./arguments.mjs";
 import buildCatalogLists from "./lists.mjs";
@@ -17,6 +17,7 @@ export default async function writeCatalog(argv = process.argv, dependencies = {
     readMetadata: readMetadataFile = readMetadata,
     writeMetadata: writeMetadataFile = writeMetadata,
     readFile: read = readFile,
+    readdir: listDirectory = readdir,
     mkdir: makeDirectory = mkdir,
   } = dependencies;
   const { args, required } = parseArguments(argv);
@@ -48,6 +49,7 @@ export default async function writeCatalog(argv = process.argv, dependencies = {
     channel,
     record,
     readJson,
+    readdir: listDirectory,
   });
   if (root)
     await writeMetadataFile(path.join(root, "metadata/packages.json"), {

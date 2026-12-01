@@ -1,18 +1,12 @@
 # Documentation
 
-This directory contains end-user documentation for `glusterfs-packaging`.
+Use these guides to operate the release conductor and inspect its output.
 
-## Contents
-
-- [Usage](usage.md)
-- [Troubleshooting](troubleshooting.md)
-- [Cluster boundaries](CLUSTER-BOUNDARIES.md)
-- [Logs](logs.md)
-- [Metadata](METADATA.md)
-- [Pipeline](PIPELINE.md)
-- [Requirements](requirements.md)
-- [Scope](scope.md)
-
-Audience: package maintainers and users. Prerequisites: the supported build
-toolchain and approved package repositories. Expected result: documented
-packaging workflows complete without undocumented host assumptions.
+- [Usage](usage.md) explains conductor modes and options.
+- [Pipeline](PIPELINE.md) describes package and image release stages.
+- [Requirements](requirements.md) lists operator and development needs.
+- [Troubleshooting](troubleshooting.md) explains failure checks and safe retries.
+- [Metadata](METADATA.md) documents release records and checkpoints.
+- [Logs](logs.md) lists log and provenance paths.
+- [Storage boundaries](CLUSTER-BOUNDARIES.md) describes storage responsibilities.
+- [Scope](scope.md) defines project responsibilities.

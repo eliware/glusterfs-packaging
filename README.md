@@ -22,61 +22,43 @@ Reproducible GlusterFS package builds, signed repositories, runtime images, and 
 
 ## Features
 
-This repository builds and validates GlusterFS packages for RPM and DEB repositories.
-It signs repository metadata and records package provenance.
-It builds runtime images for supported distributions and records their validation results.
-The release conductor coordinates builds, checks, and publication metadata.
+Build and validate GlusterFS packages for RPM and DEB repositories. Sign package repositories and record package provenance. Build runtime images and record validation results. The release conductor coordinates these steps.
 
 ## Requirements
 
-Use Node.js 26 or later and npm 12 or later for repository validation.
-Use Docker Engine for local container builds and smoke tests.
+Use Node.js 26 or later and npm. Use Docker Engine for local image builds and container smoke tests.
 
 ## Setup
 
-Run `npm ci` from the repository root.
-Copy `.env.example` to an untracked `.env` file to set local values.
+Run `npm ci` from the repository root. Package builds read configuration files under `config/` and allow process environment values to override them.
 
 ## Usage
 
-Read the [usage guide](docs/usage.md) for conductor commands and package workflows.
-Read the [release notes](RELEASE_NOTES.md) for release history.
-Browse published packages and records at [glusterfs.eliware.org](https://glusterfs.eliware.org/).
+Read the [conductor guide](docs/usage.md) for dry runs, live runs, and supported options. Browse published packages and release records at [glusterfs.eliware.org](https://glusterfs.eliware.org/). Read the [release notes](RELEASE_NOTES.md) for release history.
 
 ## Development
 
-Read [AGENTS.md](AGENTS.md) before you change project files.
-Read [the specifications index](specs/README.md) for maintained project requirements.
-Read [the documentation index](docs/README.md) for pipeline, metadata, and operations guides.
-Keep signing credentials and deployment settings outside the repository.
+Read [AGENTS.md](AGENTS.md) before you change project files. Read the [specifications index](specs/README.md) for repository requirements. Use the [documentation index](docs/README.md) to find project guides.
 
 ## Testing
 
-Run `npm test` for aggregate validation.
-Run focused tests with `npm test -- tests/path/to/example.test.mjs`.
-Run `npm run lint`, `npm run audit`, and `npm run format:check` when those checks are required alone.
+Run `npm test` for aggregate validation. Read AGENTS.md for focused test commands.
 
 ## Troubleshooting
 
-Read [the troubleshooting guide](docs/troubleshooting.md) when a build or release check fails.
-Check release logs and validation records before you retry a failed stage.
+Read the [troubleshooting guide](docs/troubleshooting.md) when a build or release check fails. Check the conductor state and lane logs before you retry a failed stage.
 
 ## Security
 
-Keep signing keys, webhook secrets, and private deployment data out of Git.
-Use operator-managed secret stores for credentials.
+Keep signing keys, webhook secrets, registry credentials, and deployment settings outside Git. Use operator-managed secret stores for credentials.
 
 ## Configuration
 
-Copy `.env.example` to an untracked `.env` file for local settings.
-Set publication paths, signing credentials, and notification values through operator-managed configuration.
-Read [the metadata guide](docs/METADATA.md) before you change stored release records.
+Set conductor options through the process environment. Package builds read `config/` environment files and apply process environment values afterward. The project does not load a local `.env` file automatically.
 
 ## Operations
 
-Run `npm run conductor -- --help` to see local conductor options.
-Use `--dry-run` to inspect a release plan before you start builds.
-Read [the pipeline guide](docs/PIPELINE.md) before you operate the release conductor.
+Run `npm run conductor -- --help` to see conductor options. Use `--dry-run` to inspect a release plan. The systemd unit runs its own dry-run preflight before a live release. Read the [pipeline guide](docs/PIPELINE.md) before you operate the conductor.
 
 ## Support
 

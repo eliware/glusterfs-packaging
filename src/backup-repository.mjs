@@ -9,6 +9,8 @@ import path from "node:path";
 import { randomUUID } from "node:crypto";
 import { env as readEnv, run as runCommand } from "./lib.mjs";
 import rotateBackupGenerations from "./backup/rotate-generations.mjs";
+import retryBackupOperation from "./backup/retry.mjs";
+import listNumberedBackupGenerations from "./backup/generations.mjs";
 
 export default async function backupRepository(dependencies = {}) {
   const {
@@ -33,28 +35,8 @@ export default async function backupRepository(dependencies = {}) {
   const attempts = Number(environment("REPO_BACKUP_ATTEMPTS", "5"));
   if (!Number.isInteger(retention) || retention < 1)
     throw new Error("REPO_BACKUP_RETENTION must be a positive integer");
-  const retry = async (label, command, args) => {
-    let lastError;
-    for (let attempt = 1; attempt <= attempts; attempt += 1) {
-      try {
-        return await run(command, args);
-      } catch (error) {
-        lastError = error;
-        if (attempt === attempts) break;
-        const delay = Math.min(30000, attempt * 5000);
-        errorLog(
-          `[repo-backup] retry ${label} attempt=${attempt}/${attempts} wait=${Math.ceil(delay / 1000)}s`,
-        );
-        await sleep(delay);
-      }
-    }
-    throw lastError;
-  };
-  const numberedDirectories = async (root) =>
-    (await readdir(root, { withFileTypes: true }).catch(() => []))
-      .filter((entry) => entry.isDirectory() && /^\d+$/.test(entry.name))
-      .map((entry) => Number(entry.name))
-      .sort((left, right) => left - right);
+  const retry = (label, command, args) =>
+    retryBackupOperation({ label, command, args, run, attempts, sleep, errorLog });
   const staging = path.join(backupRoot, `.staging-${processId}-${uuid()}`);
   await mkdir(staging, { recursive: true });
   try {
@@ -97,7 +79,7 @@ export default async function backupRepository(dependencies = {}) {
       `${backupRoot}/1/`,
       `${remote}/1/`,
     ]);
-    const localGenerations = await numberedDirectories(backupRoot);
+    const localGenerations = await listNumberedBackupGenerations({ root: backupRoot, readdir });
     log(`[repo-backup] completed generation 1; local generations ${localGenerations.join(", ")}`);
   } finally {
     await remove(staging, { recursive: true, force: true });

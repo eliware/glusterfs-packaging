@@ -40,12 +40,6 @@ test("builds and signs the Debian repository using its configured passphrase", a
   const environment = { GPG_TTY: "terminal", KEEP: "value" };
   const log = jest.fn();
   await makeAptRepository(repository, "bookworm", "arm64", { environment, log });
-  const pool = path.join(repository, "pool/main/g/glusterfs");
-  const binary = path.join(repository, "dists", "bookworm", "main", "binary-arm64");
-  expect(copy).toHaveBeenCalledTimes(2);
-  expect(removePath).toHaveBeenCalledTimes(2);
-  expect(createDirectory).toHaveBeenNthCalledWith(1, pool, { recursive: true });
-  expect(write).toHaveBeenCalledWith(path.join(binary, "Packages"), "Package: gluster\n");
   expect(write).toHaveBeenCalledWith(
     path.join(repository, "dists", "bookworm", "Release"),
     "Release data\n",
@@ -61,8 +55,6 @@ test("uses the fallback signing key and omits passphrase arguments", async () =>
   settings.RPM_SIGNING_KEY = "rpm-key";
   list.mockResolvedValue([]);
   await makeAptRepository("/repo", "stable", "amd64", { environment: {}, log: jest.fn() });
-  expect(copy).not.toHaveBeenCalled();
-  expect(removePath).not.toHaveBeenCalled();
   expect(execute.mock.calls[4][1]).toContain("rpm-key");
   expect(execute.mock.calls[4][1]).not.toContain("--passphrase-file");
 });

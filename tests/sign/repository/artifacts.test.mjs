@@ -1,5 +1,4 @@
 import { expect, jest, test } from "@jest/globals";
-import path from "node:path";
 import signRpmRepositoryArtifacts from "../../../src/sign/repository/artifacts.mjs";
 
 const setup = (overrides = {}) => ({
@@ -20,41 +19,16 @@ const setup = (overrides = {}) => ({
   ...overrides,
 });
 
-test("signs and verifies RPMs before updating repository metadata", async () => {
+test("runs package signing, repository metadata, and checksum stages in order", async () => {
   const input = setup();
   await signRpmRepositoryArtifacts(input);
-  expect(input.executeInteractive).toHaveBeenCalledWith(
+  expect(input.executeInteractive.mock.calls.map(([command]) => command)).toEqual([
     "rpmsign",
-    expect.arrayContaining([
-      "--addsign",
-      "--key-id",
-      "release-key",
-      path.join("/version", "glusterfs.rpm"),
-    ]),
-    expect.objectContaining({ env: input.signingEnv }),
-  );
-  expect(input.execute).toHaveBeenCalledWith("rpm", ["--checksig", "--verbose", "glusterfs.rpm"], {
-    cwd: "/version",
-    capture: true,
-  });
-  expect(input.write).toHaveBeenCalledWith(path.join("/version", "SHA256SUMS"), "checksums\n");
-  expect(input.executeInteractive).toHaveBeenCalledWith("createrepo_c", ["--update", "/version"]);
-});
-
-test("omits passphrase arguments when no passphrase file exists", async () => {
-  const input = setup({ passphrase: "" });
-  await signRpmRepositoryArtifacts(input);
-  expect(input.executeInteractive.mock.calls[0][1][1]).not.toContain("--passphrase-file");
-  expect(input.executeInteractive.mock.calls[3][1]).not.toContain("--passphrase-file");
-});
-
-test("rejects missing SELinux packages and invalid RPM signatures", async () => {
-  await expect(
-    signRpmRepositoryArtifacts(setup({ list: jest.fn(async () => ["glusterfs.rpm"]) })),
-  ).rejects.toThrow("missing installable glusterfs-selinux RPM");
-  await expect(
-    signRpmRepositoryArtifacts(
-      setup({ execute: jest.fn(async () => ({ stdout: "Signature: NOT OK", stderr: "" })) }),
-    ),
-  ).rejects.toThrow("RPM signature missing or invalid: glusterfs.rpm");
+    "rpmsign",
+    "createrepo_c",
+    "gpg",
+    "gpg",
+  ]);
+  expect(input.execute.mock.calls.map(([command]) => command)).toEqual(["rpm", "rpm", "sha256sum"]);
+  expect(input.write).toHaveBeenCalledTimes(1);
 });

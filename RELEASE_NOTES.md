@@ -8,26 +8,44 @@
 - The documentation covers setup, package use, configuration, operations, and troubleshooting.
 - The project separates source modules, launchers, development scripts, tests, fixtures, documentation, and specifications.
 - The tests match source modules and enforce full coverage in all four categories.
+- The conductor records execution traces for packaging stages and reports subprocess failures with useful details.
+- CI runs six package build jobs in parallel and validates published repository consistency.
+- The build workflow matches dispatched runs by title and UUID.
 
 ### Changed
 
 - The package manifest and lockfile use version 16.0.0 and current declared dependencies.
-- The conductor reuses completed Debian package candidates for image builds.
-- The publication pipeline serializes repository metadata updates and keeps immutable release records.
+- The conductor reuses completed Debian package candidates for image builds and preserves their metadata and provenance paths.
+- The publication pipeline serializes repository metadata updates, commits repository changes only after success, and uses Git snapshots for publication.
+- Saved conductor state and publication data use configured volume paths.
+- A no-change run performs read-only checks and does not modify release data.
+- Metadata schema versions are tracked independently from the package version.
 - The catalog and release reports include package, image, and validation details.
+- RPM signing and metadata validation occur before smoke validation and publication.
+- The HTTP application runs as the separate `gluster-http` package.
+- The README links to runnable examples and standard documentation indexes.
 
 ### Fixed
 
 - Catalog rebuilds read older failure records.
 - Publication logs stay out of provenance assets.
 - RPM previews publish at their expected paths, and reports resolve local assets correctly.
+- The conductor creates publication log directories before writing logs.
 - Build workflows preserve ccache files without copying source ownership or timestamps.
 - Debian builds check that both shell patch targets exist before applying the rolling-source workaround.
 - The pipeline tracks moving operating-system base image tags and uses compatible test tools.
 - Debian image builds use available package candidates.
 - The conductor passes wrapped provenance writers to image lanes so RPM image builds complete.
 - Release reports load the brand image from the repository assets directory.
-- The conductor retains workflow run identity and matches dispatched runs by title and UUID.
+- The systemd unit uses the current checkout, and package build workflows send requests from tracked paths.
+- Docker Hub quota checks process missing response headers.
+- Package checkpoint matching preserves reused candidates, and final publication checks run after catalog reconciliation.
+- Optional image failures do not invalidate completed package lanes.
+- Unchanged conductor runs complete as no-ops without modifying state.
+- Repository publication uses distribution-specific preview metadata paths and avoids misplaced Debian metadata.
+- RPM signing works in noninteractive runs, and package retention follows the candidate policy.
+- Repository and image publication preserve candidate integrity and validate reused package checkpoints.
+- The test suite blocks network access and covers lane publication and package regressions.
 
 ## 0.1.0 — 2026-08-18
 

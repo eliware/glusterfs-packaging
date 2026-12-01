@@ -2,7 +2,7 @@ import { access, cp, mkdir, mkdtemp, readdir, readFile, rm, writeFile } from "no
 import os from "node:os";
 import path from "node:path";
 import { repoRoot, runInteractive } from "../lib.mjs";
-import createPackageProvenanceWriterArgs from "./package-provenance/writer-args.mjs";
+import createPackageProvenanceWriterArgs from "./package-provenance/arguments.mjs";
 
 export default async function writePackageProvenance(
   { outputDir, packageRoot, recordFile, format, assets = [] } = {},

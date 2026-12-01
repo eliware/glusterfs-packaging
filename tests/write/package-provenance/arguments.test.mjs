@@ -1,6 +1,6 @@
 import { expect, test } from "@jest/globals";
 import path from "node:path";
-import createPackageProvenanceWriterArgs from "../../../src/write/package-provenance/writer-args.mjs";
+import createPackageProvenanceWriterArgs from "../../../src/write/package-provenance/arguments.mjs";
 
 test("builds writer arguments for supplied and staged assets", () => {
   expect(

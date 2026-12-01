@@ -1,4 +1,5 @@
 import path from "node:path";
+import writeRpmPackageVersion from "./package-version.mjs";
 
 export default async function prepareRpmSource({
   config,
@@ -71,18 +72,5 @@ export default async function prepareRpmSource({
       throw new Error(`patch does not apply cleanly: ${patchFile}`, { cause: error });
     }
   }
-  if (packageVersionOverride) {
-    const stable = /^(\d+\.\d+(?:\.\d+)?)$/.exec(packageVersionOverride);
-    const rolling = /^(\d{4}\.\d{2}\.\d{2})-0\.git([0-9a-f]+)$/i.exec(packageVersionOverride);
-    const value = stable
-      ? `v${stable[1]}-0\n`
-      : rolling
-        ? `v${rolling[1]}-0-g${rolling[2]}\n`
-        : null;
-    if (!value)
-      throw new Error(`unsupported RPM package version override: ${packageVersionOverride}`);
-    await writeFile(path.posix.join(sourceDir, "VERSION"), value);
-  } else {
-    await rm(path.posix.join(sourceDir, "VERSION"), { force: true });
-  }
+  await writeRpmPackageVersion({ packageVersionOverride, rm, sourceDir, writeFile });
 }

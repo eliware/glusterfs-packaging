@@ -1,8 +1,7 @@
 import path from "node:path";
 import { cp, mkdir, readdir, rm, writeFile } from "node:fs/promises";
 import { env, repoRoot, run, runInteractive } from "../lib.mjs";
-import copyStableRepository from "./copy-stable-repository.mjs";
-import exportSigningKey from "./export-signing-key.mjs";
+import publishSignedRepository from "./repository/publication.mjs";
 
 export default async function signRepository(
   versionDir = process.argv[2] || path.join(repoRoot, "artifacts/el10/x86_64/stable"),
@@ -75,7 +74,17 @@ export default async function signRepository(
         { env: signingEnv },
       );
   }
-  await copyStableRepository({ versionDir, stableDir, removePath, createDirectory, copy });
-  await exportSigningKey({ key, environment: signingEnv, execute, createDirectory, write, root });
+  await publishSignedRepository({
+    key,
+    versionDir,
+    stableDir,
+    root,
+    environment: signingEnv,
+    execute,
+    createDirectory,
+    removePath,
+    copy,
+    write,
+  });
   log(`Signed repositories with ${key}`);
 }

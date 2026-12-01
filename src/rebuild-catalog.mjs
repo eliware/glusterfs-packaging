@@ -1,8 +1,8 @@
 #!/usr/bin/env node
 import path from "node:path";
-import { mkdir, readFile, readdir } from "node:fs/promises";
+import { mkdir, readdir } from "node:fs/promises";
 import { readMetadata, writeMetadata } from "./metadata/io.mjs";
-import { parseJson } from "./serialization.mjs";
+import collectFailureTargets from "./rebuild-catalog/failures.mjs";
 const recordFiles = async (directory) => {
   const records = [];
   const walk = async (current) => {
@@ -26,36 +26,6 @@ const recordFiles = async (directory) => {
   };
   await walk(directory);
   return records;
-};
-const failureTargets = async (directory) => {
-  const failures = new Map();
-  const walk = async (current) => {
-    let entries;
-    try {
-      entries = await readdir(current, {
-        withFileTypes: true,
-      });
-    } catch (error) {
-      if (error.code === "ENOENT") return;
-      throw error;
-    }
-    for (const entry of entries) {
-      const file = path.join(current, entry.name);
-      if (entry.isDirectory()) await walk(file);
-      else if (entry.name === "failure-record.json") {
-        // Failure records predate metadata_version and use their own schema.
-        // Parse them as JSON because they use a separate schema.
-        const record = parseJson(await readFile(file, "utf8"), file);
-        if (record?.lane && record?.distribution && record?.package_candidate)
-          failures.set(
-            `${record.package_candidate}:${record.distribution}`,
-            record.failed_at || null,
-          );
-      }
-    }
-  };
-  await walk(directory);
-  return failures;
 };
 const newest = (records) =>
   [...records].sort((left, right) =>
@@ -89,7 +59,7 @@ export default async function rebuildCatalog({ root, output, generation = null }
   const previousCatalog = await readMetadata(path.join(root, "metadata/catalog.json"), {
     allowMissing: true,
   });
-  const failedImages = await failureTargets(path.join(root, "metadata/runs"));
+  const failedImages = await collectFailureTargets(path.join(root, "metadata/runs"));
   const imageRecords = [...stableRecords, ...previewRecords].filter(
     (record) =>
       record.image?.repository &&

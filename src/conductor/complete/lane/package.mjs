@@ -1,4 +1,5 @@
 import path from "node:path";
+import createPackageRecord from "./package-record.mjs";
 
 export default async function completeLanePackage({
   lane,
@@ -90,28 +91,19 @@ export default async function completeLanePackage({
         await saveStageCheckpoint(lane, checkpoint);
       }
     }
-    if (!packageCheckpoint) {
-      packageRecord = {
-        status: skipPublication ? "candidate" : "published",
-        source_commit: lane.sourceCommit,
-        base_image: baseImageReference(lane),
-        base_image_digest: baseDigest(lane),
-        version: lane.version,
-        package_version: lane.packageVersion,
-        candidate_id: `${lane.id}-${lane.version}`,
-        provenance: `${packageRepositoryUrl(lane)}provenance.json`,
-        validation: smoke,
-        smoke1: result.validation || null,
-        smoke2,
-        build: result,
-      };
-      if (lane.format === "rpm" && !skipPublication)
-        packageRecord.rpm_metadata_sha256 = (
-          await run("sha256sum", [path.join(candidate, "rpm/repodata/repomd.xml")], {
-            capture: true,
-          })
-        ).stdout.split(/\s+/)[0];
-    }
+    packageRecord = await createPackageRecord({
+      packageCheckpoint,
+      skipPublication,
+      lane,
+      baseImageReference,
+      baseDigest,
+      packageRepositoryUrl,
+      smoke,
+      result,
+      smoke2,
+      candidate,
+      run,
+    });
   }
   return { checkpoint, smoke, smoke2, validationFile, packageRecord };
 }

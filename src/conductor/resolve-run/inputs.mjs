@@ -1,3 +1,5 @@
+import createCheckpointMatchers from "./checkpoints.mjs";
+
 export default async function resolveConductorRunInputs({
   env,
   log,
@@ -111,27 +113,13 @@ export default async function resolveConductorRunInputs({
   log("lane selection", selectedLaneIds.join(","));
   const baseImageReference = (lane) => baseImages[lane.baseKey];
   const baseDigest = (lane) => baseImageDigests[lane.baseKey];
-  const packageInputsMatch = (checkpoint, lane) =>
-    !force && packageCheckpointInputsMatch(checkpoint, lane);
-  const imageInputsMatch = ({
-    checkpoint,
-    lane,
-    distribution,
-    baseKey,
-    provenanceExists,
-    packageCandidate,
-  }) =>
-    isImageCheckpointValid({
-      checkpoint,
-      lane,
-      distribution,
-      baseImage: baseImages[baseKey],
-      baseImageDigest: baseImageDigests[baseKey],
-      packageCandidate:
-        packageCandidate || checkpoint?.package_candidate || `${lane.id}-${lane.version}`,
-      provenanceExists,
-      force,
-    });
+  const { packageInputsMatch, imageInputsMatch } = createCheckpointMatchers({
+    force,
+    packageCheckpointInputsMatch,
+    isImageCheckpointValid,
+    baseImages,
+    baseImageDigests,
+  });
   return {
     inputs,
     lanes,

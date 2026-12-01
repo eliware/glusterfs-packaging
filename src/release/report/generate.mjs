@@ -1,9 +1,9 @@
 import path from "node:path";
 import { copyFile, mkdir, readFile, writeFile } from "node:fs/promises";
-import puppeteer from "puppeteer";
 import { withMetadataVersion } from "../../metadata/version.mjs";
 import buildPlatformData from "./platform-data.mjs";
 import buildReleaseCardHtml from "./card-html.mjs";
+import renderReleaseCard from "./render-card.mjs";
 export default async function generateReleaseReport({
   runId,
   results,
@@ -55,19 +55,7 @@ export default async function generateReleaseReport({
   const pngPath = path.join(directory, "release-card.png");
   const reportPath = path.join(directory, "release-report.json");
   await writeFile(htmlPath, html);
-  const browser = await puppeteer.launch({
-    headless: true,
-    executablePath: process.env.CHROME_BIN || "/usr/bin/google-chrome",
-    args: ["--no-sandbox"],
-  });
-  try {
-    const page = await browser.newPage();
-    await page.setViewport({ width: 1200, height: 630, deviceScaleFactor: 1 });
-    await page.setContent(html, { waitUntil: "load" });
-    await page.screenshot({ path: pngPath, type: "png" });
-  } finally {
-    await browser.close();
-  }
+  await renderReleaseCard({ html, pngPath });
   const report = withMetadataVersion({
     run_id: runId,
     generated: new Date().toISOString(),

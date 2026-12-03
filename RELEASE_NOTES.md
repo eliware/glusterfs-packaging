@@ -1,6 +1,6 @@
 # Release Notes
 
-## 16.0.0 — 2026-12-01
+## 16.0.0 — 2026-12-03
 
 ### Added
 
@@ -15,6 +15,7 @@
 ### Changed
 
 - The package manifest and lockfile use version 16.0.0 and current declared dependencies.
+- Prettier uses version 3.10.2.
 - The conductor reuses completed Debian package candidates for image builds and preserves their metadata and provenance paths.
 - The publication pipeline serializes repository metadata updates, commits repository changes only after success, and uses Git snapshots for publication.
 - Saved conductor state and publication data use configured volume paths.

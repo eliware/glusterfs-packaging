@@ -1,1 +1,1 @@
-import "../../src/conductor/image-plan.mjs";
+import "../../src/conductor/image/plan.mjs";

@@ -29,6 +29,7 @@
 ### Fixed
 
 - The DEB package workflow uses the existing `bin/build-debs.mjs` launcher.
+- The RPM builder, conductor, and APT signing launchers reference modules at their current paths.
 - Catalog rebuilds read older failure records.
 - Publication logs stay out of provenance assets.
 - RPM previews publish at their expected paths, and reports resolve local assets correctly.

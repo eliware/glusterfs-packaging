@@ -1,1 +1,1 @@
-import "../../src/conductor/stage-lock.mjs";
+import "../../src/conductor/stage/lock.mjs";

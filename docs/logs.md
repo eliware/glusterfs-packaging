@@ -6,6 +6,10 @@ The pipeline guide defines the release sequence. This guide lists log and proven
 
 Package candidates and builder logs go in the configured lane workspace. Builders write logs to each lane's `logs/` folder. The conductor removes temporary candidates and logs after package publication passes. Failed candidates stay available until an operator runs workspace cleanup.
 
+Each candidate can also contain `logs/publication.log`. Read this file when a
+lane reports a package publication failure. It records signing output and the
+publisher's detailed error.
+
 Package provenance sits beside its repository. Image provenance uses this path:
 
 ```text

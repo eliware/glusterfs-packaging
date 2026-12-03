@@ -28,6 +28,7 @@
 
 ### Fixed
 
+- The guides list publication error logs and stale-lock checks.
 - The repository indexer includes paths in filesystem error messages and logs optional metadata read errors.
 
 - The DEB package workflow uses the existing `bin/build-debs.mjs` launcher.

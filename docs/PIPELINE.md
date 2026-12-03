@@ -23,7 +23,10 @@ The `bin/conductor.mjs` entrypoint runs through the `gluster-packaging.service` 
 
 The conductor owns the global run lock, checkpoint state, and publication queue. It also checks upstream revisions, base image digests, GitHub access, quotas, signing settings, Docker, and repository storage before it starts package work.
 
-Package builds can run on separate ARC runners. Local Smoke-2 checks use `local-smoke-2.lock`. Local image build, Smoke-3, and publication use `local-image-build.lock`. The publication queue serializes shared metadata updates.
+Package builds can run on separate ARC runners. Local Smoke-2 checks use `local-smoke-2.lock`.
+Local image builds, Smoke-3 checks, and publication use `local-image-build.lock`.
+A publication queue serializes shared metadata updates. Each publisher also takes
+`metadata/publication.lock` under the publication root to prevent overlapping updates.
 
 The conductor writes canonical state to `metadata/conductor-state.json` under the publication root. Its local state folder stores locks and temporary status files.
 

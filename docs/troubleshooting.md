@@ -25,6 +25,32 @@ Check the repository metadata, package signatures, and image catalog before you
 retry a failed run. A lane can publish artifacts before a later report or
 metadata step fails.
 
+Read `logs/publication.log` inside the failed candidate workspace. This log
+contains signing output and the publisher's detailed error. The conductor log
+also names the failed lane and command.
+
+## Check a publication lock
+
+The publisher stores its lock at `metadata/publication.lock` under the
+publication root. The record lists the host, process ID, and start time. The
+publisher removes the lock when its process exits.
+
+If a run stops during publication, the lock file can prevent a later publisher
+from starting. Check the recorded process on the recorded host before you
+remove the lock:
+
+```sh
+cat /path/to/publication-root/metadata/publication.lock
+ps -p PID -o pid,ppid,lstart,cmd
+```
+
+Replace `PID` with the process ID from the lock record. Keep the lock while the
+recorded publisher runs. Remove it after that process stops and you confirm
+that no publisher can write to the publication root.
+
+The default stale lock timeout is six hours. An unrelated process with a reused
+ID can keep an expired record active.
+
 ## Retry safely
 
 Run a dry run to check current inputs and planned work:

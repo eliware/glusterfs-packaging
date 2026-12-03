@@ -28,6 +28,8 @@
 
 ### Fixed
 
+- The repository indexer includes paths in filesystem error messages and logs optional metadata read errors.
+
 - The DEB package workflow uses the existing `bin/build-debs.mjs` launcher.
 - The RPM builder, conductor, and APT signing launchers reference modules at their current paths.
 - Catalog rebuilds read older failure records.

@@ -36,10 +36,21 @@ export default async function generateRepositoryIndex(
   async function scan(directory, relative = "/") {
     const directoryPath = normalizedDirectory(relative);
     const entries = [];
-    for (const entry of await readDir(directory, { withFileTypes: true })) {
+    let directoryEntries;
+    try {
+      directoryEntries = await readDir(directory, { withFileTypes: true });
+    } catch (error) {
+      throw pathError("read repository directory", directory, error);
+    }
+    for (const entry of directoryEntries) {
       if (ignored.has(entry.name) || entry.name.startsWith(".")) continue;
       const fullPath = path.join(directory, entry.name);
-      const info = await stat(fullPath);
+      let info;
+      try {
+        info = await stat(fullPath);
+      } catch (error) {
+        throw pathError("inspect repository path", fullPath, error);
+      }
       const isDirectory = info.isDirectory();
       const item = {
         name: entry.name,
@@ -75,8 +86,12 @@ export default async function generateRepositoryIndex(
         directories[directoryPath][metadataName.replace(".json", "")] = await readMetadata(
           path.join(directory, metadataName),
         );
-      } catch {
+      } catch (error) {
         // Metadata is optional for ordinary repository directories.
+        if (error.code !== "ENOENT")
+          log(
+            `Could not read optional repository metadata ${path.join(directory, metadataName)}: ${error.message}`,
+          );
       }
     }
     for (const entry of entries.filter((item) => item.type === "directory"))
@@ -90,10 +105,14 @@ export default async function generateRepositoryIndex(
       .replace(/\.\d{3}Z$/, "Z"),
     directories,
   };
-  await writeMetadata(output, index, {
-    atomic: true,
-    required: ["schema", "generated", "directories"],
-  });
+  try {
+    await writeMetadata(output, index, {
+      atomic: true,
+      required: ["schema", "generated", "directories"],
+    });
+  } catch (error) {
+    throw pathError("write repository index", output, error);
+  }
   log(`Generated repository index with ${Object.keys(directories).length} directories`);
 }
 
@@ -111,9 +130,13 @@ function hashFile(file, createHash, createReadStream) {
     const hash = createHash("sha256");
     const stream = createReadStream(file);
     stream.on("data", (chunk) => hash.update(chunk));
-    stream.once("error", reject);
+    stream.once("error", (error) => reject(pathError("hash repository file", file, error)));
     stream.once("end", () => resolve(hash.digest("hex")));
   });
+}
+
+function pathError(action, target, error) {
+  return new Error(`Could not ${action} ${target}: ${error.message}`, { cause: error });
 }
 
 function packageMetadata(name) {

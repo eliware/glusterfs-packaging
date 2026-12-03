@@ -53,7 +53,7 @@ const createReadStream = jest.fn((file) => ({
 }));
 const readMetadata = jest.fn(async (file) => {
   if (file === path.join(root, "metadata.json")) return { description: "metadata record" };
-  throw new Error(`optional metadata unavailable: ${file}`);
+  throw Object.assign(new Error(`optional metadata unavailable: ${file}`), { code: "ENOENT" });
 });
 const writeMetadata = jest.fn(async () => {});
 jest.unstable_mockModule("node:fs", () => ({ createReadStream }));
@@ -82,7 +82,7 @@ afterEach(() => {
   }));
   readMetadata.mockImplementation(async (file) => {
     if (file === path.join(root, "metadata.json")) return { description: "metadata record" };
-    throw new Error(`optional metadata unavailable: ${file}`);
+    throw Object.assign(new Error(`optional metadata unavailable: ${file}`), { code: "ENOENT" });
   });
 });
 
@@ -159,5 +159,50 @@ test("rejects a file stream error while hashing", async () => {
   };
   await expect(
     generateRepositoryIndex(root, "/output.json", { createReadStream: () => brokenStream }),
-  ).rejects.toBe(streamError);
+  ).rejects.toMatchObject({
+    message: `Could not hash repository file ${path.join(root, "alpha.rpm")}: read failed`,
+    cause: streamError,
+  });
+});
+
+test("adds the directory path when reading a repository directory fails", async () => {
+  const failure = new Error("permission denied");
+  readdir.mockRejectedValueOnce(failure);
+
+  await expect(generateRepositoryIndex(root)).rejects.toMatchObject({
+    message: `Could not read repository directory ${root}: permission denied`,
+    cause: failure,
+  });
+});
+
+test("adds the path when inspecting a repository entry fails", async () => {
+  const failure = new Error("device error");
+  stat.mockRejectedValueOnce(failure);
+
+  await expect(generateRepositoryIndex(root)).rejects.toMatchObject({
+    message: `Could not inspect repository path ${path.join(root, "child dir")}: device error`,
+    cause: failure,
+  });
+});
+
+test("logs errors while reading optional metadata", async () => {
+  const failure = new Error("invalid metadata");
+  readMetadata.mockRejectedValueOnce(failure);
+  const log = jest.fn();
+
+  await generateRepositoryIndex(root, undefined, { log });
+
+  expect(log).toHaveBeenCalledWith(
+    `Could not read optional repository metadata ${path.join(root, "validation.json")}: invalid metadata`,
+  );
+});
+
+test("adds the output path when writing the repository index fails", async () => {
+  const failure = new Error("disk full");
+  writeMetadata.mockRejectedValueOnce(failure);
+
+  await expect(generateRepositoryIndex(root, "/output.json")).rejects.toMatchObject({
+    message: "Could not write repository index /output.json: disk full",
+    cause: failure,
+  });
 });

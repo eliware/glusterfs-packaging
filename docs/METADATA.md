@@ -4,7 +4,7 @@ Each packaging metadata file has a top-level `metadata_version` field. This fiel
 
 Versioned metadata includes the catalog, package and image records, generation records, conductor checkpoints, repository indexes, release manifests, and provenance records.
 
-Readers reject unknown, missing, legacy, or newer metadata versions. When a metadata shape changes, add an ordered migration under `migrations/`. Name each migration for its target package version. Readers run each matching migration, update the version marker, and write the result atomically.
+Readers reject unknown, missing, legacy, or newer metadata versions. When a metadata shape changes, add an ordered migration under `src/metadata/migrations/`. Name each migration for its target package version. Readers run each matching migration, update the version marker, and write the result atomically.
 
 Application releases without a metadata shape change do not require a migration. They keep the current metadata marker. Readers also reject the legacy `meta_version` name. Required fields cannot use empty or null values.
 

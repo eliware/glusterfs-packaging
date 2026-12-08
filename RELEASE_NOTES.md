@@ -7,6 +7,9 @@
 - The package manifest and lockfile use version 17.0.0 and the latest declared Eliware dependencies.
 - The release directives use conventions 17.0.
 - The development toolchain uses `eliware-test` 17.0.0.
+- The systemd unit targets the tracked conductor preflight wrapper.
+- Automation guidance is defined in `specs/automation.yaml` under the `eliware/test` directives schema.
+- The Markdown source and obsolete top-level examples, migrations, patches, and releases directories were removed.
 
 ## 16.0.0 — 2026-12-03
 

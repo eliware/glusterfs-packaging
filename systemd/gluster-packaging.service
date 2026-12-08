@@ -7,4 +7,4 @@ Type=oneshot
 User=root
 EnvironmentFile=-/etc/gluster-packaging/release.env
 Environment=CONDUCTOR_REPOSITORY_COMMIT_SCRIPT=/eliware/glusterfs-packaging/bin/commit-publish-repository.mjs
-ExecStart=/usr/bin/node /eliware/glusterfs-packaging/bin/conductor-service.mjs
+ExecStart=/usr/bin/node /eliware/glusterfs-packaging/bin/conductor/service.mjs

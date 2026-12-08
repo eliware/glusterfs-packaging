@@ -1,0 +1,79 @@
+version: "17.0"
+description: Defines GlusterFS package and runtime image release automation.
+directives:
+  - id: E-7001.1
+    dos:
+      - Use `bin/conductor.mjs` as the local release orchestrator.
+      - Use `--dry-run` to verify inputs and inspect planned work without building or publishing.
+      - Use `--wet-run` to build, validate, and publish release artifacts.
+      - The systemd unit runs a dry-run preflight before each live run.
+      - The systemd unit runs `bin/conductor/service.mjs`.
+      - Send Discord messages about failed phases and completed live runs.
+      - Hold a global run lock to prevent overlapping conductor runs.
+      - Keep checkpoints, publication queue, and shared metadata writes under conductor control.
+      - Resolve the latest stable GlusterFS release tag and current `devel` commit.
+      - Check GitHub access and API quota before package work.
+      - Check Docker Hub quota when inspecting an unpinned Docker Hub image tag.
+      - Require Docker Hub quota headers and at least 24 remaining pulls before builds.
+      - Resolve moving operating-system base tags to current digests.
+      - Retry upstream network and server errors a bounded number of times.
+      - Run package work only after required inputs pass verification.
+      - Build `epel10-stable` RPM packages for CentOS Stream 10 from the stable tag.
+      - Build `epel10-rolling` EL10 RPM previews from `devel`.
+      - Build `debian-stable` Debian 12 Bookworm DEBs from the stable tag.
+      - Build `debian-rolling` Debian 12 Bookworm DEB previews from `devel`.
+      - Build `ubuntu-stable` Ubuntu 24.04 Noble DEBs from the stable tag.
+      - Build `ubuntu-rolling` Ubuntu 24.04 Noble DEB previews from `devel`.
+      - Start RPM builds with `.github/workflows/rpm-package-build.yml`.
+      - Start DEB builds with `.github/workflows/deb-package-build.yml`.
+      - Run CPU-heavy package builds on applicable self-hosted ARC runners.
+      - Keep each builder's workspace and RAM-backed temporary storage lane-specific.
+      - Preserve ccache, build the requested commit, run Smoke-1, and copy candidates and logs.
+      - Use package work only when its source, lane, format, OS, suite, and version match.
+      - Require passing Smoke-1, Smoke-2, provenance, repository metadata, and signatures.
+      - Run Smoke-2 locally in Docker for RPM and DEB package targets.
+      - Write package provenance before signing and publishing the RPM or APT repository.
+      - Verify repository metadata, checksums, signatures, and published paths after publication.
+      - Build matching runtime images locally with Docker after package validation.
+      - Test RPM images for CentOS Stream, Rocky, Alma, and Oracle targets.
+      - Test DEB images for their matching Debian or Ubuntu release target.
+      - Run Smoke-3 checks for package state, commands, daemons, volumes, and cleanup.
+      - Verify immutable provenance labels before publishing images to GHCR.
+      - Record each published image's immutable digest and container validation results.
+      - Match image checkpoints on source, base tag and digest, package provenance, and image tag.
+      - Require passing container checks and valid provenance for each image checkpoint.
+      - Keep package and image checkpoints separate.
+      - Skip completed work when its checkpoint inputs and published records remain valid.
+      - Complete unchanged runs without rewriting release metadata.
+      - Serialize local Smoke-2 work with its lock.
+      - Serialize local image builds, Smoke-3, and publication with the image lock.
+      - Serialize shared metadata updates with the publication queue and root-level lock.
+      - Plan lane work and run package builders in parallel.
+      - Let completed lanes publish when one lane fails.
+      - Record lane and stage failures so later runs continue at the first incomplete stage.
+      - Store canonical checkpoints in `metadata/conductor-state.json` under the publication root.
+      - Store lane workspaces and retained logs under the configured workspace root.
+      - Store repositories and release metadata under the configured publication root.
+      - Keep locks and temporary status files under the local state root.
+      - Build final images with `bin/build-publish-image-local.mjs` from signed repositories.
+      - Run the OS lifecycle check, record the GHCR digest, and update the catalog for final images.
+      - Reconcile the catalog and validate published artifacts before a live run completes.
+      - After live publication, use the configured repository script to commit and push changes.
+      - Use Git history for packages, metadata, provenance, and release records.
+      - Keep repository backups as separate operational tooling.
+      - Remove temporary candidates and logs after provenance and publication work ends.
+      - Keep caches unless an operator enables removal in the guarded seed restore command.
+      - Read `docs/PIPELINE.md` for workflow, artifacts, validation, recovery, and retry details.
+    donts:
+      - Do not pin operating-system base images to SHA digests.
+      - Do not start package work when required input verification fails.
+      - Do not publish packages or images before their required checks pass.
+      - Do not mark runtime images complete from package checkpoints alone.
+      - Do not start a separate dry run before starting the systemd unit.
+      - Do not start builder image workflows from the release pipeline.
+      - Do not require a GitHub workflow, Docker-in-Docker sidecar, or ARC runner for final images.
+      - Do not store credentials or runtime coordination state in Git.
+    examples:
+      - "node bin/conductor.mjs --dry-run"
+      - "node bin/conductor.mjs --wet-run"
+      - "systemctl start gluster-packaging.service"

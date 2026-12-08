@@ -44,13 +44,14 @@ jobs:
           CONDUCTOR_RUN_ID: ${{ inputs.conductor_run_id }}
         run: |
           set -Eeuo pipefail
-          RAM_ROOT="/srv/workspace/gluster-build/${GITHUB_RUN_ID}-${GITHUB_RUN_ATTEMPT}-${{ inputs.candidate_id }}"
+          BUILD_RUN_ID="${GITHUB_RUN_ID}-${GITHUB_RUN_ATTEMPT}-${{ inputs.candidate_id }}"
+          RAM_ROOT="/srv/workspace/gluster-build/$BUILD_RUN_ID"
           SOURCE_DIR_RAM="$RAM_ROOT/source"
           BUILD_ROOT="$RAM_ROOT/build"
           OUTPUT_DIR_RAM="$RAM_ROOT/output/rpm"
           PERSISTENT_CCACHE="$WORKSPACE_DIR/ccache"
           RAM_CCACHE="$RAM_ROOT/ccache"
-          BUILD_LOG="$WORKSPACE_DIR/logs/${GITHUB_RUN_ID}-${GITHUB_RUN_ATTEMPT}-${{ inputs.candidate_id }}.log"
+          BUILD_LOG="$WORKSPACE_DIR/logs/$BUILD_RUN_ID.log"
           cleanup() {
             status=$?
             trap - EXIT INT TERM
@@ -118,7 +119,18 @@ jobs:
             --arg package_version "$PACKAGE_VERSION" --arg candidate "$CANDIDATE_DIR" \
             --arg build_log "$BUILD_LOG" \
             --slurpfile validation "$RAM_ROOT/validation.json" \
-            '{package_format:$format,channel:$channel,source_ref:$source_ref,source_commit:$source_commit,version:$version,package_version:$package_version,candidate_dir:$candidate,build_log:$build_log,smoke_stage:"smoke-1",validation:$validation[0]}' \
+            '{
+              package_format:$format,
+              channel:$channel,
+              source_ref:$source_ref,
+              source_commit:$source_commit,
+              version:$version,
+              package_version:$package_version,
+              candidate_dir:$candidate,
+              build_log:$build_log,
+              smoke_stage:"smoke-1",
+              validation:$validation[0]
+            }' \
             > "$CANDIDATE_DIR/result.json"
           node bin/candidate-readiness.mjs \
             --write \

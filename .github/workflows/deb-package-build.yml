@@ -21,7 +21,8 @@ permissions: { contents: read }
 
 jobs:
   build:
-    runs-on: ${{ inputs.target_os == 'ubuntu' && 'eliware-ubuntu-builder' || 'eliware-deb-builder' }}
+    runs-on: >-
+      ${{ inputs.target_os == 'ubuntu' && 'eliware-ubuntu-builder' || 'eliware-deb-builder' }}
     steps:
       - uses: actions/checkout@v6
       - name: Build Debian and Ubuntu candidates
@@ -38,12 +39,14 @@ jobs:
           CONDUCTOR_RUN_ID: ${{ inputs.conductor_run_id }}
         run: |
           set -Eeuo pipefail
-          RAM_ROOT="/srv/workspace/gluster-build/${GITHUB_RUN_ID}-${GITHUB_RUN_ATTEMPT}-${{ inputs.candidate_id }}"
+          RUN_ID="${GITHUB_RUN_ID}-${GITHUB_RUN_ATTEMPT}-${{ inputs.candidate_id }}"
+          RAM_ROOT="/srv/workspace/gluster-build/$RUN_ID"
           SOURCE_DIR_RAM="$RAM_ROOT/source"
           out="$RAM_ROOT/output/deb/$TARGET_OS/$DEB_SUITE/amd64/${{ inputs.gluster_version }}"
           PERSISTENT_CCACHE="$WORKSPACE_DIR/ccache"
           RAM_CCACHE="$RAM_ROOT/ccache"
-          BUILD_LOG="$WORKSPACE_DIR/logs/${GITHUB_RUN_ID}-${GITHUB_RUN_ATTEMPT}-${{ inputs.candidate_id }}.log"
+          BUILD_RUN_ID="${GITHUB_RUN_ID}-${GITHUB_RUN_ATTEMPT}-${{ inputs.candidate_id }}"
+          BUILD_LOG="$WORKSPACE_DIR/logs/$BUILD_RUN_ID.log"
           cleanup() {
             status=$?
             trap - EXIT INT TERM
@@ -95,13 +98,17 @@ jobs:
             SMOKE_BRICK_ROOT="/var/lib/gluster-smoke/${GITHUB_RUN_ID}-${GITHUB_RUN_ATTEMPT}" \
             SMOKE_DISTRIBUTION="$TARGET_OS-$DEB_SUITE" \
             node bin/smoke-installed-package.mjs
-          candidate_out="$CANDIDATE_DIR/deb/$TARGET_OS/$DEB_SUITE/amd64/${{ inputs.gluster_version }}"
+          candidate_out="$CANDIDATE_DIR/deb/$TARGET_OS/$DEB_SUITE/amd64"
+          candidate_out="$candidate_out/${{ inputs.gluster_version }}"
           mkdir -p "$candidate_out"
           cp -a "$out"/. "$candidate_out/"
           node bin/make-apt-repository.mjs "$candidate_out" stable amd64
           cp "$RAM_ROOT/validation.json" "$CANDIDATE_DIR/validation.json"
-          CHANNEL="${{ inputs.channel }}" SOURCE_REF="${{ inputs.source_ref }}" SOURCE_COMMIT="${{ inputs.source_commit }}" \
-          GLUSTER_VERSION="${{ inputs.gluster_version }}" TARGET_OS="$TARGET_OS" DEB_SUITE="$DEB_SUITE" \
+          CHANNEL="${{ inputs.channel }}" \
+          SOURCE_REF="${{ inputs.source_ref }}" \
+          SOURCE_COMMIT="${{ inputs.source_commit }}" \
+          GLUSTER_VERSION="${{ inputs.gluster_version }}" \
+          TARGET_OS="$TARGET_OS" DEB_SUITE="$DEB_SUITE" \
           CANDIDATE_DIR="$CANDIDATE_DIR" PACKAGE_VERSION="${{ inputs.package_version }}" \
           VALIDATION_FILE="$RAM_ROOT/validation.json" BUILD_LOG="$BUILD_LOG" \
           node bin/write-deb-build-result.mjs

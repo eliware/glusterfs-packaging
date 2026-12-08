@@ -15,7 +15,6 @@ Reproducible GlusterFS package builds, signed repositories, runtime images, and 
 - [Troubleshooting](#troubleshooting)
 - [Security](#security)
 - [Configuration](#configuration)
-- [Operations](#operations)
 - [Support](#support)
 - [Links](#links)
 - [License](#license)
@@ -55,10 +54,7 @@ Keep signing keys, webhook secrets, registry credentials, and deployment setting
 ## Configuration
 
 Set conductor options through the process environment. Package builds read `config/` environment files and apply process environment values afterward. The project does not load a local `.env` file automatically.
-
-## Operations
-
-Run `npm run conductor -- --help` to see conductor options. Use `--dry-run` to inspect a release plan. The systemd unit runs its own dry-run preflight before a live release. Read the [pipeline guide](docs/PIPELINE.md) before you operate the conductor.
+Run `npm run conductor -- --help` to see conductor options and use `--dry-run` to inspect a release plan. The systemd unit runs its own dry-run preflight before a live release. Read the [pipeline guide](docs/PIPELINE.md) before you operate the conductor.
 
 ## Support
 

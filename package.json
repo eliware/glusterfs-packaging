@@ -1,6 +1,6 @@
 {
   "name": "@eliware/glusterfs-packaging",
-  "version": "16.0.0",
+  "version": "17.0.0",
   "type": "module",
   "description": "Reproducible GlusterFS package builds, signed repositories, runtime images, and release provenance.",
   "keywords": [
@@ -36,10 +36,10 @@
     "node": ">=26"
   },
   "dependencies": {
-    "@eliware/discord-webhook": "^16.0.0"
+    "@eliware/discord-webhook": "^17.0.0"
   },
   "devDependencies": {
-    "@eliware/test": "^16.0.0",
+    "@eliware/test": "^17.0.0",
     "prettier": "^3.10.2",
     "puppeteer": "^26.0.0"
   },
@@ -90,7 +90,7 @@
     "url": "https://github.com/eliware/glusterfs-packaging/issues"
   },
   "eliware": {
-    "id": "E-7002",
+    "id": "E-7001",
     "apply": [
       "general",
       "application"

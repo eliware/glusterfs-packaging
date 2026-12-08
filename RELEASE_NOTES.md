@@ -1,5 +1,13 @@
 # Release Notes
 
+## 17.0.0 — 2026-12-08
+
+### Changed
+
+- The package manifest and lockfile use version 17.0.0 and the latest declared Eliware dependencies.
+- The release directives use conventions 17.0.
+- The development toolchain uses `eliware-test` 17.0.0.
+
 ## 16.0.0 — 2026-12-03
 
 ### Added

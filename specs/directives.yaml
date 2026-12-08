@@ -1,7 +1,7 @@
-version: "16.0"
+version: "17.0"
 description: Defines the deterministic release requirements for GlusterFS packaging.
 directives:
-  - id: E-7002.0
+  - id: E-7001.0
     dos:
       - Build GlusterFS RPM and DEB packages for the supported distributions.
       - Sign repository metadata before publication.

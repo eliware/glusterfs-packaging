@@ -1,20 +1,17 @@
 {
   "name": "@eliware/glusterfs-packaging",
-  "version": "17.0.0",
+  "version": "19.0.0",
   "type": "module",
-  "description": "Reproducible GlusterFS package builds, signed repositories, runtime images, and release provenance.",
+  "description": "Builds and validates GlusterFS packages and images, then records signed repository releases and provenance.",
   "keywords": [
+    "build-pipeline",
+    "container-images",
+    "deb",
     "glusterfs",
-    "rpm",
-    "dnf",
-    "centos",
-    "repository",
     "packaging",
-    "debian",
-    "ubuntu",
-    "containers",
     "provenance",
-    "release-automation"
+    "repository-signing",
+    "rpm"
   ],
   "private": true,
   "main": "./bin/conductor.mjs",
@@ -36,12 +33,12 @@
     "node": ">=26"
   },
   "dependencies": {
-    "@eliware/discord-webhook": "^17.0.0"
+    "@eliware/discord-webhook": "^19.0.0"
   },
   "devDependencies": {
-    "@eliware/test": "^17.0.0",
-    "prettier": "^3.10.2",
-    "puppeteer": "^26.0.0"
+    "@eliware/test": "^19.0.0",
+    "prettier": "^3.10.3",
+    "puppeteer": "^26.1.0"
   },
   "jest": {
     "testEnvironment": "node",

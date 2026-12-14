@@ -1,15 +1,16 @@
 # Release Notes
 
-## 17.0.0 — 2026-12-08
+## 19.0.0 — 2026-12-14
 
 ### Changed
 
-- The package manifest and lockfile use version 17.0.0 and the latest declared Eliware dependencies.
-- The release directives use conventions 17.0.
-- The development toolchain uses `eliware-test` 17.0.0.
-- The systemd unit targets the tracked conductor preflight wrapper.
-- Automation guidance is defined in `specs/automation.yaml` under the `eliware/test` directives schema.
-- The Markdown source and obsolete top-level examples, migrations, patches, and releases directories were removed.
+- The project defines release automation requirements in `specs/automation.yaml` under the `eliware/test` directives schema.
+- The package manifest and lockfile use version 19.0.0 and the latest declared dependencies.
+- The package description and keywords match the approved repository metadata.
+- The README uses the approved description and keyword list.
+- The release directives use conventions 19.0, and the development toolchain uses `eliware-test` 19.0.0.
+- The systemd unit runs the tracked conductor preflight entrypoint.
+- The project removes the standalone automation document and obsolete top-level examples, migrations, patches, and release documents.
 
 ## 16.0.0 — 2026-12-03
 

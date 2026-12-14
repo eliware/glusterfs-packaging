@@ -2,7 +2,7 @@
 
 ## @eliware/glusterfs-packaging [![License](https://img.shields.io/github/license/eliware/glusterfs-packaging)](https://github.com/eliware/glusterfs-packaging/blob/main/LICENSE) [![CI](https://github.com/eliware/glusterfs-packaging/actions/workflows/ci.yaml/badge.svg)](https://github.com/eliware/glusterfs-packaging/actions/workflows/ci.yaml)
 
-Reproducible GlusterFS package builds, signed repositories, runtime images, and release provenance.
+Builds and validates GlusterFS packages and images, then records signed repository releases and provenance.
 
 ## Table of Contents
 
@@ -22,6 +22,8 @@ Reproducible GlusterFS package builds, signed repositories, runtime images, and 
 ## Features
 
 Build and validate GlusterFS packages for RPM and DEB repositories. Sign package repositories and record package provenance. Build runtime images and record validation results. The release conductor coordinates these steps.
+
+**Keywords:** `build-pipeline`, `container-images`, `deb`, `glusterfs`, `packaging`, `provenance`, `repository-signing`, `rpm`.
 
 ## Requirements
 

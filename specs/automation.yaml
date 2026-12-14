@@ -1,4 +1,4 @@
-version: "17.0"
+version: "19.0"
 description: Defines GlusterFS package and runtime image release automation.
 directives:
   - id: E-7001.1

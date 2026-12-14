@@ -1,4 +1,4 @@
-version: "17.0"
+version: "19.0"
 description: Defines release requirements for GlusterFS packages, repositories, and runtime images.
 directives:
   - id: E-7001.0

@@ -13,6 +13,7 @@ import pythonPatchAction from "../python-patch.mjs";
 import prepareRpmSource from "./rpms/prepare-source.mjs";
 import configureRpmSource from "./rpms/configure-source.mjs";
 import collectRpmArtifacts from "./rpms/collect-artifacts.mjs";
+import buildSelinuxRpms from "./rpms/selinux.mjs";
 
 export default async function buildRpms() {
   const configFile = env("BUILD_CONFIG", path.join(repoRoot, "config/el10-x86_64.env"));
@@ -72,18 +73,7 @@ export default async function buildRpms() {
     cwd: sourceDir,
     env: buildEnv,
   });
-  if (!(await exists(path.join(selinuxDir, "glusterfs-selinux.spec"))))
-    await runInteractive("git", [
-      "clone",
-      "--branch",
-      config.SELINUX_TAG,
-      "--depth",
-      "1",
-      config.SELINUX_REPOSITORY,
-      selinuxDir,
-    ]);
-  for (const target of ["prep", "rpms", "srcrpm"])
-    await runInteractive("make", [target], { cwd: selinuxDir });
+  await buildSelinuxRpms({ config, selinuxDir, exists, runInteractive });
   await collectRpmArtifacts({
     directories: [path.join(sourceDir, "extras/LinuxRPM"), selinuxDir],
     outputDir,

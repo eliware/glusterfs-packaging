@@ -5,13 +5,13 @@
 Use Node.js 26 or later and npm. Run `npm ci` before you run repository checks.
 Run `npm test` to check lint, formatting, dependencies, packaging, and tests.
 
-Use Docker Engine for package smoke tests, Debian package builds, and local
-runtime image builds. RPM package builds currently use the local RPM toolchain.
+Use Docker Engine for RPM and DEB builds, package smoke tests, and runtime
+image builds. Install the RPM repository tools on the packaging VM.
 
 ## Operations
 
 Run the conductor on the packaging VM. It needs Node.js 26 or later, Docker,
-the RPM build toolchain, and local checkouts for this repository and the
+RPM repository tools, and local checkouts for this repository and the
 GlusterFS repository publication checkout. It needs network access for upstream
 source and image base inputs, plus operator-managed signing and registry
 credentials.

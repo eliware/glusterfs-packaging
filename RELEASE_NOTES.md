@@ -1,35 +1,24 @@
 # Release Notes
 
-## 19.0.0 — 2026-12-14
+## 19.0.0 — 2026-12-15
 
 ### Changed
 
-- Local package builds use Linux paths inside containers on every host platform.
-- The daily systemd timer runs at 14:00 UTC.
-- Release package builds run on the packaging VM. Debian builds use local Docker containers.
-- The publisher accepts a local Git checkout. Candidates are signed before Smoke-2, which verifies their local repository signatures.
-- Runtime image builds use the signed package repository and signing key from the local publication checkout. They no longer download GlusterFS packages from the live HTTP repository.
-- The systemd unit uses local workspace and repository checkout paths under `/var/lib/gluster-packaging` and `/var/eliware/glusterfs-repository`.
-- Image publication makes three attempts when registry pushes fail.
-- RPM and DEB builds run one at a time across all lanes.
-- Package builds copy source checkouts and compiler caches into RAM. Builds sync their caches to the host after compilation passes.
-
-- The project defines release automation requirements in `specs/automation.yaml` under the `eliware/test` directives schema.
-- The package manifest and lockfile use version 19.0.0 and the latest declared dependencies.
-- The package description and keywords match the approved repository metadata.
-- The README uses the approved description and keyword list.
-- The release directives use conventions 19.0, and the development toolchain uses `eliware-test` 19.0.0.
-- The systemd unit runs the tracked conductor preflight entrypoint.
-- The project removes the standalone automation document and obsolete top-level examples, migrations, patches, and release documents.
+- Build RPM and DEB candidates on the packaging VM with local Docker builders.
+- Keep source checkouts and compiler caches on disk. Copy them to memory for builds and sync caches after compilation passes.
+- Run Smoke-2 against signed local package candidates. Build runtime images from the signed publication checkout and its signing key.
+- Resolve moving OS tags for each run and use the resolved digest for the image build.
+- Run the daily systemd timer at 14:00 UTC. The systemd unit checks inputs before it starts a live run.
+- Store public checkpoints and release records beside the artifacts. Omit local paths from record fields and registry tokens from command traces.
+- Remove the remote package build workflows from the release path. Repository CI checks source changes separately.
 
 ### Fixed
 
-- Check every required Smoke-2 result before reusing a package checkpoint.
-- Remove local paths from published checkpoints and image failure records.
-- Reject unresolved source commits and incomplete publication checkpoints.
-- Use the resolved base digest for each image build.
-- Remove registry tokens from command traces and local paths from public provenance.
-- Retry repository pushes on unchanged runs and prevent concurrent lock recovery.
+- Reject unresolved source commits and incomplete package or image validation before reusing checkpoints.
+- Retry repository pushes on unchanged runs after a push failure.
+- Prevent overlapping lock recovery and stop waiting when a stage lock has no owner.
+- Continue pending candidates by run identifier. Read private build log paths for cleanup.
+- Make three attempts when GHCR image pushes fail.
 
 ## 16.0.0 — 2026-12-03
 

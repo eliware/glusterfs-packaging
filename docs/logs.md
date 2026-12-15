@@ -31,7 +31,7 @@ The run folder can also contain a release report. Public records store URLs and 
 - `bin/verify-provenance.mjs` checks file sizes, hashes, the checksum digest, and signatures.
 - `bin/write-release-manifest.mjs` signs a manifest of the catalog, index, and published files.
 
-The conductor writes package records before package publication. It writes image records before image publication. Package records contain source details, package version, local build log, repository path, and smoke results. Image records link an immutable image digest to package provenance and container checks.
+The conductor writes package records before package publication. It writes image records before image publication. Package records contain source details, package version, repository URLs, and smoke results. Package provenance can include a build log asset. Image records link an immutable image digest to package provenance and container checks.
 
 ## Signing and checks
 

@@ -14,7 +14,7 @@ Application releases without a metadata shape change do not require a migration.
 - `metadata/io.mjs` reads metadata and writes updates atomically.
 - `serialization.mjs` formats timestamps and JSON.
 - `validation-schema.mjs` checks metadata structures.
-- `image-checkpoint.mjs` checks when image checkpoints can be used again.
+- `src/image/checkpoint.mjs` checks when image checkpoints can be used again.
 - Provenance modules create signed release records.
 - Catalog modules create and combine package and image records.
 - Repository index modules create browsable indexes.

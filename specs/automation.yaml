@@ -24,8 +24,8 @@ directives:
       - Build `debian-rolling` Debian 12 Bookworm DEB previews from `devel`.
       - Build `ubuntu-stable` Ubuntu 24.04 Noble DEBs from the stable tag.
       - Build `ubuntu-rolling` Ubuntu 24.04 Noble DEB previews from `devel`.
-      - Build RPM packages on the packaging VM with the local RPM toolchain.
-      - Build Debian packages in local Docker builder containers.
+      - Build RPM and Debian packages in local Docker builder containers.
+      - Create RPM repository metadata on the packaging VM.
       - Keep each builder's workspace lane-specific and keep build logs locally.
       - Build candidates from the resolved source commits.
       - Run Smoke-1 in local Docker and write candidate readiness metadata.

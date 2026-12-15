@@ -15,8 +15,8 @@ The local conductor coordinates six package lanes:
 | `ubuntu-stable`  | DEB         | Ubuntu 24.04 noble |
 | `ubuntu-rolling` | DEB preview | Ubuntu 24.04 noble |
 
-The conductor builds RPMs on the packaging VM and builds Debian packages in
-Docker. Package Smoke-2 and runtime image builds use local Docker. Runtime
+The conductor builds RPM and DEB candidates in local Docker containers.
+The packaging VM creates RPM repository metadata. Package Smoke-2 and runtime image builds use local Docker. Runtime
 images install from the signed package repository in the local publication
 checkout, not from the live HTTP repository.
 

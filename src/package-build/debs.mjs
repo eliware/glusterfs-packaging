@@ -6,6 +6,7 @@ import { env, exists, parseEnvFile, repoRoot, run, runInteractive } from "../lib
 import prepareDebSource from "./checkout.mjs";
 import adjustDebSource from "./patches/adjust.mjs";
 import updateDebChangelog from "./debs/changelog.mjs";
+import collectDebArtifacts from "./debs/artifacts.mjs";
 export default async function buildDebs(options = {}) {
   const {
     environment = process.env,
@@ -98,10 +99,6 @@ export default async function buildDebs(options = {}) {
       PATH: `/usr/lib/ccache:${environment.PATH || ""}`,
     },
   });
-  const parent = path.dirname(sourceDir);
-  for (const file of await list(parent))
-    if (file.endsWith(".deb")) await copy(path.join(parent, file), path.join(outputDir, file));
-  const packages = (await list(outputDir)).filter((file) => file.endsWith(".deb"));
-  if (!packages.length) throw new Error("no DEBs were produced in " + outputDir);
+  const packages = await collectDebArtifacts({ sourceDir, outputDir, list, copy });
   log("Built " + packages.length + " " + target + "/" + suite + " DEB packages into " + outputDir);
 }

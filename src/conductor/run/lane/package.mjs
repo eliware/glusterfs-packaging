@@ -9,6 +9,7 @@ export default async function runLanePackage(lane, context) {
     runId: context.runId,
     publishedPackage: context.publishedPackage,
     exists: context.exists,
+    readFile: context.readFile,
     tempDir: context.tempDir,
     writeFile: context.writeFile,
     log: context.log,

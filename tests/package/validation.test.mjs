@@ -32,6 +32,7 @@ test("attaches a reused published package record to the active checkpoint", () =
 const passed = (id) => ({
   target_os: id,
   validation: {
+    checks: Object.fromEntries(PACKAGE_CHECKS.map((check) => [check, { status: "passed" }])),
     distributions: [{ id, package_core: { status: "passed" } }],
   },
 });
@@ -123,6 +124,24 @@ test("smoke-2 records can resume with only incomplete targets", () => {
   const first = passed("centos-stream-10");
   const merged = mergePackageSmoke2Records(lane, [first]);
   expect(packageSmoke2Passed(first, "centos-stream-10")).toBe(true);
+  expect(
+    packageSmoke2Passed(
+      { ...first, validation: { ...first.validation, checks: {} } },
+      "centos-stream-10",
+    ),
+  ).toBe(false);
+  expect(
+    packageSmoke2Passed(
+      {
+        ...first,
+        validation: {
+          ...first.validation,
+          checks: { ...first.validation.checks, install: { status: "failed" } },
+        },
+      },
+      "centos-stream-10",
+    ),
+  ).toBe(false);
   expect(packageSmoke2Passed(first, "rocky-10")).toBe(false);
   expect(merged.map(({ target_os }) => target_os)).toEqual(["centos-stream-10"]);
   expect(

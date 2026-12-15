@@ -43,9 +43,9 @@ test("writes a failure record when the error has no base image details", async (
   expect(JSON.parse(input.writeFile.mock.calls[0][1])).toMatchObject({
     base_image: null,
     base_image_digest: null,
-    error: "null",
-    log: null,
+    error: "Image build failed. See the local conductor logs.",
   });
+  expect(JSON.parse(input.writeFile.mock.calls[0][1])).not.toHaveProperty("log");
 });
 
 test.each([{ dryRun: true }, { skipPublication: true }])(

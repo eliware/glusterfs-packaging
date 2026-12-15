@@ -23,6 +23,7 @@ const setup = (overrides = {}) => ({
   runId: "run1",
   publishedPackage: async () => null,
   exists: async () => false,
+  readFile: async () => JSON.stringify({ build_log: "/private/build.log" }),
   tempDir: async () => "/tmp/validation",
   writeFile: jest.fn(async () => {}),
   log: jest.fn(),
@@ -61,17 +62,37 @@ test("resumes a valid pending package", async () => {
   const pending = {
     status: "smoke2-passed",
     source_commit: lane.sourceCommit,
-    candidate_dir: "/candidate",
+    candidate_run_id: "run0",
     validation: { ok: true },
   };
   const result = await prepareLanePackage(
     setup({ previousCheckpoint: { package_candidate: pending }, exists: async () => true }),
   );
   expect(result).toMatchObject({
-    candidate: "/candidate",
-    validationFile: path.join("/candidate", "validation.json"),
+    candidate: path.join("/work", "run0", lane.id),
+    result: { build_log: "/private/build.log" },
+    validationFile: path.join("/work", "run0", lane.id, "validation.json"),
     smoke: { ok: true },
   });
+});
+
+test("rejects a pending candidate with an invalid run identifier", async () => {
+  const buildLocalPackage = jest.fn(async () => ({ validation: { status: "passed" } }));
+  const result = await prepareLanePackage(
+    setup({
+      previousCheckpoint: {
+        package_candidate: {
+          status: "smoke2-passed",
+          source_commit: lane.sourceCommit,
+          candidate_run_id: "../outside",
+        },
+      },
+      exists: async () => true,
+      buildLocalPackage,
+    }),
+  );
+  expect(buildLocalPackage).toHaveBeenCalled();
+  expect(result.candidate).toBe(path.join("/work", "run1", lane.id));
 });
 
 test("builds a package locally and validates its result", async () => {

@@ -38,9 +38,8 @@ export default async function writeImageFailureProvenance({
     package_candidate: packageCandidate,
     base_image: error?.base_key ? baseImages[error.base_key] : null,
     base_image_digest: error?.base_key ? baseImageDigests[error.base_key] : null,
-    error: error?.message || String(error),
+    error: "Image build failed. See the local conductor logs.",
     failed_at: new Date().toISOString(),
-    log: error?.image_build_log || null,
   };
   await mkdir(outputDir, { recursive: true });
   await writeFile(recordFile, `${JSON.stringify(record, null, 2)}\n`);

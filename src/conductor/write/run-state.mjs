@@ -65,6 +65,8 @@ export default async function writeConductorRunState({
       },
     ].slice(-30),
   };
-  if (!dryRun) await atomicWrite(stateFile, JSON.stringify(next, null, 2) + "\n");
-  return { results, next };
+  const publicState = createPublicState(next);
+  if (!dryRun) await atomicWrite(stateFile, JSON.stringify(publicState, null, 2) + "\n");
+  return { results, next: publicState };
 }
+import createPublicState from "../public-state.mjs";

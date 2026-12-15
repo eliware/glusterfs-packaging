@@ -11,7 +11,7 @@ test("stores and serializes stage checkpoints", async () => {
     readJson,
     atomicWrite,
   });
-  const first = { status: "smoke2-pending" };
+  const first = { status: "smoke2-pending", build_log: "/private/build.log" };
   const second = { status: "smoke2-passed" };
   await Promise.all([
     saveStageCheckpoint({ id: "lane1" }, first),
@@ -19,6 +19,9 @@ test("stores and serializes stage checkpoints", async () => {
   ]);
   expect(stageCheckpoints.get("lane1")).toBe(second);
   expect(atomicWrite).toHaveBeenCalledTimes(2);
+  expect(JSON.parse(atomicWrite.mock.calls[0][1]).checkpoints.lane1).not.toHaveProperty(
+    "build_log",
+  );
   expect(JSON.parse(atomicWrite.mock.calls[1][1]).checkpoints.lane1).toEqual(second);
 });
 test("preserves the supplied state fallback", async () => {

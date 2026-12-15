@@ -24,6 +24,8 @@
 
 ### Fixed
 
+- Check every required Smoke-2 result before reusing a package checkpoint.
+- Remove local paths from published checkpoints and image failure records.
 - Reject unresolved source commits and incomplete publication checkpoints.
 - Use the resolved base digest for each image build.
 - Remove registry tokens from command traces and local paths from public provenance.

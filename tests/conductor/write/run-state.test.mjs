@@ -31,10 +31,21 @@ const setup = (overrides = {}) => ({
 });
 
 test("persists fulfilled lane state", async () => {
-  const input = setup();
+  const input = setup({
+    runLane: async () => ({
+      changed: true,
+      candidate: "/private/candidate",
+      build: { build_log: "/private/log" },
+    }),
+  });
   const result = await writeConductorRunState(input);
   expect(result.next.checkpoints.lane1.changed).toBe(true);
   expect(input.atomicWrite).toHaveBeenCalled();
+  const published = JSON.parse(input.atomicWrite.mock.calls[0][1]);
+  expect(published.checkpoints.lane1).not.toHaveProperty("candidate");
+  expect(published.checkpoints.lane1.build).not.toHaveProperty("build_log");
+  expect(result.next.checkpoints.lane1).not.toHaveProperty("candidate");
+  expect(result.next.runs[0].results[0].build).not.toHaveProperty("build_log");
 });
 
 test("records rejected lanes and publication errors", async () => {
@@ -65,7 +76,10 @@ test("handles string failures and dry runs without writing state", async () => {
     dryRun: true,
   });
   const result = await writeConductorRunState(input);
-  expect(result.next.runs[0].results[0]).toMatchObject({ status: "failed", error: "failed" });
+  expect(result.next.runs[0].results[0]).toMatchObject({
+    status: "failed",
+    error: "The operation failed. See the local conductor logs.",
+  });
   expect(input.atomicWrite).not.toHaveBeenCalled();
 });
 

@@ -10,6 +10,7 @@ export default async function prepareLanePackage({
   runId,
   publishedPackage,
   exists,
+  readFile,
   tempDir,
   writeFile,
   log,
@@ -21,12 +22,16 @@ export default async function prepareLanePackage({
   let checkpoint = stageCheckpoint || previousCheckpoint;
   const packageCheckpoint = await publishedPackage(lane, checkpoint);
   const pendingPackage = checkpoint.package_candidate;
+  const pendingCandidate = /^[A-Za-z0-9_-]+$/.test(pendingPackage?.candidate_run_id || "")
+    ? path.join(workspaceRoot, pendingPackage.candidate_run_id, lane.id)
+    : null;
   const pendingPackageValid =
     !packageCheckpoint &&
     !force &&
     ["smoke2-pending", "smoke2-passed"].includes(pendingPackage?.status) &&
     pendingPackage.source_commit === lane.sourceCommit &&
-    (await exists(pendingPackage.candidate_dir));
+    pendingCandidate &&
+    (await exists(path.join(pendingCandidate, "result.json")));
   let result;
   let smoke;
   let candidate;
@@ -44,8 +49,8 @@ export default async function prepareLanePackage({
     await writeFile(validationFile, JSON.stringify(smoke, null, 2) + "\n");
     log(`${lane.id}: package skipped`, "checkpoint valid");
   } else if (pendingPackageValid) {
-    candidate = pendingPackage.candidate_dir;
-    result = pendingPackage.build || {};
+    candidate = pendingCandidate;
+    result = JSON.parse(await readFile(path.join(candidate, "result.json"), "utf8"));
     smoke = pendingPackage.validation;
     smoke2 = pendingPackage.smoke2 || [];
     validationFile = path.join(candidate, "validation.json");

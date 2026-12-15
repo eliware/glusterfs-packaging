@@ -1,4 +1,5 @@
 import path from "node:path";
+import publicationEnvironment from "./package-candidate/environment.mjs";
 import updateCandidateValidation from "./package-candidate/validation.mjs";
 import packageProvenanceArgs from "./package-candidate/provenance.mjs";
 import { exists, env, repoRoot, runInteractive } from "../lib.mjs";
@@ -96,32 +97,24 @@ export default async function publishPackageCandidate(
     packageRoot,
   ]);
   await diagnostic("provenance verification complete");
-  const publishedCandidate = mode === "preview" ? candidate : "stable";
-  const provenanceUrl =
-    packageFormat === "rpm"
-      ? `/el10/x86_64/${mode === "preview" ? `previews/${publishedCandidate}` : "stable"}/provenance.json`
-      : `/${result.distribution}/${result.suite}/amd64/${mode === "preview" ? `previews/${publishedCandidate}` : "stable"}/provenance.json`;
   await diagnostic(`publishing candidate to repository mode=${mode}`);
   await executeInteractive(
     "node",
     [path.join(root, "bin/publish-candidate.mjs"), mode, candidate, hasRpm ? rpmDir : "-"],
     {
-      env: {
-        ...environment,
-        RELEASE_VERSION: result.version || readEnv("RELEASE_VERSION", "stable"),
-        VALIDATION_FILE: validationFile,
-        DEB_ROOT: hasDeb ? debRoot : "",
-        PACKAGE_ONLY: "1",
-        RPM_ONLY: hasRpm ? "1" : "0",
-        PACKAGE_FORMAT: packageFormat,
-        PACKAGE_DISTRIBUTION: result.distribution || "centos-stream",
-        PACKAGE_SUITE: result.suite || "",
-        PACKAGE_VERSION: result.package_version || result.version || "stable",
-        SOURCE_REF: result.source_ref || "unknown",
-        SOURCE_COMMIT: result.source_commit || "unknown",
-        PROVENANCE_ROOT: candidateRoot,
-        PROVENANCE_URL: provenanceUrl,
-      },
+      env: publicationEnvironment({
+        environment,
+        readEnv,
+        mode,
+        candidate,
+        candidateRoot,
+        result,
+        packageFormat,
+        validationFile,
+        hasRpm,
+        hasDeb,
+        debRoot,
+      }),
     },
   );
   await diagnostic("repository publication complete");

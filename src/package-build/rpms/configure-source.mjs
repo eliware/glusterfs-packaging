@@ -1,4 +1,6 @@
 import path from "node:path";
+import prepareAutotools from "./configure/autotools.mjs";
+import correctSymbols from "./configure/symbols.mjs";
 import assertConfiguredPackageIdentity from "./package/identity.mjs";
 
 export default async function configureRpmSource({
@@ -48,39 +50,16 @@ export default async function configureRpmSource({
   ) {
     console.log(`Reusing configured workspace: ${sourceDir}`);
   } else {
-    const generated =
-      (await exists(path.posix.join(sourceDir, "configure"))) &&
-      (await exists(path.posix.join(sourceDir, "Makefile.in")));
-    if (generated) console.log("Using upstream generated configure. Do not run autogen.sh.");
-    else {
-      for (const tool of ["autoconf", "automake", "libtoolize"])
-        if (!(await commandExists(tool))) throw new Error(`missing Autotools component: ${tool}`);
-      const original = path.posix.join(sourceDir, "configure");
-      const preserved = path.posix.join(sourceDir, ".configure.upstream");
-      const preserveOriginal = await exists(original);
-      if (preserveOriginal) await copyFile(original, preserved);
-      try {
-        await runInteractive("./autogen.sh", [], { cwd: sourceDir, env: buildEnv });
-      } finally {
-        if (preserveOriginal) {
-          await copyFile(preserved, original);
-          await rm(preserved, { force: true });
-        }
-      }
-    }
-    const configureFile = path.posix.join(sourceDir, "configure");
-    const lines = (await readFile(configureFile, "utf8")).split("\n");
-    const symbolLine = lines.findIndex(
-      (line) => line === 'lt_cv_sys_global_symbol_to_cdecl="$SED -n"\\',
-    );
-    if (symbolLine >= 0 && lines[symbolLine + 1]?.startsWith("$lt_cdecl_hook")) {
-      lines.splice(
-        symbolLine,
-        5,
-        "lt_cv_sys_global_symbol_to_cdecl=\"$SED -n -e 's/^T .* \\(.*\\)$/extern int \\1();/p' -e 's/^$symcode$symcode* .* \\(.*\\)$/extern char \\1;/p'\"",
-      );
-      await writeFile(configureFile, lines.join("\n"));
-    }
+    await prepareAutotools({
+      buildEnv,
+      commandExists,
+      copyFile,
+      exists,
+      rm,
+      runInteractive,
+      sourceDir,
+    });
+    await correctSymbols({ readFile, sourceDir, writeFile });
     await runInteractive("./configure", configureOptions, { cwd: sourceDir, env: buildEnv });
     await validateIdentity();
     await writeFile(configureStamp, `${configureInputs}\n`);

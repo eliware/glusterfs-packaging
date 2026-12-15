@@ -1,3 +1,6 @@
+import packageRow from "./platform/package.mjs";
+import imageRow from "./platform/image.mjs";
+
 const PLATFORM_LABELS = {
   "centos-stream": "CentOS Stream 10",
   rocky: "Rocky Linux 10",
@@ -8,7 +11,7 @@ const PLATFORM_LABELS = {
 };
 const RPM_PLATFORM_IDS = ["centos-stream", "rocky", "alma", "oracle"];
 
-const short = (value = "") => String(value).slice(0, 12);
+const short = (value) => String(value).slice(0, 12);
 const imageEntries = (result) => Object.values(result.images || {});
 const packageValidation = (result) => result.package?.validation || result.build?.validation;
 const checks = (validation) => Object.values(validation?.checks || {});
@@ -19,15 +22,6 @@ const checkCounts = (validation) => {
     total: values.length,
   };
 };
-
-function imageUrl(image) {
-  const repository = String(image || "")
-    .replace(/^ghcr\.io\//, "")
-    .split(":")[0];
-  return repository
-    ? `https://github.com/eliware/glusterfs-packaging/pkgs/container/${repository.split("/").at(-1)}`
-    : "";
-}
 
 function platformForPackage(result) {
   return result.build?.package_format === "rpm" ? "centos-stream" : result.build?.distribution;
@@ -68,13 +62,7 @@ export default function buildPlatformData(results) {
         ? RPM_PLATFORM_IDS.map((id) => platforms.get(id))
         : [platforms.get(platform)];
     for (const packageTarget of packageTargets.filter(Boolean)) {
-      packageTarget.packages.push({
-        format: String(build.package_format || "package").toUpperCase(),
-        channel: build.channel || "unknown",
-        version: build.version || build.package_version || "unknown",
-        commit: short(build.source_commit || result.source_commit),
-        provenance: result.package?.provenance || "",
-      });
+      packageTarget.packages.push(packageRow(result));
     }
     if (build.version) versions.add(`${build.channel || "release"} ${build.version}`);
     if (build.source_commit || result.source_commit)
@@ -91,16 +79,7 @@ export default function buildPlatformData(results) {
       );
       passedChecks += imageCounts.passed;
       totalChecks += imageCounts.total;
-      imageTarget.images.push({
-        image: image.image || "unknown image",
-        digest: image.digest || "",
-        package_candidate: image.package_candidate || checkpoint.package_candidate || "",
-        base_image: image.base_image || checkpoint.base_image || "",
-        base_image_digest: image.base_image_digest || "",
-        version: image.version || checkpoint.version || "unknown",
-        channel: image.channel || build.channel || "unknown",
-        url: imageUrl(image.image),
-      });
+      imageTarget.images.push(imageRow(checkpoint, build));
     }
     for (const failure of result.image_failures || []) {
       const failureTarget = platforms.get(failure.distribution);

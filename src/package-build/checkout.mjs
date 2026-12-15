@@ -1,4 +1,4 @@
-import crypto from "node:crypto";
+import extractDebArchive from "./checkout/archive.mjs";
 import path from "node:path";
 import applyPythonPatch from "./python-patch.mjs";
 
@@ -70,24 +70,13 @@ export default async function prepareDebSource(options) {
     await executeInteractive("git", ["-C", sourceDir, "clean", "-fdx"]);
   }
   await applyPythonPatch({ root, sourceDir, readEnv, has, read, execute, executeInteractive });
-  const archive = path.join(workspace, "debian-packaging.tar.xz");
-  if (!config.DEB_PACKAGING_URL || !config.DEB_PACKAGING_SHA256)
-    throw new Error("DEB_PACKAGING_URL and DEB_PACKAGING_SHA256 are required");
-  if (!(await has(archive)))
-    await executeInteractive("curl", [
-      "--fail",
-      "--location",
-      "--retry",
-      "5",
-      "--output",
-      archive,
-      config.DEB_PACKAGING_URL,
-    ]);
-  const hash = crypto.createHash("sha256");
-  for await (const chunk of openStream(archive)) hash.update(chunk);
-  const digest = hash.digest("hex");
-  if (digest !== config.DEB_PACKAGING_SHA256)
-    throw new Error("DEB packaging archive checksum mismatch: " + digest);
-  await remove(path.join(sourceDir, "debian"), { recursive: true, force: true });
-  await executeInteractive("tar", ["-xJf", archive, "-C", sourceDir]);
+  await extractDebArchive({
+    workspace,
+    sourceDir,
+    config,
+    has,
+    executeInteractive,
+    openStream,
+    remove,
+  });
 }

@@ -1,6 +1,13 @@
 import { expect, jest, test } from "@jest/globals";
 import path from "node:path";
+import { randomUUID } from "node:crypto";
 import collectCatalogRecords from "../../src/rebuild-catalog/records.mjs";
+
+test("uses default dependencies for a missing directory", async () => {
+  await expect(collectCatalogRecords(path.join("missing-catalog", randomUUID()))).resolves.toEqual(
+    [],
+  );
+});
 
 const directory = (name) => ({ name, isDirectory: () => true, isFile: () => false });
 const file = (name) => ({ name, isDirectory: () => false, isFile: () => true });

@@ -1,6 +1,27 @@
 import { expect, jest, test } from "@jest/globals";
 import path from "node:path";
+import { randomUUID } from "node:crypto";
 import collectFailureTargets from "../../src/rebuild-catalog/failures.mjs";
+
+test("uses default dependencies for a missing directory", async () => {
+  await expect(collectFailureTargets(path.join("missing-catalog", randomUUID()))).resolves.toEqual(
+    new Map(),
+  );
+});
+
+test("requires all target fields and accepts a missing timestamp", async () => {
+  const records = [
+    { lane: "lane" },
+    { lane: "lane", distribution: "debian" },
+    { lane: "lane", distribution: "debian", package_candidate: "candidate" },
+  ];
+  const result = await collectFailureTargets("root", {
+    list: async () => [file("other.json"), ...records.map(() => file("failure-record.json"))],
+    read: async () => "",
+    parse: () => records.shift(),
+  });
+  expect(result).toEqual(new Map([["candidate:debian", null]]));
+});
 
 const directory = (name) => ({ name, isDirectory: () => true, isFile: () => false });
 const file = (name) => ({ name, isDirectory: () => false, isFile: () => true });

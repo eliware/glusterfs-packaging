@@ -1,6 +1,7 @@
 import { readFile } from "node:fs/promises";
 import { parseJson } from "../../serialization.mjs";
 import writeLocalImageResult from "./write/result.mjs";
+import imageFields from "./fields.mjs";
 export default async function reconcilePendingImagePublication(file, commandRunner) {
   const pending = parseJson(await readFile(file, "utf8"), `pending image publication ${file}`);
   if (pending.status !== "pending")
@@ -8,20 +9,7 @@ export default async function reconcilePendingImagePublication(file, commandRunn
   await writeLocalImageResult({
     image: pending.image,
     aliases: pending.aliases || [],
-    version: pending.version,
-    distribution: pending.distribution,
-    packageFormat: pending.package_format,
-    packageCandidate: pending.package_candidate,
-    packageProvenance: pending.package_provenance,
-    baseImage: pending.base_image,
-    baseImageDigest: pending.base_image_digest,
-    sourceRef: pending.source_ref,
-    sourceCommit: pending.source_commit,
-    packagingCommit: pending.packaging_commit,
-    rpmRepoUrl: pending.rpm_repo_url,
-    rpmMetadataSha256: pending.rpm_metadata_sha256,
-    debRepoUrl: pending.deb_repo_url,
-    buildLog: pending.build_log,
+    ...imageFields(pending, true),
     validationFile: pending.validation_file,
     runtime: pending.runtime || "docker",
     conductorRunId: pending.conductor_run_id,

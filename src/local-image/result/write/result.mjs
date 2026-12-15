@@ -2,6 +2,7 @@ import { readFile, rm } from "node:fs/promises";
 import { parseJson } from "../../../serialization.mjs";
 import writeAtomic from "./atomic.mjs";
 import publicationStateFile from "../publication-state-file.mjs";
+import imageFields from "../fields.mjs";
 export default async function writeLocalImageResult(config) {
   const pushedDigest = (
     await config.run(
@@ -29,20 +30,7 @@ export default async function writeLocalImageResult(config) {
   const result = {
     image: config.image,
     digest: pushedDigest || "local",
-    version: config.version,
-    distribution: config.distribution,
-    package_format: config.packageFormat,
-    package_candidate: config.packageCandidate,
-    package_provenance: config.packageProvenance,
-    base_image: config.baseImage,
-    base_image_digest: config.baseImageDigest,
-    source_ref: config.sourceRef,
-    source_commit: config.sourceCommit,
-    packaging_commit: config.packagingCommit,
-    rpm_repo_url: config.rpmRepoUrl,
-    rpm_metadata_sha256: config.rpmMetadataSha256,
-    deb_repo_url: config.debRepoUrl,
-    build_log: config.buildLog,
+    ...imageFields(config),
     container_validation: validation,
     workflow: null,
     run_id: config.conductorRunId,

@@ -1,5 +1,6 @@
 import createLaneServices from "./lane-services.mjs";
 import path from "node:path";
+import createPackageBuildEnvironment from "./run/local-package-build/environment.mjs";
 
 export default function createLaneExecution({
   options,
@@ -58,21 +59,7 @@ export default function createLaneExecution({
   });
   const buildLocalPackage = async (lane, fields) => {
     if (options.dryRun) return { dry_run: true };
-    const buildEnv = {
-      ...process.env,
-      PACKAGE_FORMAT: lane.format,
-      CHANNEL: fields.channel,
-      SOURCE_REF: lane.sourceRef,
-      SOURCE_COMMIT: lane.sourceCommit,
-      GLUSTER_VERSION: lane.version,
-      PACKAGE_VERSION: lane.packageVersion,
-      CANDIDATE_ID: fields.candidate_id,
-      CANDIDATE_DIR: fields.candidate_dir,
-      WORKSPACE_DIR: fields.workspace_dir,
-      CONDUCTOR_RUN_ID: fields.conductor_run_id,
-      TARGET_OS: lane.distribution,
-      DEB_SUITE: lane.suite || "",
-    };
+    const buildEnv = createPackageBuildEnvironment({ lane, fields });
     await runtime.withLocalStageLock("package-build", () =>
       services.run(
         "node",

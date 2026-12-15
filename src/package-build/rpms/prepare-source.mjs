@@ -1,4 +1,5 @@
 import path from "node:path";
+import applyPatch from "../patch.mjs";
 import writeRpmPackageVersion from "./package/version.mjs";
 
 export default async function prepareRpmSource({
@@ -101,13 +102,16 @@ export default async function prepareRpmSource({
   }
   if (applyPatches && (await exists(patchFile))) {
     try {
-      const text = (await exists(pythonMacroFile)) ? await readFile(pythonMacroFile, "utf8") : null;
-      const action = pythonPatchAction(text);
-      if (action === "apply") {
-        await run("git", ["-C", sourceDir, "apply", "--check", patchFile]);
-        await runInteractive("git", ["-C", sourceDir, "apply", patchFile]);
-      } else if (action === "error")
-        throw new Error(`patch target has unexpected contents: ${pythonMacroFile}`);
+      await applyPatch({
+        sourceDir,
+        patchFile,
+        pythonMacroFile,
+        has: exists,
+        read: readFile,
+        execute: run,
+        executeInteractive: runInteractive,
+        actionFor: pythonPatchAction,
+      });
     } catch (error) {
       if (error.message.startsWith("patch target has unexpected contents:")) throw error;
       throw new Error(`patch does not apply cleanly: ${patchFile}`, { cause: error });

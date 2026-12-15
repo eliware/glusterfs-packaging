@@ -2,7 +2,9 @@
 import { cp, mkdir, readFile, readdir, rm, writeFile } from "node:fs/promises";
 import { execFile } from "node:child_process";
 import path from "node:path";
-import { METADATA_VERSION, withMetadataVersion } from "./metadata/version.mjs";
+import restorePublication from "./reset/publication.mjs";
+import resetWorkspaces from "./reset/workspaces.mjs";
+import resetConductorState from "./reset/conductor-state.mjs";
 import { promisify } from "node:util";
 
 const defaultRepoRoot = path.resolve(import.meta.dirname, "..");
@@ -55,27 +57,6 @@ export default async function resetDefault(options = {}) {
   const workspaceRoot = requiredEnv("RESET_WORKSPACE_ROOT");
   const conductorRoot = requiredEnv("RESET_CONDUCTOR_ROOT");
   const clearCcache = environment.RESET_CLEAR_CCACHE === "1";
-  const laneIds = new Set([
-    "epel10-stable",
-    "epel10-rolling",
-    "debian-stable",
-    "debian-rolling",
-    "ubuntu-stable",
-    "ubuntu-rolling",
-  ]);
-
-  async function removeChildren(directory, keep = new Set()) {
-    for (const entry of await list(directory, { withFileTypes: true })) {
-      if (!keep.has(entry.name))
-        await remove(`${directory}/${entry.name}`, { recursive: true, force: true });
-    }
-  }
-
-  async function copySeedMetadata(source, destination) {
-    const value = JSON.parse(await read(source, "utf8"));
-    await write(destination, `${JSON.stringify(withMetadataVersion(value), null, 2)}\n`);
-  }
-
   await execute("systemctl", ["stop", "gluster-packaging.timer"]);
   const active = await execute("systemctl", ["is-active", "gluster-packaging.service"]).catch(
     () => ({
@@ -85,60 +66,20 @@ export default async function resetDefault(options = {}) {
   if (active.stdout.trim() === "active")
     throw new Error("conductor is active; stop it before using reset-default");
 
-  await removeChildren(`${publicationRoot}/.generations`, new Set(["seed"]));
-  await makeDirectory(`${publicationRoot}/.generations/seed`, { recursive: true });
-  await copySeedMetadata(
-    `${repoRoot}/templates/generation.seed.json`,
-    `${publicationRoot}/.generations/seed/generation.json`,
-  );
-  for (const name of ["el10", "debian", "ubuntu", "metadata"])
-    await remove(`${publicationRoot}/${name}`, { recursive: true, force: true });
-  await makeDirectory(`${publicationRoot}/metadata`, { recursive: true });
-  await copySeedMetadata(
-    `${repoRoot}/templates/catalog.seed.json`,
-    `${publicationRoot}/metadata/catalog.json`,
-  );
-  await copySeedMetadata(
-    `${repoRoot}/templates/active-generation.seed.json`,
-    `${publicationRoot}/metadata/active-generation.json`,
-  );
-  await copySeedMetadata(
-    `${repoRoot}/templates/conductor-state.seed.json`,
-    `${publicationRoot}/metadata/conductor-state.json`,
-  );
-  await execute(execPath, [
-    `${repoRoot}/bin/generate-repository-index.mjs`,
-    "--root",
+  await restorePublication({
     publicationRoot,
-  ]);
-  await copy(`${repoRoot}/templates/glusterfs-el10.repo`, `${publicationRoot}/glusterfs-el10.repo`);
-  await copy(
-    `${repoRoot}/artifacts/keys/RPM-GPG-KEY-ELIWARE-GLUSTER`,
-    `${publicationRoot}/keys/RPM-GPG-KEY-ELIWARE-GLUSTER`,
-  );
-
-  const workspaceConductorRoot = `${workspaceRoot}/conductor`;
-  const workspaceLanesRoot = `${workspaceConductorRoot}/workspaces`;
-  await makeDirectory(workspaceLanesRoot, { recursive: true });
-  await removeChildren(workspaceRoot, new Set(["conductor"]));
-  await removeChildren(workspaceConductorRoot, new Set(["workspaces"]));
-  for (const entry of await list(workspaceLanesRoot, {
-    withFileTypes: true,
-  })) {
-    const laneRoot = `${workspaceLanesRoot}/${entry.name}`;
-    if (!entry.isDirectory() || !laneIds.has(entry.name)) {
-      await remove(laneRoot, { recursive: true, force: true });
-      continue;
-    }
-    await removeChildren(laneRoot, clearCcache ? new Set() : new Set(["ccache"]));
-  }
-  await makeDirectory(conductorRoot, { recursive: true });
-  await removeChildren(conductorRoot);
-  await write(
-    `${conductorRoot}/state.json`,
-    `${JSON.stringify({ metadata_version: METADATA_VERSION, schema: 1, checkpoints: {}, runs: [] }, null, 2)}\n`,
-  );
-
+    repoRoot,
+    execPath,
+    list,
+    remove,
+    makeDirectory,
+    read,
+    write,
+    execute,
+    copy,
+  });
+  await resetWorkspaces({ workspaceRoot, clearCcache, makeDirectory, list, remove });
+  await resetConductorState({ conductorRoot, makeDirectory, list, remove, write });
   await execute("systemctl", ["enable", "gluster-packaging.timer"]);
   await execute("systemctl", ["reset-failed", "gluster-packaging.service"]);
   log(

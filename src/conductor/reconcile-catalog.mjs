@@ -1,4 +1,5 @@
 import path from "node:path";
+import createCatalogValidation from "./reconcile-catalog/validation.mjs";
 
 export default async function reconcileCatalog({
   publicationRoot,
@@ -21,35 +22,7 @@ export default async function reconcileCatalog({
       return false;
     }
   }
-  const distributions = Array.from(
-    new Map(
-      validations
-        .flatMap((validation) => validation.distributions || [])
-        .map((distribution) => [distribution.id, distribution]),
-    ).values(),
-  );
-  const passed = validations.every(
-    (validation) =>
-      validation.repository_integrity?.status === "passed" &&
-      validation.provenance_verification?.status === "passed" &&
-      (validation.distributions || []).every(
-        (distribution) => distribution.package_core?.status === "passed",
-      ),
-  );
-  const validation = {
-    metadata_version: metadataVersion,
-    generated: new Date().toISOString(),
-    package_format: "multi-platform",
-    repository_integrity: {
-      status: passed ? "passed" : "failed",
-      detail: "stable RPM and DEB repository validations reconciled",
-    },
-    provenance_verification: {
-      status: passed ? "passed" : "failed",
-      detail: "stable RPM and DEB provenance validations reconciled",
-    },
-    distributions,
-  };
+  const validation = createCatalogValidation({ validations, metadataVersion });
   const catalogPath = path.join(publicationRoot, "metadata/catalog.json");
   const stablePath = path.join(publicationRoot, "metadata/stable.json");
   const catalog = JSON.parse(await readFile(catalogPath, "utf8"));
@@ -82,6 +55,6 @@ export default async function reconcileCatalog({
   };
   await atomicWrite(stablePath, `${JSON.stringify(updatedStable, null, 2)}\n`);
   await atomicWrite(catalogPath, `${JSON.stringify(updatedCatalog, null, 2)}\n`);
-  log("catalog validation repaired", `${distributions.length} distributions`);
+  log("catalog validation repaired", `${validation.distributions.length} distributions`);
   return true;
 }

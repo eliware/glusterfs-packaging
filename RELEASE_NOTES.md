@@ -4,6 +4,7 @@
 
 ### Changed
 
+- Local package builds use Linux paths inside containers on every host platform.
 - The daily systemd timer runs at 14:00 UTC.
 - Release package builds run on the packaging VM. Debian builds use local Docker containers.
 - The publisher accepts a local Git checkout. Candidates are signed before Smoke-2, which verifies their local repository signatures.

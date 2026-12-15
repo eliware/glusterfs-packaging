@@ -1,4 +1,5 @@
 import { afterEach, expect, jest, test } from "@jest/globals";
+import path from "node:path";
 
 const settings = { RPM_SIGNING_KEY: "rpm-key" };
 const exists = jest.fn(async () => false);
@@ -36,18 +37,18 @@ test("signs RPM candidates and refreshes their manifest", async () => {
   await expect(signCandidate(candidate)).resolves.toBe(true);
   expect(interactive).toHaveBeenCalledWith("rpm", [
     "--import",
-    "/candidate/rpm/RPM-GPG-KEY-ELIWARE-GLUSTER",
+    path.join("/candidate/rpm", "RPM-GPG-KEY-ELIWARE-GLUSTER"),
   ]);
   expect(interactive).toHaveBeenCalledWith("node", [
-    "/repo/bin/sign-repository.mjs",
+    path.join("/repo", "bin/sign-repository.mjs"),
     "/candidate/rpm",
-    "/candidate/rpm-stable",
+    path.join("/candidate", "rpm-stable"),
   ]);
   expect(refresh).toHaveBeenCalledWith({
     candidateDir: "/candidate",
     packageDir: "/candidate/rpm",
   });
-  expect(writeFile).toHaveBeenLastCalledWith("/candidate/.packages-signed", "rpm\n");
+  expect(writeFile).toHaveBeenLastCalledWith(path.join("/candidate", ".packages-signed"), "rpm\n");
 });
 
 test("signs Debian candidates with the APT key", async () => {
@@ -56,7 +57,7 @@ test("signs Debian candidates with the APT key", async () => {
   expect(run).toHaveBeenCalledWith("gpg", ["--armor", "--export", "apt-key"], { capture: true });
   expect(interactive).toHaveBeenCalledWith(
     "node",
-    ["/repo/bin/sign-apt-repositories.mjs", "/candidate/deb"],
+    [path.join("/repo", "bin/sign-apt-repositories.mjs"), path.join("/candidate", "deb")],
     expect.any(Object),
   );
 });

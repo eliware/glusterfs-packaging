@@ -1,4 +1,5 @@
 import { expect, jest, test } from "@jest/globals";
+import path from "node:path";
 const execute = jest.fn();
 jest.unstable_mockModule("../../src/lib.mjs", () => ({ runInteractive: execute }));
 const { default: syncRamCache } = await import("../../src/package-build/sync-ram-cache.mjs");
@@ -8,7 +9,7 @@ test("syncs the RAM cache back to the mounted disk directory", async () => {
   expect(execute).toHaveBeenCalledWith("rsync", [
     "-a",
     "--delete",
-    "/workspace/ccache/",
+    `${path.join("/workspace", "ccache")}/`,
     "/cache-disk/",
   ]);
 });

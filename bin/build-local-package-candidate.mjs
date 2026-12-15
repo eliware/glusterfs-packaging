@@ -39,6 +39,7 @@ const packageDir = localCandidatePackageDir({
   suite,
   version,
 });
+const containerPackageDir = `/candidate/${path.relative(candidateDir, packageDir).split(path.sep).join("/")}`;
 const logDirectory = path.join(workspaceDir, "logs");
 const buildLog = path.join(logDirectory, `${env("CANDIDATE_ID", "candidate")}.log`);
 const builderImage =
@@ -146,7 +147,7 @@ await runInBuilder([
   "--env",
   "SOURCE_PREPARED=1",
   "--env",
-  `OUTPUT_DIR=/candidate/${path.relative(candidateDir, packageDir)}`,
+  `OUTPUT_DIR=${containerPackageDir}`,
   ...(process.env.JOBS ? ["--env", `JOBS=${process.env.JOBS}`] : []),
   builderImage,
   "/packaging/bin/build-ram-package.mjs",
@@ -159,7 +160,7 @@ if (format === "rpm") {
   await writeFile(path.join(packageDir, "SHA256SUMS"), sums.stdout);
 }
 
-const smokePackageDir = `/candidate/${path.relative(candidateDir, packageDir)}`;
+const smokePackageDir = containerPackageDir;
 await runInBuilder(
   [
     "--privileged",

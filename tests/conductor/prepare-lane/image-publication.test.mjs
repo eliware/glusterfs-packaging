@@ -24,7 +24,7 @@ test("prepares RPM image publication metadata", async () => {
     packageProvenanceUrl: "https://glusterfs.eliware.org/packages/preview/provenance.json",
     publishedCandidate: "p1",
     packageRepositoryRoot: "/publish/repo",
-    packageSigningKeyRoot: "/publish/keys",
+    packageSigningKeyRoot: path.join("/publish", "keys"),
     publishedRpmMetadataSha256: "sha256:meta",
   });
   expect(input.run).toHaveBeenCalledWith("sha256sum", ["/publish/repo/repodata/repomd.xml"], {

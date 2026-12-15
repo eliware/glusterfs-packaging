@@ -1,4 +1,5 @@
 import { expect, jest, test } from "@jest/globals";
+import path from "node:path";
 import localCandidatePackageDir from "../../src/package-build/local-candidate.mjs";
 
 jest.spyOn(console, "log").mockImplementation(() => {});
@@ -60,7 +61,7 @@ test("selects package output paths for both supported formats", () => {
       suite: "",
       version: "11.2",
     }),
-  ).toBe("/candidate/rpm");
+  ).toBe(path.join("/candidate", "rpm"));
   expect(
     localCandidatePackageDir({
       format: "deb",
@@ -69,7 +70,7 @@ test("selects package output paths for both supported formats", () => {
       suite: "bookworm",
       version: "11.2",
     }),
-  ).toBe("/candidate/deb/debian/bookworm/amd64/11.2");
+  ).toBe(path.join("/candidate", "deb", "debian", "bookworm", "amd64", "11.2"));
   expect(() => localCandidatePackageDir({ format: "other" })).toThrow(
     "unsupported package format: other",
   );
@@ -78,7 +79,7 @@ test("selects package output paths for both supported formats", () => {
 test("builds RPM candidates in RAM and smoke-tests them in Docker", () => {
   expect(rpmCalls).toEqual(
     expect.arrayContaining([
-      expect.arrayContaining(["createrepo_c", ["--update", "/candidate/rpm"]]),
+      expect.arrayContaining(["createrepo_c", ["--update", path.join("/candidate", "rpm")]]),
     ]),
   );
   const build = rpmCalls.find(
@@ -90,8 +91,8 @@ test("builds RPM candidates in RAM and smoke-tests them in Docker", () => {
       "--tmpfs",
       "/workspace:rw,exec,size=10g",
       "CCACHE_DIR=/workspace/ccache",
-      "type=bind,src=/var/lib/eliware/glusterfs-packaging/ccaches/rhel,dst=/cache-disk",
-      "type=bind,src=/var/lib/eliware/glusterfs-packaging/checkouts/stable,dst=/checkout",
+      `type=bind,src=${path.join("/var/lib/eliware/glusterfs-packaging", "ccaches", "rhel")},dst=/cache-disk`,
+      `type=bind,src=${path.join("/var/lib/eliware/glusterfs-packaging", "checkouts", "stable")},dst=/checkout`,
     ]),
   );
   const smoke = rpmCalls.find(
@@ -118,7 +119,8 @@ test("builds, smoke-tests, and indexes Debian candidates in local Docker", () =>
       "SOURCE_COMMIT=abcdef123456",
       "/packaging/bin/build-ram-package.mjs",
       "/workspace:rw,exec,size=10g",
-      "type=bind,src=/var/lib/eliware/glusterfs-packaging/ccaches/debian,dst=/cache-disk",
+      "OUTPUT_DIR=/candidate/deb/debian/bookworm/amd64/11.2",
+      `type=bind,src=${path.join("/var/lib/eliware/glusterfs-packaging", "ccaches", "debian")},dst=/cache-disk`,
     ]),
   );
   expect(dockerCalls[2][1]).toEqual(

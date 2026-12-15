@@ -1,4 +1,5 @@
 import crypto from "node:crypto";
+import path from "node:path";
 import { expect, jest, test } from "@jest/globals";
 import prepareDebSource from "../../src/package-build/checkout.mjs";
 
@@ -52,7 +53,7 @@ test("clones from the default Gluster repository when no checkout exists", async
   const archive = Buffer.from("archive");
   const digest = crypto.createHash("sha256").update(archive).digest("hex");
   const executeInteractive = jest.fn();
-  const has = jest.fn(async (file) => file === "/work/debian-packaging.tar.xz");
+  const has = jest.fn(async (file) => file === path.join("/work", "debian-packaging.tar.xz"));
   const openStream = async function* () {
     yield archive;
   };
@@ -91,7 +92,7 @@ test("checks out the resolved source commit for a local release build", async ()
   const archive = Buffer.from("archive");
   const digest = crypto.createHash("sha256").update(archive).digest("hex");
   const executeInteractive = jest.fn();
-  const has = jest.fn(async (file) => file === "/work/debian-packaging.tar.xz");
+  const has = jest.fn(async (file) => file === path.join("/work", "debian-packaging.tar.xz"));
   const openStream = async function* () {
     yield archive;
   };
@@ -146,7 +147,7 @@ test("updates an existing checkout and downloads the packaging archive", async (
     config: { DEB_PACKAGING_URL: "https://example.test/a.tar.xz", DEB_PACKAGING_SHA256: digest },
     readEnv: (name, fallback) =>
       name === "APPLY_PATCHES" ? "0" : name === "SOURCE_REF" ? "devel" : fallback,
-    has: async (file) => file === "/work/source/.git",
+    has: async (file) => file === path.join("/work/source", ".git"),
     execute: jest.fn(),
     executeInteractive,
     makeDirectory: jest.fn(),

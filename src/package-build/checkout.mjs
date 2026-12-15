@@ -1,4 +1,5 @@
 import extractDebArchive from "./checkout/archive.mjs";
+import cloneSource from "./source/clone.mjs";
 import path from "node:path";
 import applyPythonPatch from "./python-patch.mjs";
 
@@ -25,37 +26,7 @@ export default async function prepareDebSource(options) {
   await makeDirectory(outputDir, { recursive: true });
   if (!(await has(path.join(sourceDir, ".git")))) {
     const repository = config.UPSTREAM_REPOSITORY || "https://github.com/gluster/glusterfs.git";
-    if (sourceCommit)
-      await executeInteractive("git", [
-        "clone",
-        "--filter=blob:none",
-        "--no-tags",
-        "--no-checkout",
-        repository,
-        sourceDir,
-      ]);
-    else
-      await executeInteractive("git", [
-        "clone",
-        "--branch",
-        sourceRef,
-        "--depth",
-        "1",
-        repository,
-        sourceDir,
-      ]);
-    if (sourceCommit) {
-      await executeInteractive("git", [
-        "-C",
-        sourceDir,
-        "fetch",
-        "--depth",
-        "1",
-        "origin",
-        sourceCommit,
-      ]);
-      await executeInteractive("git", ["-C", sourceDir, "checkout", "--detach", "FETCH_HEAD"]);
-    }
+    await cloneSource({ repository, sourceDir, sourceRef, sourceCommit, executeInteractive });
   } else if (readEnv("SOURCE_PREPARED", "0") !== "1" && (sourceCommit || readEnv("SOURCE_REF"))) {
     await executeInteractive("git", [
       "-C",

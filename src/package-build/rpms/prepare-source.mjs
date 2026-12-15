@@ -1,4 +1,5 @@
 import path from "node:path";
+import cloneSource from "../source/clone.mjs";
 import applyPatch from "../patch.mjs";
 import writeRpmPackageVersion from "./package/version.mjs";
 
@@ -57,37 +58,13 @@ export default async function prepareRpmSource({
       }
     }
   } else if (!(await exists(path.posix.join(sourceDir, ".git")))) {
-    if (sourceCommit)
-      await runInteractive("git", [
-        "clone",
-        "--filter=blob:none",
-        "--no-tags",
-        "--no-checkout",
-        config.UPSTREAM_REPOSITORY,
-        sourceDir,
-      ]);
-    else
-      await runInteractive("git", [
-        "clone",
-        "--branch",
-        sourceRef,
-        "--depth",
-        "1",
-        config.UPSTREAM_REPOSITORY,
-        sourceDir,
-      ]);
-    if (sourceCommit) {
-      await runInteractive("git", [
-        "-C",
-        sourceDir,
-        "fetch",
-        "--depth",
-        "1",
-        "origin",
-        sourceCommit,
-      ]);
-      await runInteractive("git", ["-C", sourceDir, "checkout", "--detach", "FETCH_HEAD"]);
-    }
+    await cloneSource({
+      repository: config.UPSTREAM_REPOSITORY,
+      sourceDir,
+      sourceRef,
+      sourceCommit,
+      executeInteractive: runInteractive,
+    });
   } else if (sourceCommit || sourceRef) {
     await runInteractive("git", [
       "-C",

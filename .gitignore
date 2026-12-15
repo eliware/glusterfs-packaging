@@ -28,7 +28,7 @@ Thumbs.db
 *.asc
 *.gpg
 *.deb
-source
+/source
 selinux-source
 scripts/__pycache__
 debian-packaging.tar.xz

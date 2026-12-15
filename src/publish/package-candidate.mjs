@@ -1,4 +1,6 @@
 import path from "node:path";
+import updateCandidateValidation from "./package-candidate/validation.mjs";
+import packageProvenanceArgs from "./package-candidate/provenance.mjs";
 import { exists, env, repoRoot, runInteractive } from "../lib.mjs";
 import { appendFile, readFile, writeFile } from "node:fs/promises";
 import { assertValidationRecord, markPublicationVerified } from "../validation-schema.mjs";
@@ -66,48 +68,25 @@ export default async function publishPackageCandidate(
     ? rpmDir
     : path.join(debRoot, result.distribution, result.suite, "amd64", result.version);
   const validationFile = path.join(candidateRoot, "validation.json");
-  if (await has(validationFile)) {
-    const validation = JSON.parse(await read(validationFile, "utf8"));
-    assertRecord(validation, { coreField: "package_core", label: `${packageFormat} package` });
-    const verified = markVerified(
-      validation,
-      "candidate package metadata, checksums, and signatures verified",
-    );
-    await write(validationFile, `${JSON.stringify(verified, null, 2)}\n`);
-    if (result.validation) result.validation = verified;
-    await write(
-      path.join(candidateRoot, ".provenance-record.json"),
-      `${JSON.stringify(
-        {
-          ...JSON.parse(await read(path.join(candidateRoot, ".provenance-record.json"), "utf8")),
-          validation: verified,
-        },
-        null,
-        2,
-      )}\n`,
-    );
-  }
-  const provenanceArgs = [
-    "node",
-    [
-      path.join(root, "bin/write-package-provenance.mjs"),
-      "--output-dir",
-      candidateRoot,
-      "--package-root",
-      packageRoot,
-      "--record-json",
-      path.join(candidateRoot, ".provenance-record.json"),
-      "--format",
-      packageFormat,
-    ],
-  ];
-  if (result.build_log && (await has(result.build_log)))
-    provenanceArgs[1].push("--asset", "build-log", result.build_log);
-  const validationAsset = path.join(candidateRoot, "validation.json");
-  if (await has(validationAsset))
-    provenanceArgs[1].push("--asset", "package-validation", validationAsset);
-  const smoke2Asset = path.join(candidateRoot, "smoke-2.json");
-  if (await has(smoke2Asset)) provenanceArgs[1].push("--asset", "package-smoke-2", smoke2Asset);
+  await updateCandidateValidation({
+    validationFile,
+    candidateRoot,
+    packageFormat,
+    result,
+    has,
+    read,
+    write,
+    assertRecord,
+    markVerified,
+  });
+  const provenanceArgs = await packageProvenanceArgs({
+    root,
+    candidateRoot,
+    packageRoot,
+    packageFormat,
+    result,
+    has,
+  });
   await diagnostic(`writing package provenance packageRoot=${packageRoot}`);
   await executeInteractive(provenanceArgs[0], provenanceArgs[1], { env: environment });
   await executeInteractive("node", [

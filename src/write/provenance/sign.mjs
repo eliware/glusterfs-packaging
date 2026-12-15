@@ -1,3 +1,5 @@
+import signFile from "../signature.mjs";
+
 export default async function signProvenance({
   readEnv,
   environment,
@@ -15,8 +17,6 @@ export default async function signProvenance({
     warn("Writing explicitly unsigned provenance");
     return;
   }
-  const signingEnv = { ...environment };
-  delete signingEnv.GPG_TTY;
   const passphrase = readEnv(
     "PROVENANCE_PASSPHRASE_FILE",
     readEnv(
@@ -24,23 +24,5 @@ export default async function signProvenance({
       readEnv("RPM_SIGNING_PASSPHRASE_FILE", readEnv("APT_SIGNING_PASSPHRASE_FILE")),
     ),
   );
-  await executeInteractive(
-    "gpg",
-    [
-      "--batch",
-      "--yes",
-      "--no-tty",
-      "--armor",
-      "--detach-sign",
-      "--local-user",
-      key,
-      ...(passphrase
-        ? ["--pinentry-mode", "loopback", "--passphrase-file", passphrase]
-        : ["--pinentry-mode", "loopback"]),
-      "--output",
-      `${provenanceFile}.asc`,
-      provenanceFile,
-    ],
-    { env: signingEnv },
-  );
+  await signFile({ file: provenanceFile, key, passphrase, environment, executeInteractive });
 }

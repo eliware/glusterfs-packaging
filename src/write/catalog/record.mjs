@@ -1,3 +1,5 @@
+import createPackageRecord from "./record/package.mjs";
+import createImageRecord from "./record/image.mjs";
 import { withMetadataVersion } from "../../metadata/version.mjs";
 import catalogRepositoryLinks from "../../catalog-repositories.mjs";
 import { assertValidationRecord } from "../../validation-schema.mjs";
@@ -9,11 +11,7 @@ export default async function createCatalogRecord({
   read,
   validate = assertValidationRecord,
 }) {
-  const { channel, candidate, packageOnly, imageReference, imageDigest } = settings;
-  const imageTag = imageReference ? imageReference.split(":").at(-1) : "";
-  const imagePackageCandidate = args.get("package-candidate") || "";
-  const imageBase = args.get("base-image") || "";
-  const imageBaseDigest = args.get("base-image-digest") || "";
+  const { channel, candidate, packageOnly } = settings;
   const distribution = args.get("distribution") || "centos-stream";
   const packageFormat =
     args.get("package-format") || (["debian", "ubuntu"].includes(distribution) ? "deb" : "rpm");
@@ -60,44 +58,25 @@ export default async function createCatalogRecord({
       : { deb_repos: repositoryLinks.deb_repos }),
     ...(packageOnly
       ? {
-          package: {
-            format: packageFormat,
+          package: createPackageRecord({
+            args,
+            required,
+            packageFormat,
             distribution,
-            suite: args.get("suite") || null,
-            version: args.get("package-version") || required("version"),
-            repositories: repositoryLinks.repositories,
-            ...(packageProvenanceUrl ? { provenance: { url: packageProvenanceUrl } } : {}),
-          },
+            repositoryLinks,
+            packageProvenanceUrl,
+          }),
         }
       : {
-          image: {
-            repository: imageReference.split(":")[0],
+          image: createImageRecord({
+            args,
+            settings,
             distribution,
-            package_candidate: imagePackageCandidate,
-            base_image: imageBase,
-            exact_tag: imageTag,
-            reference: imageReference,
-            digest: imageDigest,
-            aliases: (args.get("image-aliases") || "").split(",").filter(Boolean),
-            base: {
-              digest: imageBaseDigest || "unknown",
-              short: imageBaseDigest.replace(/^sha256:/, "").slice(0, 8) || "unknown",
-            },
-            ...(provenanceUrl ? { provenance: { url: provenanceUrl } } : {}),
-            ...(packageProvenanceUrl ? { package_provenance: { url: packageProvenanceUrl } } : {}),
-          },
+            provenanceUrl,
+            packageProvenanceUrl,
+            containerValidation,
+          }),
         }),
   });
-  if (!packageOnly) {
-    if (!imageReference || !imageDigest.startsWith("sha256:"))
-      throw new Error("image catalog record requires an immutable digest");
-    if (!imagePackageCandidate || !imageBase || !imageBaseDigest)
-      throw new Error("image catalog record requires package candidate and immutable base image");
-    if (!provenanceUrl || !packageProvenanceUrl)
-      throw new Error("image catalog record requires package and image provenance");
-    if (!containerValidation) throw new Error("image catalog record requires container validation");
-  } else if (!packageProvenanceUrl) {
-    throw new Error("package catalog record requires package provenance");
-  }
   return { record, packageFormat, distribution, publicationGeneration, packageProvenanceUrl };
 }

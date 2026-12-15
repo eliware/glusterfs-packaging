@@ -40,7 +40,7 @@ export default async function completeConductorRun({
   let report = null;
   if (!dryRun) {
     try {
-      const publicationRoot = env("PUBLISH_ROOT", "/mnt/pvc/gluster-repository-http");
+      const publicationRoot = env("PUBLISH_ROOT", "/var/eliware/glusterfs-repository");
       report = await generateReleaseReport({
         runId,
         results: next.runs.at(-1).results,

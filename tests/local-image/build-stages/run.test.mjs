@@ -21,6 +21,8 @@ const config = (overrides = {}) => ({
   sourceCommit: "source-sha",
   packageCandidate: "debian-stable-11.2",
   packageProvenance: "provenance.json",
+  packageRepositoryRoot: "/repo/published/packages",
+  packageSigningKeyRoot: "/repo/published/keys",
   packageFormat: "rpm",
   version: "11.2",
   rpmRepoUrl: "https://repo.example/rpm",

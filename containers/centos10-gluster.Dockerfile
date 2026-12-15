@@ -10,6 +10,7 @@ ARG SOURCE_REF=unknown
 ARG SOURCE_COMMIT=unknown
 ARG RPM_REPO_URL
 ARG RPM_METADATA_SHA256
+ARG LOCAL_PACKAGE_SOURCE=local-signed-repository
 ARG PACKAGE_CANDIDATE=unknown
 ARG PACKAGE_PROVENANCE=unknown
 ARG RPM_GPG_KEY_URL=https://glusterfs.eliware.org/keys/RPM-GPG-KEY-ELIWARE-GLUSTER
@@ -28,24 +29,25 @@ LABEL org.eliware.gluster.rpm-repository="${RPM_REPO_URL}"
 LABEL org.eliware.gluster.rpm-metadata-sha256="${RPM_METADATA_SHA256}"
 LABEL org.eliware.gluster.package-candidate="${PACKAGE_CANDIDATE}"
 LABEL org.eliware.gluster.package-provenance="${PACKAGE_PROVENANCE}"
+LABEL org.eliware.gluster.package-source="${LOCAL_PACKAGE_SOURCE}"
+
+COPY --from=package-repository / /package-repository/
+COPY --from=repository-key /RPM-GPG-KEY-ELIWARE-GLUSTER /tmp/RPM-GPG-KEY-ELIWARE-GLUSTER
 
 RUN test -n "${RPM_REPO_URL}" \
     && test -n "${RPM_METADATA_SHA256}" \
     && dnf -y install dnf-plugins-core \
     && dnf -y install epel-release \
     && dnf config-manager --set-enabled crb \
-    && curl --fail --silent --show-error --location --retry 6 --retry-all-errors --retry-delay 2 --connect-timeout 15 --max-time 60 "${RPM_GPG_KEY_URL}" --output /tmp/eliware-gluster-key \
-    && rpm --import /tmp/eliware-gluster-key \
-    && printf '[eliware-glusterfs]\nname=Eliware GlusterFS\nbaseurl=%s\nenabled=1\ngpgcheck=1\nrepo_gpgcheck=1\ngpgkey=%s\n' "${RPM_REPO_URL}" "${RPM_GPG_KEY_URL}" > /etc/yum.repos.d/eliware-glusterfs.repo \
-    && curl --fail --silent --show-error --location --retry 6 --retry-all-errors --retry-delay 2 --connect-timeout 15 --max-time 60 "${RPM_REPO_URL}repodata/repomd.xml" --output /tmp/repomd.xml \
-    && printf '%s  /tmp/repomd.xml\n' "${RPM_METADATA_SHA256}" | sha256sum --check --status \
+    && rpm --import /tmp/RPM-GPG-KEY-ELIWARE-GLUSTER \
+    && printf '[eliware-glusterfs]\nname=Eliware GlusterFS\nbaseurl=file:///package-repository\nenabled=1\ngpgcheck=1\nrepo_gpgcheck=1\ngpgkey=file:///tmp/RPM-GPG-KEY-ELIWARE-GLUSTER\n' > /etc/yum.repos.d/eliware-glusterfs.repo \
+    && printf '%s  /package-repository/repodata/repomd.xml\n' "${RPM_METADATA_SHA256}" | sha256sum --check --status \
     && dnf -y --enablerepo=eliware-glusterfs install \
          glusterfs glusterfs-server glusterfs-selinux glusterfs-cli \
          glusterfs-client-xlators glusterfs-fuse glusterfs-gnfs \
          libgfapi0 libgfchangelog0 libgfrpc0 libgfxdr0 libglusterfs0 \
          python3-gluster nodejs \
     && dnf clean all \
-    && rm -f /tmp/eliware-gluster-key /tmp/repomd.xml \
     && rm -rf /var/cache/dnf
 
 COPY bin/gluster-bootstrap.mjs /usr/local/bin/gluster-bootstrap.mjs

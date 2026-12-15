@@ -5,7 +5,7 @@ import collectCatalogImages from "./collect-images.mjs";
 export default async function auditCatalog({
   catalogFile = env(
     "CATALOG_FILE",
-    path.join(env("PUBLISH_ROOT", "/mnt/pvc/gluster-repository-http"), "metadata/catalog.json"),
+    path.join(env("PUBLISH_ROOT", "/var/eliware/glusterfs-repository"), "metadata/catalog.json"),
   ),
   owner = env("GHCR_OWNER", "eliware"),
   packages = env(

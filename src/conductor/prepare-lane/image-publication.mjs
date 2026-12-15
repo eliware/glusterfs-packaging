@@ -22,6 +22,16 @@ export default async function prepareLaneImagePublication({
     );
   const packageProvenance = `${packageRepository}provenance.json`;
   const packageProvenanceUrl = `${repositoryBase}${packageProvenance}`;
+  const publicationRoot = env("PUBLISH_ROOT", "/var/eliware/glusterfs-repository");
+  const packageRoot =
+    packageCheckpoint?.published_root ||
+    publishedRepositoryPath(lane).replace(
+      lane.format === "rpm" ? /\/repodata\/repomd\.xml$/ : /\/dists\/stable\/Release$/,
+      "",
+    );
+  const relativePackageRoot = path.relative(publicationRoot, packageRoot);
+  if (!relativePackageRoot || relativePackageRoot.startsWith(".."))
+    throw new Error(`${lane.id}: package repository is outside PUBLISH_ROOT`);
   const publishedCandidate = packageCandidateForPublication(lane, packageCheckpoint, packageRecord);
   let publishedRpmMetadataSha256;
   if (!skipPublication) {
@@ -43,6 +53,8 @@ export default async function prepareLaneImagePublication({
   return {
     packageProvenanceUrl,
     publishedCandidate,
+    packageRepositoryRoot: packageRoot,
+    packageSigningKeyRoot: path.join(publicationRoot, "keys"),
     rpmRepoUrl: `${repositoryBase}${packageRepository}`,
     debRepository: `${repositoryBase}${packageRepository}`,
     publishedRpmMetadataSha256,

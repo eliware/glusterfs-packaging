@@ -12,16 +12,22 @@ const config = (overrides = {}) => ({
   sourceCommit: "source-sha",
   packageCandidate: "debian-stable-11.2",
   packageProvenance: "provenance.json",
+  packageRepositoryRoot: "/repo",
+  packageSigningKeyRoot: "/repo/keys",
   packageFormat: "deb",
   version: "11.2",
   debRepoUrl: "https://repo.example/debian",
   ...overrides,
 });
 
-test("builds Docker arguments for Debian images", () => {
+test("builds Docker arguments for Debian images using the local repository context", () => {
   const args = imageBuildArgs(config());
-  expect(args.slice(0, 5)).toEqual([
+  expect(args.slice(0, 9)).toEqual([
     "build",
+    "--build-context",
+    "package-repository=/repo",
+    "--build-context",
+    "repository-key=/repo/keys",
     "--file",
     "containers/gluster.Dockerfile",
     "--tag",
@@ -29,6 +35,7 @@ test("builds Docker arguments for Debian images", () => {
   ]);
   expect(args).toContain("GLUSTER_VERSION=11.2");
   expect(args).toContain("DEB_REPO_URL=https://repo.example/debian");
+  expect(args).toContain("package-repository=/repo");
 });
 
 test("builds Docker arguments for RPM images", () => {

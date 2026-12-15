@@ -2,6 +2,7 @@ ARG BASE_IMAGE=debian:12-slim
 FROM ${BASE_IMAGE}
 ARG BASE_IMAGE
 ARG DEB_REPO_URL
+ARG LOCAL_PACKAGE_SOURCE=local-signed-repository
 ARG GLUSTER_VERSION=unknown
 ARG DISTRIBUTION=debian
 ARG BASE_IMAGE_DIGEST=unknown
@@ -23,13 +24,15 @@ LABEL org.opencontainers.image.title="Eliware GlusterFS Debian-family image" \
       org.eliware.gluster.deb-repository="${DEB_REPO_URL}" \
       org.eliware.gluster.package-candidate="${PACKAGE_CANDIDATE}" \
       org.eliware.gluster.package-provenance="${PACKAGE_PROVENANCE}"
+LABEL org.eliware.gluster.package-source="${LOCAL_PACKAGE_SOURCE}"
+COPY --from=package-repository / /package-repository/
+COPY --from=repository-key /RPM-GPG-KEY-ELIWARE-GLUSTER /tmp/RPM-GPG-KEY-ELIWARE-GLUSTER
 RUN apt-get update && apt-get install --yes --no-install-recommends ca-certificates curl gnupg \
     && rm -rf /var/lib/apt/lists/*
 COPY assets/eliware-brand.svg /usr/share/glusterfs/eliware-brand.svg
-RUN curl --fail --silent --show-error --location --retry 6 --retry-all-errors --retry-delay 2 --connect-timeout 15 --max-time 60 "$APT_GPG_KEY_URL" --output /tmp/eliware-gluster-key \
-    && gpg --dearmor --batch --yes --output /usr/share/keyrings/eliware-glusterfs.gpg /tmp/eliware-gluster-key \
-    && rm -f /tmp/eliware-gluster-key \
-    && printf 'deb [signed-by=/usr/share/keyrings/eliware-glusterfs.gpg] %s stable main\n' "$DEB_REPO_URL" > /etc/apt/sources.list.d/eliware-glusterfs.list \
+RUN gpg --dearmor --batch --yes --output /usr/share/keyrings/eliware-glusterfs.gpg /tmp/RPM-GPG-KEY-ELIWARE-GLUSTER \
+    && rm -f /tmp/RPM-GPG-KEY-ELIWARE-GLUSTER \
+    && printf 'deb [signed-by=/usr/share/keyrings/eliware-glusterfs.gpg] file:/package-repository stable main\n' > /etc/apt/sources.list.d/eliware-glusterfs.list \
     && apt-get update \
     && apt-get install --yes --no-install-recommends glusterfs-client glusterfs-server \
     && rm -rf /var/lib/apt/lists/*

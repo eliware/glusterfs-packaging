@@ -1,0 +1,39 @@
+import path from "node:path";
+import { writeFile } from "node:fs/promises";
+import { env, exists, repoRoot, run, runInteractive } from "../lib.mjs";
+import writeCandidateManifest from "../candidate-readiness/write.mjs";
+
+export default async function signPackageCandidate({ candidateRoot, packageDir, format, version }) {
+  const marker = path.join(candidateRoot, ".packages-signed");
+  if (await exists(marker)) return false;
+  const key = env("APT_SIGNING_KEY", env("RPM_SIGNING_KEY", ""));
+  if (!key) throw new Error("a package signing key is required");
+  const signingKey = format === "rpm" ? env("RPM_SIGNING_KEY") : key;
+  const publicKey = (await run("gpg", ["--armor", "--export", signingKey], { capture: true }))
+    .stdout;
+  if (!publicKey.trim()) throw new Error("could not export package signing key");
+  const keyFile = path.join(
+    packageDir,
+    `RPM-GPG-KEY-ELIWARE-GLUSTER${format === "deb" ? ".asc" : ""}`,
+  );
+  await writeFile(keyFile, publicKey);
+  if (format === "rpm") {
+    await runInteractive("rpm", ["--import", keyFile]);
+    await runInteractive("node", [
+      path.join(repoRoot, "bin/sign-repository.mjs"),
+      packageDir,
+      path.join(candidateRoot, "rpm-stable"),
+    ]);
+  } else if (format === "deb") {
+    await runInteractive(
+      "node",
+      [path.join(repoRoot, "bin/sign-apt-repositories.mjs"), path.join(candidateRoot, "deb")],
+      {
+        env: { ...process.env, RELEASE_VERSION: version },
+      },
+    );
+  } else throw new Error(`unsupported package format: ${format}`);
+  await writeCandidateManifest({ candidateDir: candidateRoot, packageDir });
+  await writeFile(marker, `${format}\n`);
+  return true;
+}

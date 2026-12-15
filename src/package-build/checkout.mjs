@@ -9,6 +9,7 @@ export default async function prepareDebSource(options) {
     sourceDir,
     outputDir,
     sourceRef,
+    sourceCommit,
     config,
     readEnv,
     has,
@@ -23,16 +24,39 @@ export default async function prepareDebSource(options) {
   await makeDirectory(sourceDir, { recursive: true });
   await makeDirectory(outputDir, { recursive: true });
   if (!(await has(path.join(sourceDir, ".git")))) {
-    await executeInteractive("git", [
-      "clone",
-      "--branch",
-      sourceRef,
-      "--depth",
-      "1",
-      config.UPSTREAM_REPOSITORY || "https://github.com/gluster/glusterfs.git",
-      sourceDir,
-    ]);
-  } else if (readEnv("SOURCE_REF")) {
+    const repository = config.UPSTREAM_REPOSITORY || "https://github.com/gluster/glusterfs.git";
+    if (sourceCommit)
+      await executeInteractive("git", [
+        "clone",
+        "--filter=blob:none",
+        "--no-tags",
+        "--no-checkout",
+        repository,
+        sourceDir,
+      ]);
+    else
+      await executeInteractive("git", [
+        "clone",
+        "--branch",
+        sourceRef,
+        "--depth",
+        "1",
+        repository,
+        sourceDir,
+      ]);
+    if (sourceCommit) {
+      await executeInteractive("git", [
+        "-C",
+        sourceDir,
+        "fetch",
+        "--depth",
+        "1",
+        "origin",
+        sourceCommit,
+      ]);
+      await executeInteractive("git", ["-C", sourceDir, "checkout", "--detach", "FETCH_HEAD"]);
+    }
+  } else if (readEnv("SOURCE_PREPARED", "0") !== "1" && (sourceCommit || readEnv("SOURCE_REF"))) {
     await executeInteractive("git", [
       "-C",
       sourceDir,
@@ -40,7 +64,7 @@ export default async function prepareDebSource(options) {
       "--depth",
       "1",
       "origin",
-      sourceRef,
+      sourceCommit || sourceRef,
     ]);
     await executeInteractive("git", ["-C", sourceDir, "reset", "--hard", "FETCH_HEAD"]);
     await executeInteractive("git", ["-C", sourceDir, "clean", "-fdx"]);

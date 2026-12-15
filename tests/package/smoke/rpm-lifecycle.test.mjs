@@ -16,3 +16,16 @@ test("builds RPM repository installation with SELinux checks and shared lifecycl
   expect(script).toContain("getenforce");
   expect(script).toContain("gluster volume create smokevol");
 });
+
+test("verifies the signed local RPM repository", () => {
+  const script = buildRpmSmokeLifecycle({
+    mountPath: "/mount",
+    brickPath: "/brick",
+    repositorySetup: "",
+    selinuxCheck: "",
+    gpgCheck: "1",
+  });
+  expect(script).toContain("rpm --import /repo/RPM-GPG-KEY-ELIWARE-GLUSTER");
+  expect(script).toContain("gpgkey=file:///repo/RPM-GPG-KEY-ELIWARE-GLUSTER");
+  expect(script).toContain("repo_gpgcheck=1");
+});

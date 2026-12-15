@@ -48,6 +48,8 @@ const requiredSettings = {
   SOURCE_COMMIT: "source",
   PACKAGE_CANDIDATE: "candidate",
   PACKAGE_PROVENANCE: "provenance.json",
+  PACKAGE_REPOSITORY_ROOT: "/repo/published/packages",
+  PACKAGE_SIGNING_KEY_ROOT: "/repo/published/keys",
   CONDUCTOR_RUN_ID: "run-1",
 };
 

@@ -82,3 +82,22 @@ test("rejects pushes when no matching registry digest appears", async () => {
     "could not determine pushed digest for ghcr.io/eliware/gluster:11.2",
   );
 });
+
+test("retries failed pushes and propagates the final failure", async () => {
+  jest.spyOn(console, "warn").mockImplementation(() => {});
+  runInteractive
+    .mockResolvedValueOnce(undefined)
+    .mockRejectedValueOnce(new Error("network"))
+    .mockRejectedValueOnce(new Error("network"))
+    .mockRejectedValueOnce(new Error("network"));
+  await expect(publishImage("ghcr.io/eliware/gluster:11.2")).rejects.toThrow("network");
+  expect(runInteractive).toHaveBeenCalledTimes(4);
+});
+
+test("continues after a successful push retry", async () => {
+  jest.spyOn(console, "warn").mockImplementation(() => {});
+  jest.spyOn(console, "log").mockImplementation(() => {});
+  runInteractive.mockResolvedValueOnce(undefined).mockRejectedValueOnce(new Error("network"));
+  await publishImage("ghcr.io/eliware/gluster:11.2");
+  expect(runInteractive).toHaveBeenCalledTimes(3);
+});

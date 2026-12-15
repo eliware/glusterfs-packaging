@@ -18,8 +18,14 @@ test("unpacks a verified Debian archive into an existing source checkout", async
     sourceDir: "/work/source",
     outputDir: "/repo/output",
     sourceRef: "v1",
+    sourceCommit: "abc",
     config: { DEB_PACKAGING_URL: "https://example.test/a.tar.xz", DEB_PACKAGING_SHA256: digest },
-    readEnv: (name, fallback) => (name === "APPLY_PATCHES" ? "0" : fallback),
+    readEnv: (name, fallback) =>
+      ["APPLY_PATCHES", "SOURCE_PREPARED"].includes(name)
+        ? name === "APPLY_PATCHES"
+          ? "0"
+          : "1"
+        : fallback,
     has,
     execute: jest.fn(),
     executeInteractive,
@@ -39,6 +45,7 @@ test("unpacks a verified Debian archive into an existing source checkout", async
     "-C",
     "/work/source",
   ]);
+  expect(executeInteractive).not.toHaveBeenCalledWith("git", expect.any(Array));
 });
 
 test("clones from the default Gluster repository when no checkout exists", async () => {
@@ -78,4 +85,107 @@ test("clones from the default Gluster repository when no checkout exists", async
     "https://github.com/gluster/glusterfs.git",
     "/work/source",
   ]);
+});
+
+test("checks out the resolved source commit for a local release build", async () => {
+  const archive = Buffer.from("archive");
+  const digest = crypto.createHash("sha256").update(archive).digest("hex");
+  const executeInteractive = jest.fn();
+  const has = jest.fn(async (file) => file === "/work/debian-packaging.tar.xz");
+  const openStream = async function* () {
+    yield archive;
+  };
+  await prepareDebSource({
+    root: "/repo",
+    workspace: "/work",
+    sourceDir: "/work/source",
+    outputDir: "/repo/output",
+    sourceRef: "devel",
+    sourceCommit: "abcdef123456",
+    config: {
+      UPSTREAM_REPOSITORY: "https://example.test/glusterfs.git",
+      DEB_PACKAGING_URL: "https://example.test/a.tar.xz",
+      DEB_PACKAGING_SHA256: digest,
+    },
+    readEnv: (_name, fallback) => fallback,
+    has,
+    execute: jest.fn(),
+    executeInteractive,
+    makeDirectory: jest.fn(),
+    read: jest.fn(),
+    openStream,
+    remove: jest.fn(),
+  });
+  expect(executeInteractive).toHaveBeenCalledWith("git", [
+    "clone",
+    "--filter=blob:none",
+    "--no-tags",
+    "--no-checkout",
+    "https://example.test/glusterfs.git",
+    "/work/source",
+  ]);
+  expect(executeInteractive).toHaveBeenCalledWith("git", [
+    "-C",
+    "/work/source",
+    "checkout",
+    "--detach",
+    "FETCH_HEAD",
+  ]);
+});
+
+test("updates an existing checkout and downloads the packaging archive", async () => {
+  const archive = Buffer.from("archive");
+  const digest = crypto.createHash("sha256").update(archive).digest("hex");
+  const executeInteractive = jest.fn();
+  const options = {
+    root: "/repo",
+    workspace: "/work",
+    sourceDir: "/work/source",
+    outputDir: "/output",
+    sourceRef: "devel",
+    config: { DEB_PACKAGING_URL: "https://example.test/a.tar.xz", DEB_PACKAGING_SHA256: digest },
+    readEnv: (name, fallback) =>
+      name === "APPLY_PATCHES" ? "0" : name === "SOURCE_REF" ? "devel" : fallback,
+    has: async (file) => file === "/work/source/.git",
+    execute: jest.fn(),
+    executeInteractive,
+    makeDirectory: jest.fn(),
+    read: jest.fn(),
+    openStream: async function* () {
+      yield archive;
+    },
+    remove: jest.fn(),
+  };
+  await prepareDebSource(options);
+  expect(executeInteractive).toHaveBeenCalledWith("git", [
+    "-C",
+    "/work/source",
+    "fetch",
+    "--depth",
+    "1",
+    "origin",
+    "devel",
+  ]);
+  expect(executeInteractive).toHaveBeenCalledWith("git", ["-C", "/work/source", "clean", "-fdx"]);
+  expect(executeInteractive).toHaveBeenCalledWith(
+    "curl",
+    expect.arrayContaining(["https://example.test/a.tar.xz"]),
+  );
+  await prepareDebSource({ ...options, sourceCommit: "abc" });
+  expect(executeInteractive).toHaveBeenCalledWith("git", [
+    "-C",
+    "/work/source",
+    "fetch",
+    "--depth",
+    "1",
+    "origin",
+    "abc",
+  ]);
+  await expect(prepareDebSource({ ...options, config: {} })).rejects.toThrow("DEB_PACKAGING_URL");
+  await expect(
+    prepareDebSource({
+      ...options,
+      config: { ...options.config, DEB_PACKAGING_SHA256: "wrong" },
+    }),
+  ).rejects.toThrow("checksum mismatch");
 });

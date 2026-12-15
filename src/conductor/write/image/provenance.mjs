@@ -15,7 +15,7 @@ export default async function writeImageProvenance({
   runInteractive,
   rm,
 }) {
-  const publicationRoot = env("PUBLISH_ROOT", "/mnt/pvc/gluster-repository-http");
+  const publicationRoot = env("PUBLISH_ROOT", "/var/eliware/glusterfs-repository");
   const outputDir = path.join(publicationRoot, "metadata", "runs", runId, lane.id, distribution);
   const recordFile = path.join(outputDir, ".provenance-record.json");
   const validationFile = path.join(outputDir, "container-validation.json");

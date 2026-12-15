@@ -9,7 +9,7 @@ import updateLatestReleaseArtifacts from "./update-latest.mjs";
 export default async function generateReleaseReport({
   runId,
   results,
-  outputRoot = "/mnt/pvc/gluster-repository-http",
+  outputRoot = "/var/eliware/glusterfs-repository",
   baseUrl = "https://glusterfs.eliware.org",
 }) {
   const directory = path.join(outputRoot, "metadata", "runs", runId);

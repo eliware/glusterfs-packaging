@@ -2,6 +2,10 @@ import required from "../config.mjs";
 export default function imageBuildArgs(config) {
   const args = [
     "build",
+    "--build-context",
+    `package-repository=${required("PACKAGE_REPOSITORY_ROOT", config.packageRepositoryRoot)}`,
+    "--build-context",
+    `repository-key=${required("PACKAGE_SIGNING_KEY_ROOT", config.packageSigningKeyRoot)}`,
     "--file",
     config.dockerfile,
     "--tag",

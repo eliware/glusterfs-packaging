@@ -4,6 +4,15 @@
 
 ### Changed
 
+- The daily systemd timer runs at 14:00 UTC.
+- Release package builds run on the packaging VM. Debian builds use local Docker containers.
+- The publisher accepts a local Git checkout. Candidates are signed before Smoke-2, which verifies their local repository signatures.
+- Runtime image builds use the signed package repository and signing key from the local publication checkout. They no longer download GlusterFS packages from the live HTTP repository.
+- The systemd unit uses local workspace and repository checkout paths under `/var/lib/gluster-packaging` and `/var/eliware/glusterfs-repository`.
+- Image publication makes three attempts when registry pushes fail.
+- RPM and DEB builds run one at a time across all lanes.
+- Package builds copy source checkouts and compiler caches into RAM. Builds sync their caches to the host after compilation passes.
+
 - The project defines release automation requirements in `specs/automation.yaml` under the `eliware/test` directives schema.
 - The package manifest and lockfile use version 19.0.0 and the latest declared dependencies.
 - The package description and keywords match the approved repository metadata.

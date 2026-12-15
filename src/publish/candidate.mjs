@@ -29,14 +29,14 @@ export default async function publishCandidate() {
   } = readCandidateOptions(process.argv, env);
   if (!(await exists(publishRoot)))
     throw new Error(`publication root does not exist: ${publishRoot}`);
-  const filesystem = (
-    await run("findmnt", ["-T", publishRoot, "-n", "-o", "FSTYPE"], {
+  const worktree = (
+    await run("git", ["-C", publishRoot, "rev-parse", "--is-inside-work-tree"], {
       capture: true,
     })
   ).stdout.trim();
-  if (filesystem !== "fuse.glusterfs")
+  if (worktree !== "true")
     throw new Error(
-      `publication root is not on a Gluster filesystem: ${publishRoot} (${filesystem || "unknown"})`,
+      `publication root is not a Git worktree: ${publishRoot} (${worktree || "unknown"})`,
     );
   const releaseTarget = (relativePath) => path.join(publishRoot, relativePath);
   const generation = `${new Date().toISOString().replace(/[-:.]/g, "")}-${process.pid}-${randomUUID().slice(0, 8)}`;

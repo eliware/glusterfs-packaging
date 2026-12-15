@@ -22,6 +22,7 @@ export default async function buildRpms() {
   const outputDir = env("OUTPUT_DIR", path.join(repoRoot, "artifacts/el10/x86_64/stable"));
   const selinuxDir = env("SELINUX_SOURCE_DIR", path.join(repoRoot, "selinux-source"));
   const sourceRef = env("SOURCE_REF", config.GLUSTER_TAG);
+  const sourceCommit = env("SOURCE_COMMIT", "");
   await mkdir(sourceDir, { recursive: true });
   await mkdir(outputDir, { recursive: true });
   for (const file of await readdir(outputDir))
@@ -40,7 +41,9 @@ export default async function buildRpms() {
     runInteractive,
     sourceDir,
     sourceMainDir: env("SOURCE_MAIN_DIR"),
+    sourcePrepared: env("SOURCE_PREPARED", "0") === "1",
     sourceRef,
+    sourceCommit,
     writeFile,
     applyPatches: env("APPLY_PATCHES", "1") === "1",
   });

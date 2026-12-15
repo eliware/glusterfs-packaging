@@ -7,6 +7,7 @@ import {
 } from "./validation.mjs";
 import runPackageSmoke2Target from "./lane-target.mjs";
 import packageSmoke2Directory from "./validation/directory.mjs";
+import signPackageCandidate from "../sign/package-candidate.mjs";
 export default async function runPackageSmoke2({
   lane,
   packageRoot,
@@ -47,6 +48,15 @@ export default async function runPackageSmoke2({
       timeoutMs: Number(env("CONDUCTOR_CANDIDATE_READY_TIMEOUT_MS", "120000")),
     });
     log(`${lane.id}: candidate visibility verified`, `${manifest.files.length} files`);
+    if (
+      await signPackageCandidate({
+        candidateRoot,
+        packageDir,
+        format: lane.format,
+        version: lane.version,
+      })
+    )
+      priorRecords = [];
   }
   const pendingTargets = packageSmoke2Targets(lane).filter(
     (target_os) => !priorRecords.some((record) => packageSmoke2Passed(record, target_os)),

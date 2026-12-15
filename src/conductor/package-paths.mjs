@@ -13,7 +13,7 @@ export default function createPackagePaths(env) {
   });
   const publishedPackageRoot = (lane) =>
     path.posix.join(
-      env("PUBLISH_ROOT", "/mnt/pvc/gluster-repository-http"),
+      env("PUBLISH_ROOT", "/var/eliware/glusterfs-repository"),
       packagePublicationRelativePath(publicationOptions(lane)),
     );
   const publishedRepositoryPath = (lane) =>

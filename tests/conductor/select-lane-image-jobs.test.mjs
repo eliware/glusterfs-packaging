@@ -65,7 +65,7 @@ test("uses result provenance and the lane candidate when checkpoint fields are a
     log: jest.fn(),
   });
   expect(exists).toHaveBeenCalledWith(
-    path.join("/mnt/pvc/gluster-repository-http", "result-proof"),
+    path.join("/var/eliware/glusterfs-repository", "result-proof"),
   );
   expect(imageInputsMatch).toHaveBeenCalledWith(
     expect.objectContaining({ packageCandidate: "lane1-1", provenanceExists: false }),

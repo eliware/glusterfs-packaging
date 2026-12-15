@@ -1,4 +1,5 @@
 import createLaneServices from "./lane-services.mjs";
+import path from "node:path";
 
 export default function createLaneExecution({
   options,
@@ -55,19 +56,34 @@ export default function createLaneExecution({
     writeImage: services.writeImageProvenance,
     writeImageFailure: services.writeImageFailureProvenance,
   });
-  const dispatch = (workflow, artifact, fields) =>
-    services.dispatchLaneWorkflow({
-      workflow,
-      artifact,
-      fields,
-      dryRun: options.dryRun,
-      repoRoot: services.repoRoot,
-      run: services.run,
-      statusDirectory: runContext.statusDirectory,
-      runId: runContext.runId,
-      log: runtime.log,
-      notifyFailure: runtime.notifyFailure,
-    });
+  const buildLocalPackage = async (lane, fields) => {
+    if (options.dryRun) return { dry_run: true };
+    const buildEnv = {
+      ...process.env,
+      PACKAGE_FORMAT: lane.format,
+      CHANNEL: fields.channel,
+      SOURCE_REF: lane.sourceRef,
+      SOURCE_COMMIT: lane.sourceCommit,
+      GLUSTER_VERSION: lane.version,
+      PACKAGE_VERSION: lane.packageVersion,
+      CANDIDATE_ID: fields.candidate_id,
+      CANDIDATE_DIR: fields.candidate_dir,
+      WORKSPACE_DIR: fields.workspace_dir,
+      CONDUCTOR_RUN_ID: fields.conductor_run_id,
+      TARGET_OS: lane.distribution,
+      DEB_SUITE: lane.suite || "",
+    };
+    await runtime.withLocalStageLock("package-build", () =>
+      services.run(
+        "node",
+        [path.join(services.repoRoot, "bin/build-local-package-candidate.mjs")],
+        { capture: true, env: buildEnv },
+      ),
+    );
+    return JSON.parse(
+      await services.readFile(path.join(fields.candidate_dir, "result.json"), "utf8"),
+    );
+  };
   const laneContext = {
     ...options.config,
     ...runContext,
@@ -80,7 +96,7 @@ export default function createLaneExecution({
     stageCheckpoints,
     saveStageCheckpoint,
     publishedPackage,
-    dispatch,
+    buildLocalPackage,
     dryRun: options.dryRun,
     force: options.force,
     previous: runContext.previous,

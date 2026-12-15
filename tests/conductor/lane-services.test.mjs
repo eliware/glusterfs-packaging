@@ -15,7 +15,6 @@ test("provides the collaborators required by conductor lanes", () => {
     "writePackageProvenance",
     "writeImageProvenance",
     "writeImageFailureProvenance",
-    "dispatchLaneWorkflow",
     "prepareLanePackage",
     "completeLanePackage",
     "publishLanePackage",

@@ -35,6 +35,14 @@ export default async function buildPublishLocalImage(dependencies = {}) {
     sourceCommit: requireValue("SOURCE_COMMIT", readEnv("SOURCE_COMMIT")),
     packageCandidate: requireValue("PACKAGE_CANDIDATE", readEnv("PACKAGE_CANDIDATE")),
     packageProvenance: requireValue("PACKAGE_PROVENANCE", readEnv("PACKAGE_PROVENANCE")),
+    packageRepositoryRoot: requireValue(
+      "PACKAGE_REPOSITORY_ROOT",
+      readEnv("PACKAGE_REPOSITORY_ROOT"),
+    ),
+    packageSigningKeyRoot: requireValue(
+      "PACKAGE_SIGNING_KEY_ROOT",
+      readEnv("PACKAGE_SIGNING_KEY_ROOT"),
+    ),
     outputFile,
     buildLog: readEnv("IMAGE_BUILD_LOG", path.join(path.dirname(outputFile), "image-build.log")),
     runtime: readEnv("CONTAINER_RUNTIME", "docker"),

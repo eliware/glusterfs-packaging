@@ -8,7 +8,6 @@ export default async function runPackageSmoke2Target({
   lane,
   packageDir,
   smokeWorkspace,
-  candidateRoot,
   target_os,
   priorRecords,
   localStatus,
@@ -40,7 +39,7 @@ export default async function runPackageSmoke2Target({
           SMOKE_RESULT: resultFile,
           CONTAINER_RUNTIME: env("CONTAINER_RUNTIME", "docker"),
           CONDUCTOR_RUN_ID: runId,
-          UNSIGNED_CANDIDATE: candidateRoot ? "1" : "0",
+          UNSIGNED_CANDIDATE: "0",
         },
       });
     });

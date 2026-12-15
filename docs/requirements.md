@@ -5,13 +5,15 @@
 Use Node.js 26 or later and npm. Run `npm ci` before you run repository checks.
 Run `npm test` to check lint, formatting, dependencies, packaging, and tests.
 
-Use Docker Engine for local image builds and container smoke tests. The package
-build workflows run on configured self-hosted GitHub Actions runners.
+Use Docker Engine for package smoke tests, Debian package builds, and local
+runtime image builds. RPM package builds currently use the local RPM toolchain.
 
 ## Operations
 
-Run the conductor on its configured operator host. The host needs the GitHub
-CLI, Docker, access to workspace and publication storage, and operator-managed
+Run the conductor on the packaging VM. It needs Node.js 26 or later, Docker,
+the RPM build toolchain, and local checkouts for this repository and the
+GlusterFS repository publication checkout. It needs network access for upstream
+source and image base inputs, plus operator-managed signing and registry
 credentials.
 
 Keep signing keys, webhook secrets, registry credentials, and deployment

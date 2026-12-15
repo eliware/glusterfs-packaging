@@ -2,7 +2,7 @@
 Description=Daily GlusterFS packaging check
 
 [Timer]
-OnCalendar=*-*-* 02:00:00 UTC
+OnCalendar=*-*-* 14:00:00 UTC
 Persistent=true
 Unit=gluster-packaging.service
 

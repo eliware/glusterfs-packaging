@@ -51,7 +51,7 @@ test("package smoke target records a validated run", async () => {
     run_id: "run-1",
   });
   expect(options.onResult).toHaveBeenCalledTimes(1);
-  expect(fs.lastEnv.UNSIGNED_CANDIDATE).toBe("1");
+  expect(fs.lastEnv.UNSIGNED_CANDIDATE).toBe("0");
   await runPackageSmoke2Target(input({ candidateRoot: null }));
   expect(fs.lastEnv.UNSIGNED_CANDIDATE).toBe("0");
 });

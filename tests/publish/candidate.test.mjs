@@ -9,7 +9,7 @@ const env = jest.fn(
     fallback,
 );
 const exists = jest.fn(async () => true);
-const run = jest.fn(async () => ({ stdout: "fuse.glusterfs\n" }));
+const run = jest.fn(async () => ({ stdout: "true\n" }));
 const runInteractive = jest.fn();
 const writeActiveGeneration = jest.fn();
 const acquireLock = jest.fn(async () => jest.fn());
@@ -111,7 +111,7 @@ const reset = () => {
       ] ?? fallback,
   );
   exists.mockResolvedValue(true);
-  run.mockResolvedValue({ stdout: "fuse.glusterfs\n" });
+  run.mockResolvedValue({ stdout: "true\n" });
   acquireLock.mockResolvedValue(jest.fn());
   createFilesystem.mockReturnValue({
     copyRelease,
@@ -192,12 +192,12 @@ test("publishes package-only catalogs with the configured validation file", asyn
   expect(publishFull).not.toHaveBeenCalled();
 });
 
-test("rejects missing roots and unsupported filesystems before taking a lock", async () => {
+test("rejects missing roots and non Git worktrees before taking a lock", async () => {
   exists.mockResolvedValue(false);
   await expect(publishCandidate()).rejects.toThrow("publication root does not exist");
   exists.mockResolvedValue(true);
-  run.mockResolvedValue({ stdout: "ext4\n" });
-  await expect(publishCandidate()).rejects.toThrow("not on a Gluster filesystem");
+  run.mockResolvedValue({ stdout: "false\n" });
+  await expect(publishCandidate()).rejects.toThrow("not a Git worktree");
   run.mockResolvedValue({ stdout: "\n" });
   await expect(publishCandidate()).rejects.toThrow("unknown");
   expect(acquireLock).not.toHaveBeenCalled();

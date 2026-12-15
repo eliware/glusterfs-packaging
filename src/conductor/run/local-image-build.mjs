@@ -74,6 +74,8 @@ export default async function runLocalImageBuild({
           SOURCE_COMMIT: lane.sourceCommit,
           PACKAGE_CANDIDATE: fields.package_candidate,
           PACKAGE_PROVENANCE: fields.package_provenance,
+          PACKAGE_REPOSITORY_ROOT: fields.package_repository_root || "",
+          PACKAGE_SIGNING_KEY_ROOT: fields.package_signing_key_root || "",
           RPM_REPO_URL: fields.rpm_repo_url || "",
           RPM_METADATA_SHA256: fields.rpm_metadata_sha256 || "",
           DEB_REPO_URL: fields.deb_repo_url || "",

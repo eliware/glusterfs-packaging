@@ -11,7 +11,11 @@ export default function buildRpmSmokeLifecycle({
     "export LANG=C",
     "dnf -y install dnf-plugins-core",
     repositorySetup,
+    ...(gpgCheck === "1" ? ["rpm --import /repo/RPM-GPG-KEY-ELIWARE-GLUSTER"] : []),
     "dnf -y --repofrompath=eliware-glusterfs,file:///repo \\",
+    ...(gpgCheck === "1"
+      ? ["  --setopt=eliware-glusterfs.gpgkey=file:///repo/RPM-GPG-KEY-ELIWARE-GLUSTER \\"]
+      : []),
     `  --setopt=eliware-glusterfs.gpgcheck=${gpgCheck} \\`,
     `  --setopt=eliware-glusterfs.repo_gpgcheck=${gpgCheck} \\`,
     "  --enablerepo=eliware-glusterfs \\",

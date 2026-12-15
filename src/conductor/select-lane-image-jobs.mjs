@@ -16,7 +16,7 @@ export default async function selectLaneImageJobs({
     const provenance = imageCheckpoint?.provenance || imageCheckpoint?.result?.provenance;
     const provenanceExists = provenance
       ? await exists(
-          publicationFile(env("PUBLISH_ROOT", "/mnt/pvc/gluster-repository-http"), provenance),
+          publicationFile(env("PUBLISH_ROOT", "/var/eliware/glusterfs-repository"), provenance),
         )
       : false;
     if (

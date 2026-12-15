@@ -1,12 +1,11 @@
 import { test, expect, jest } from "@jest/globals";
 import createLaneExecution from "../../src/conductor/create-lane-execution.mjs";
 
-test("builds lane services and invokes package, dispatch, and lane stages", async () => {
+test("builds lane services and invokes local package and lane stages", async () => {
   const stageCheckpoints = new Map();
   const saveStageCheckpoint = jest.fn();
   const publicationErrors = [];
   const publishedPackage = jest.fn(async () => "package");
-  const dispatchLaneWorkflow = jest.fn(async () => "dispatched");
   const runConductorLane = jest.fn(async () => "lane result");
   const writeImageProvenance = jest.fn();
   const writeImageFailureProvenance = jest.fn();
@@ -27,7 +26,6 @@ test("builds lane services and invokes package, dispatch, and lane stages", asyn
       writeImageProvenance,
       writeImageFailureProvenance,
     })),
-    dispatchLaneWorkflow,
     runConductorLane,
     env: jest.fn(),
     exists: jest.fn(),
@@ -42,7 +40,7 @@ test("builds lane services and invokes package, dispatch, and lane stages", asyn
     atomicWrite: jest.fn(),
   };
   const options = {
-    dryRun: true,
+    dryRun: false,
     force: true,
     config: { stateFile: "state", skipPublication: true },
   };
@@ -59,7 +57,11 @@ test("builds lane services and invokes package, dispatch, and lane stages", asyn
     baseImageReference: "base",
     baseDigest: "digest",
   };
-  const runtime = { log: jest.fn(), notifyFailure: jest.fn() };
+  const runtime = {
+    log: jest.fn(),
+    notifyFailure: jest.fn(),
+    withLocalStageLock: jest.fn(async (_stage, task) => task()),
+  };
   const execution = createLaneExecution({
     options,
     runContext,
@@ -69,8 +71,62 @@ test("builds lane services and invokes package, dispatch, and lane stages", asyn
   });
 
   await expect(execution.laneContext.publishedPackage("lane", {})).resolves.toBe("package");
-  await expect(execution.laneContext.dispatch("workflow", "artifact", {})).resolves.toBe(
-    "dispatched",
+  services.readFile.mockResolvedValue('{"built":true}');
+  const packageFields = {
+    channel: "stable",
+    candidate_id: "debian-stable-1",
+    candidate_dir: "/candidate",
+    workspace_dir: "/work/debian",
+    conductor_run_id: "run-1",
+  };
+  await expect(
+    execution.laneContext.buildLocalPackage(
+      {
+        format: "deb",
+        distribution: "debian",
+        suite: "bookworm",
+        sourceRef: "v1",
+        sourceCommit: "abc",
+        version: "1",
+        packageVersion: "1-1",
+      },
+      packageFields,
+    ),
+  ).resolves.toEqual({ built: true });
+  await expect(
+    execution.laneContext.buildLocalPackage(
+      {
+        format: "rpm",
+        distribution: "epel10",
+        sourceRef: "v1",
+        sourceCommit: "def",
+        version: "1",
+        packageVersion: "1-1",
+      },
+      { ...packageFields, candidate_id: "epel10-stable-1", candidate_dir: "/candidate-rpm" },
+    ),
+  ).resolves.toEqual({ built: true });
+  const dryExecution = createLaneExecution({
+    options: { ...options, dryRun: true },
+    runContext,
+    resolvedInputs,
+    runtime,
+    dependencies: services,
+  });
+  await expect(dryExecution.laneContext.buildLocalPackage({}, {})).resolves.toEqual({
+    dry_run: true,
+  });
+  expect(services.run).toHaveBeenCalledTimes(2);
+  expect(runtime.withLocalStageLock).toHaveBeenCalledTimes(2);
+  expect(runtime.withLocalStageLock).toHaveBeenNthCalledWith(
+    1,
+    "package-build",
+    expect.any(Function),
+  );
+  expect(runtime.withLocalStageLock).toHaveBeenNthCalledWith(
+    2,
+    "package-build",
+    expect.any(Function),
   );
   await expect(execution.runLane("lane")).resolves.toBe("lane result");
   await expect(execution.publicationQueue()).resolves.toBe("queued");
@@ -79,7 +135,7 @@ test("builds lane services and invokes package, dispatch, and lane stages", asyn
     ...options.config,
     ...runContext,
     ...resolvedInputs,
-    dryRun: true,
+    dryRun: false,
     force: true,
     publishedPackageRoot: "packages",
     packageRepositoryUrl: "url",
@@ -90,9 +146,6 @@ test("builds lane services and invokes package, dispatch, and lane stages", asyn
     readJson: runContext.readJson,
     atomicWrite: services.atomicWrite,
   });
-  expect(dispatchLaneWorkflow).toHaveBeenCalledWith(
-    expect.objectContaining({ statusDirectory: "status" }),
-  );
   expect(runConductorLane).toHaveBeenCalledWith("lane", execution.laneContext);
   expect(execution.laneContext.writeImageProvenance).toBe(writeImageProvenance);
   expect(execution.laneContext.writeImageFailureProvenance).toBe(writeImageFailureProvenance);

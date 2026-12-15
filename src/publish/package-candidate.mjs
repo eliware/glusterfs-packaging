@@ -2,7 +2,6 @@ import path from "node:path";
 import { exists, env, repoRoot, runInteractive } from "../lib.mjs";
 import { appendFile, readFile, writeFile } from "node:fs/promises";
 import { assertValidationRecord, markPublicationVerified } from "../validation-schema.mjs";
-
 export default async function publishPackageCandidate(
   mode,
   candidate,
@@ -43,7 +42,8 @@ export default async function publishPackageCandidate(
     // Candidate results are optional when package data supplies the defaults.
   }
   const packageFormat = result.package_format || (hasRpm ? "rpm" : "deb");
-  if (hasRpm) {
+  const signed = await has(path.join(candidateRoot, ".packages-signed"));
+  if (hasRpm && !signed) {
     await diagnostic(`signing RPM repository ${rpmDir}`);
     await executeInteractive(
       "node",
@@ -52,7 +52,7 @@ export default async function publishPackageCandidate(
     );
     await diagnostic(`RPM repository signing complete ${path.join(candidateRoot, "rpm-stable")}`);
   }
-  if (hasDeb) {
+  if (hasDeb && !signed) {
     await diagnostic(`signing APT repository ${debRoot}`);
     await executeInteractive("node", [path.join(root, "bin/sign-apt-repositories.mjs"), debRoot], {
       env: {

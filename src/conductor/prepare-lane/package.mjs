@@ -14,7 +14,7 @@ export default async function prepareLanePackage({
   writeFile,
   log,
   attachPublishedPackageCheckpoint,
-  dispatch,
+  buildLocalPackage,
   dryRun,
   assertValidationRecord,
 }) {
@@ -66,7 +66,7 @@ export default async function prepareLanePackage({
       conductor_run_id: runId,
       ...(lane.format === "deb" ? { target_os: lane.distribution, deb_suite: lane.suite } : {}),
     };
-    result = await dispatch(lane.workflow, "package-build-result", fields);
+    result = await buildLocalPackage(lane, fields);
     log(`${lane.id}: package build passed`, `candidate=${candidate}`);
     smoke = dryRun ? { dry_run: true, internal: true } : result.validation;
     if (!smoke) throw new Error(`${lane.id}: no package smoke-test result was returned`);

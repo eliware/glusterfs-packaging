@@ -21,6 +21,6 @@ export default function readCandidateOptions(argv, env) {
     rpmDir,
     rpmOnly: env("RPM_ONLY", "0") === "1",
     version: env("RELEASE_VERSION", "stable"),
-    publishRoot: env("PUBLISH_ROOT", "/mnt/pvc/gluster-repository-http"),
+    publishRoot: env("PUBLISH_ROOT", "/var/eliware/glusterfs-repository"),
   };
 }

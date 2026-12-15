@@ -91,19 +91,6 @@
     "apply": [
       "general",
       "application"
-    ],
-    "exempt": [
-      {
-        "ruleId": "E-0.1.0.1.7",
-        "reason": "Retain the custom RPM and DEB candidate build workflows required by the release conductor.",
-        "approver": "Eli",
-        "approvalTimestamp": "2026-11-27T01:12:28Z",
-        "expiry": null,
-        "paths": [
-          ".github/workflows/deb-package-build.yml",
-          ".github/workflows/rpm-package-build.yml"
-        ]
-      }
     ]
   },
   "exports": {

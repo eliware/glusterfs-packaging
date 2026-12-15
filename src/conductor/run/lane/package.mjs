@@ -13,7 +13,7 @@ export default async function runLanePackage(lane, context) {
     writeFile: context.writeFile,
     log: context.log,
     attachPublishedPackageCheckpoint: context.attachPublishedPackageCheckpoint,
-    dispatch: context.dispatch,
+    buildLocalPackage: context.buildLocalPackage,
     dryRun: context.dryRun,
     assertValidationRecord: context.assertValidationRecord,
   });

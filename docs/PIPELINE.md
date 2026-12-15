@@ -15,15 +15,34 @@ The local conductor coordinates six package lanes:
 | `ubuntu-stable`  | DEB         | Ubuntu 24.04 noble |
 | `ubuntu-rolling` | DEB preview | Ubuntu 24.04 noble |
 
-GitHub Actions runs the CPU-heavy package builds on self-hosted ARC runners. Each builder runs Smoke-1 and copies the candidate to its lane workspace. The conductor runs Smoke-2 and all image work with local Docker.
+The conductor builds RPMs on the packaging VM and builds Debian packages in
+Docker. Package Smoke-2 and runtime image builds use local Docker. Runtime
+images install from the signed package repository in the local publication
+checkout, not from the live HTTP repository.
 
 ## Components
 
 The `bin/conductor.mjs` entrypoint runs through the `gluster-packaging.service` systemd unit. The unit runs a dry-run preflight before it starts a live run. A failed preflight prevents the live run and sends a Discord notification.
 
-The conductor owns the global run lock, checkpoint state, and publication queue. It also checks upstream revisions, base image digests, GitHub access, quotas, signing settings, Docker, and repository storage before it starts package work.
+The conductor owns the global run lock, checkpoint state, and publication queue. It also checks upstream revisions, base image digests, registry quotas, signing settings, Docker, and the local publication checkout before it starts package work.
 
-Package builds can run on separate ARC runners. Local Smoke-2 checks use `local-smoke-2.lock`.
+RPM and DEB package builds share `local-package-build.lock`, so only one runs at a time.
+Each build runs in a Docker container with a 10 GiB tmpfs workspace. Temporary
+compiler files also use tmpfs. Set `BUILD_TMPFS_SIZE` to change the workspace
+limit. Packages and logs remain on disk.
+
+The host stores source checkouts under `/var/lib/eliware/glusterfs-packaging/checkouts`
+in `stable` and `rolling` directories. Each checkout is updated to the resolved commit.
+The container copies it into tmpfs before compilation.
+
+The host stores compiler caches under `/var/lib/eliware/glusterfs-packaging/ccaches`
+in `rhel`, `debian`, and `ubuntu` directories. The container copies the matching cache
+into tmpfs and syncs it to the host after compilation succeeds. Failed builds keep
+the host cache unchanged. Set `BUILD_STATE_ROOT` to change the parent directory.
+Set `CHECKOUT_ROOT` and `CCACHE_ROOT` to configure the locations separately.
+
+Existing DEB packaging archives seed the RAM workspace when available.
+Smoke-2 checks use `local-smoke-2.lock`.
 Local image builds, Smoke-3 checks, and publication use `local-image-build.lock`.
 A publication queue serializes shared metadata updates. Each publisher also takes
 `metadata/publication.lock` under the publication root to prevent overlapping updates.
@@ -50,9 +69,9 @@ When every checkpoint matches, the conductor exits without rewriting release met
 
 For each lane with incomplete work, the conductor follows these steps:
 
-1. Start the package build workflow and monitor its status.
+1. Build the package candidate on the packaging VM.
 2. Check the candidate files, readiness record, and Smoke-1 result.
-3. Run Smoke-2 locally in Docker for each required package target.
+3. Sign the local candidate and run Smoke-2 in Docker for each package target.
 4. Write and verify package provenance.
 5. Sign and publish the RPM or APT repository.
 6. Check repository metadata, checksums, signatures, and the published path.
@@ -93,9 +112,5 @@ Do not run a separate dry run before starting the unit.
 
 ## Workflow inventory
 
-The conductor starts only these package workflows:
-
-- `.github/workflows/rpm-package-build.yml`
-- `.github/workflows/deb-package-build.yml`
-
-Builder image workflows maintain ARC toolchain images. The release pipeline does not start them.
+Package build workflows are not part of the release path. The repository CI
+workflow validates source changes separately.

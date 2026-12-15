@@ -11,7 +11,6 @@ import findPublishedPackage from "./published-package.mjs";
 import writePackageProvenance from "./write/package-provenance.mjs";
 import writeImageProvenance from "./write/image/provenance.mjs";
 import writeImageFailureProvenance from "./write/image/failure-provenance.mjs";
-import dispatchLaneWorkflow from "./dispatch-lane-workflow.mjs";
 import prepareLanePackage from "./prepare-lane/package.mjs";
 import completeLanePackage from "./complete/lane/package.mjs";
 import publishLanePackage from "./publish-lane-package.mjs";
@@ -44,7 +43,6 @@ export default function createLaneServices() {
     writePackageProvenance,
     writeImageProvenance,
     writeImageFailureProvenance,
-    dispatchLaneWorkflow,
     prepareLanePackage,
     completeLanePackage,
     publishLanePackage,

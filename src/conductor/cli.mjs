@@ -1,5 +1,5 @@
 const flagOptions = new Set(["dry-run", "force", "help", "no-publish", "no-rebuild", "wet-run"]);
-const valueOptions = new Set(["gh-path", "candidate-path", "candidate", "repo-path", "repo"]);
+const valueOptions = new Set(["candidate-path", "candidate", "repo-path", "repo"]);
 export const CONDUCTOR_HELP = `Usage: node bin/conductor.mjs MODE [OPTIONS]
 
 Modes:
@@ -13,7 +13,6 @@ Options:
   --force                   Ignore valid checkpoints and rebuild lanes.
   --no-publish              Build and validate without publishing artifacts.
   --no-rebuild              Fail if a required package checkpoint is missing.
-  --gh-path PATH            Use PATH as the gh executable or mock.
   --candidate-path PATH     Override the conductor workspace root.
   --repo-path PATH          Override the publication root.
   --candidate PATH           Legacy alias for --candidate-path.

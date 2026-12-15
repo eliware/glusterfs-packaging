@@ -19,7 +19,15 @@ export default async function publishImage(image = process.argv[2]) {
   await runInteractive(runtime, ["login", registry, "--username", user, "--password-stdin"], {
     input: token,
   });
-  await runInteractive(runtime, ["push", image]);
+  for (let attempt = 1; ; attempt += 1) {
+    try {
+      await runInteractive(runtime, ["push", image]);
+      break;
+    } catch (error) {
+      if (attempt === 3) throw error;
+      console.warn(`Image push failed for ${image}; retrying (${attempt}/3)`);
+    }
+  }
   const digest = (
     await run(
       runtime,

@@ -3,7 +3,6 @@ import path from "node:path";
 import createConductorConfig from "../../src/conductor/config.mjs";
 
 const environmentNames = [
-  "GH_PATH",
   "CONDUCTOR_WORKSPACE_ROOT",
   "PUBLISH_ROOT",
   "CONDUCTOR_STATE_ROOT",
@@ -38,12 +37,11 @@ test("uses default paths and disables optional publication steps", () => {
   });
   expect(config.lockDir).toMatch(/[\\/]lock$/);
   expect(config.stateFile).toMatch(/[\\/]metadata[\\/]conductor-state\.json$/);
-  expect(config.workspaceRoot).toBe(config.stateRoot);
+  expect(config.workspaceRoot).toBe("/var/lib/gluster-packaging/workspaces");
 });
 
 test("applies CLI paths, environment values, and boolean overrides", () => {
   const cliArgs = new Map([
-    ["gh-path", "C:/tools/gh.exe"],
     ["candidate", "/candidate"],
     ["repo", "/repository"],
   ]);
@@ -61,7 +59,6 @@ test("applies CLI paths, environment values, and boolean overrides", () => {
   expect(config.stateFile).toBe("/state/custom.json");
   expect(config.noRebuild).toBe(true);
   expect(config.skipPublication).toBe(true);
-  expect(process.env.GH_PATH).toBe("C:/tools/gh.exe");
   expect(process.env.PUBLISH_ROOT).toBe("/repository");
 });
 

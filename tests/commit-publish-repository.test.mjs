@@ -65,7 +65,7 @@ test("uses module dependencies when callers omit all options", async () => {
   await commitPublishRepository();
   expect(readEnv).toHaveBeenCalledWith(
     "GLUSTER_REPOSITORY_ROOT",
-    "/mnt/pvc/gluster-repository-http",
+    "/var/eliware/glusterfs-repository",
   );
   expect(output).toHaveBeenCalledWith("[repo-git] repository is clean. No commit is needed.");
   output.mockRestore();

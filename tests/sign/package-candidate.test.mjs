@@ -1,0 +1,77 @@
+import { afterEach, expect, jest, test } from "@jest/globals";
+
+const settings = { RPM_SIGNING_KEY: "rpm-key" };
+const exists = jest.fn(async () => false);
+const run = jest.fn(async () => ({ stdout: "public key" }));
+const interactive = jest.fn(async () => {});
+const writeFile = jest.fn(async () => {});
+const refresh = jest.fn(async () => {});
+jest.unstable_mockModule("../../src/lib.mjs", () => ({
+  env: (key, fallback = "") => settings[key] || fallback,
+  exists,
+  repoRoot: "/repo",
+  run,
+  runInteractive: interactive,
+}));
+jest.unstable_mockModule("node:fs/promises", () => ({ writeFile }));
+jest.unstable_mockModule("../../src/candidate-readiness/write.mjs", () => ({ default: refresh }));
+const { default: signCandidate } = await import("../../src/sign/package-candidate.mjs");
+const candidate = {
+  candidateRoot: "/candidate",
+  packageDir: "/candidate/rpm",
+  format: "rpm",
+  version: "11.2",
+};
+afterEach(() => {
+  settings.RPM_SIGNING_KEY = "rpm-key";
+  delete settings.APT_SIGNING_KEY;
+  exists.mockReset().mockResolvedValue(false);
+  run.mockReset().mockResolvedValue({ stdout: "public key" });
+  interactive.mockClear();
+  writeFile.mockClear();
+  refresh.mockClear();
+});
+
+test("signs RPM candidates and refreshes their manifest", async () => {
+  await expect(signCandidate(candidate)).resolves.toBe(true);
+  expect(interactive).toHaveBeenCalledWith("rpm", [
+    "--import",
+    "/candidate/rpm/RPM-GPG-KEY-ELIWARE-GLUSTER",
+  ]);
+  expect(interactive).toHaveBeenCalledWith("node", [
+    "/repo/bin/sign-repository.mjs",
+    "/candidate/rpm",
+    "/candidate/rpm-stable",
+  ]);
+  expect(refresh).toHaveBeenCalledWith({
+    candidateDir: "/candidate",
+    packageDir: "/candidate/rpm",
+  });
+  expect(writeFile).toHaveBeenLastCalledWith("/candidate/.packages-signed", "rpm\n");
+});
+
+test("signs Debian candidates with the APT key", async () => {
+  settings.APT_SIGNING_KEY = "apt-key";
+  await signCandidate({ ...candidate, format: "deb", packageDir: "/candidate/deb/version" });
+  expect(run).toHaveBeenCalledWith("gpg", ["--armor", "--export", "apt-key"], { capture: true });
+  expect(interactive).toHaveBeenCalledWith(
+    "node",
+    ["/repo/bin/sign-apt-repositories.mjs", "/candidate/deb"],
+    expect.any(Object),
+  );
+});
+
+test("skips signed candidates and rejects missing keys or unsupported formats", async () => {
+  exists.mockResolvedValue(true);
+  await expect(signCandidate(candidate)).resolves.toBe(false);
+  exists.mockResolvedValue(false);
+  settings.RPM_SIGNING_KEY = "";
+  await expect(signCandidate(candidate)).rejects.toThrow("signing key is required");
+  settings.RPM_SIGNING_KEY = "rpm-key";
+  run.mockResolvedValue({ stdout: "" });
+  await expect(signCandidate(candidate)).rejects.toThrow("could not export");
+  run.mockResolvedValue({ stdout: "key" });
+  await expect(signCandidate({ ...candidate, format: "other" })).rejects.toThrow(
+    "unsupported package format",
+  );
+});

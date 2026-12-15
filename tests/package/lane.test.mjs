@@ -10,6 +10,10 @@ const runTarget = jest.fn(async ({ target_os, onResult }) => {
   await onResult(target_os);
   return { target_os, passed: true };
 });
+const signCandidate = jest.fn(async () => false);
+jest.unstable_mockModule("../../src/sign/package-candidate.mjs", () => ({
+  default: signCandidate,
+}));
 jest.unstable_mockModule("../../src/lib.mjs", () => ({ env, exists }));
 jest.unstable_mockModule("../../src/candidate-readiness.mjs", () => ({ waitForCandidate }));
 jest.unstable_mockModule("../../src/package/validation.mjs", () => ({
@@ -37,6 +41,7 @@ afterEach(() => {
   passed.mockClear();
   merge.mockClear();
   runTarget.mockClear();
+  signCandidate.mockReset().mockResolvedValue(false);
 });
 
 test("dry runs list each target without checking package files", async () => {
@@ -149,4 +154,19 @@ test("resolves Debian candidate and non-candidate package locations", async () =
   expect(exists).toHaveBeenLastCalledWith(
     expect.stringMatching(/packages.+deb.+debian.+bookworm.+amd64.+12.3$/),
   );
+});
+
+test("reruns smoke targets when a candidate has just been signed", async () => {
+  exists.mockResolvedValue(true);
+  signCandidate.mockResolvedValue(true);
+  await runPackageSmoke2({
+    lane: rpmLane,
+    packageRoot: "/packages",
+    candidateRoot: "/candidate",
+    smokeWorkspace: "/workspace",
+    priorRecords: [{ targets: ["linux-a", "linux-b"] }],
+    onResult: jest.fn(),
+    log: jest.fn(),
+  });
+  expect(runTarget).toHaveBeenCalledTimes(2);
 });

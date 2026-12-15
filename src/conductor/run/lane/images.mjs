@@ -45,7 +45,7 @@ export default async function runLaneImages({
     baseImageDigests,
     enqueuePublication,
     lane,
-    pathRoot: env("PUBLISH_ROOT", "/mnt/pvc/gluster-repository-http"),
+    pathRoot: env("PUBLISH_ROOT", "/var/eliware/glusterfs-repository"),
     repoRoot,
     runId,
     runInteractive,

@@ -13,7 +13,6 @@ export default function buildLanes({ stableTag, sourceCommit, rollingCommit, dat
       sourceCommit,
       version: stableVersion,
       packageVersion: stableVersion,
-      workflow: "rpm-package-build.yml",
     },
     {
       id: "debian-stable",
@@ -26,7 +25,6 @@ export default function buildLanes({ stableTag, sourceCommit, rollingCommit, dat
       sourceCommit,
       version: stableVersion,
       packageVersion: `${stableVersion}-5eliware1`,
-      workflow: "deb-package-build.yml",
     },
     {
       id: "ubuntu-stable",
@@ -39,7 +37,6 @@ export default function buildLanes({ stableTag, sourceCommit, rollingCommit, dat
       sourceCommit,
       version: stableVersion,
       packageVersion: `${stableVersion}-5eliware1`,
-      workflow: "deb-package-build.yml",
     },
     {
       id: "epel10-rolling",
@@ -51,7 +48,6 @@ export default function buildLanes({ stableTag, sourceCommit, rollingCommit, dat
       sourceCommit: rollingCommit,
       version: rollingVersion,
       packageVersion: `${date}-0.git${rollingCommit.slice(0, 12)}`,
-      workflow: "rpm-package-build.yml",
       imageTargets: EPEL_IMAGE_TARGETS,
     },
     {
@@ -65,7 +61,6 @@ export default function buildLanes({ stableTag, sourceCommit, rollingCommit, dat
       sourceCommit: rollingCommit,
       version: rollingVersion,
       packageVersion: `${date}~rolling.g${rollingCommit.slice(0, 12)}-1`,
-      workflow: "deb-package-build.yml",
     },
     {
       id: "ubuntu-rolling",
@@ -78,7 +73,6 @@ export default function buildLanes({ stableTag, sourceCommit, rollingCommit, dat
       sourceCommit: rollingCommit,
       version: rollingVersion,
       packageVersion: `${date}~rolling.g${rollingCommit.slice(0, 12)}-1`,
-      workflow: "deb-package-build.yml",
     },
   ];
 }

@@ -13,11 +13,10 @@ Read the conductor state at `metadata/conductor-state.json` under the
 publication root. Find the failed lane and stage, then inspect that lane's
 workspace logs. See the [logs guide](logs.md) for record locations.
 
-## Check a failed package workflow
+## Check a failed package build
 
-Open the GitHub Actions run for the RPM or DEB package workflow. Read the
-workflow log before you retry the lane. The conductor checks the candidate and
-Smoke-1 result before it starts local Smoke-2 checks.
+Read the lane build log under the configured workspace root. The conductor
+checks the candidate and Smoke-1 result before it starts local Smoke-2 checks.
 
 ## Check a publication failure
 

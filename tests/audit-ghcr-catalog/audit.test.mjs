@@ -68,7 +68,7 @@ test("uses filesystem, environment, and command defaults when omitted", async ()
   run.mockResolvedValue({ stdout: "" });
   const result = await auditCatalog();
   expect(readFile).toHaveBeenCalledWith(
-    path.join("/mnt/pvc/gluster-repository-http", "metadata/catalog.json"),
+    path.join("/var/eliware/glusterfs-repository", "metadata/catalog.json"),
     "utf8",
   );
   expect(run).toHaveBeenCalledTimes(6);

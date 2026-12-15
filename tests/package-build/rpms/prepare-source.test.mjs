@@ -67,6 +67,36 @@ test("clones a missing source and removes an unpinned version file", async () =>
   expect(options.rm).toHaveBeenCalledWith("/source/VERSION", { force: true });
 });
 
+test("fetches the resolved source commit instead of a moving branch", async () => {
+  const { options } = create({ sourceCommit: "abcdef123456" });
+  options.exists.mockResolvedValue(false);
+  await prepareRpmSource(options);
+  expect(options.runInteractive).toHaveBeenCalledWith("git", [
+    "clone",
+    "--filter=blob:none",
+    "--no-tags",
+    "--no-checkout",
+    "https://example.test/glusterfs",
+    "/source",
+  ]);
+  expect(options.runInteractive).toHaveBeenCalledWith("git", [
+    "-C",
+    "/source",
+    "fetch",
+    "--depth",
+    "1",
+    "origin",
+    "abcdef123456",
+  ]);
+  expect(options.runInteractive).toHaveBeenCalledWith("git", [
+    "-C",
+    "/source",
+    "checkout",
+    "--detach",
+    "FETCH_HEAD",
+  ]);
+});
+
 test("updates a source checkout without changing its revision", async () => {
   const { options } = create({ packageVersionOverride: null });
   options.exists.mockResolvedValue(true);
@@ -133,6 +163,22 @@ test("adds a worktree when the main checkout exists but the source worktree does
     "FETCH_HEAD",
   ]);
   expect(options.writeFile).toHaveBeenCalledWith("/source/VERSION", "v2026.11.27-0-gabc\n");
+});
+
+test("uses the staged checkout without fetching it again", async () => {
+  const { options } = create({ sourceMainDir: "/main", sourcePrepared: true });
+  options.exists.mockImplementation(async (file) => file !== "/source/.git");
+  await prepareRpmSource(options);
+  expect(options.runInteractive).toHaveBeenCalledWith("git", [
+    "-C",
+    "/main",
+    "worktree",
+    "add",
+    "--detach",
+    "/source",
+    "HEAD",
+  ]);
+  expect(options.runInteractive).not.toHaveBeenCalledWith("git", expect.arrayContaining(["fetch"]));
 });
 
 test("wraps patch check failures with the patch path", async () => {

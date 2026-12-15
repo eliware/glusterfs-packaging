@@ -7,7 +7,10 @@ export default async function logPlannedImages({ checkpoint, imageInputsMatch, l
     const imageProvenance = imageCheckpoint?.provenance || imageCheckpoint?.result?.provenance;
     const imageProvenanceExists = imageProvenance
       ? await exists(
-          publicationFile(env("PUBLISH_ROOT", "/mnt/pvc/gluster-repository-http"), imageProvenance),
+          publicationFile(
+            env("PUBLISH_ROOT", "/var/eliware/glusterfs-repository"),
+            imageProvenance,
+          ),
         )
       : false;
     const image = `ghcr.io/eliware/${repositoryName}:${lane.version}`;

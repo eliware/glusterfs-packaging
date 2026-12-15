@@ -26,6 +26,8 @@ test("refactored local image stages preserve the previous RPM order", async () =
     sourceCommit: "source",
     packageCandidate: "candidate",
     packageProvenance: "provenance",
+    packageRepositoryRoot: "/repo-publication/el10/x86_64/11.2",
+    packageSigningKeyRoot: "/repo-publication/keys",
     rpmRepoUrl: "https://example.test/el10",
     rpmMetadataSha256: "metadata",
     buildLog: path.join(directory, "image-build.log"),
@@ -66,6 +68,10 @@ test("refactored local image stages preserve the previous RPM order", async () =
     expect(calls[0][2]).toEqual(["pull", config.baseImage]);
     expect(calls[1][2]).toEqual([
       "build",
+      "--build-context",
+      "package-repository=/repo-publication/el10/x86_64/11.2",
+      "--build-context",
+      "repository-key=/repo-publication/keys",
       "--file",
       config.dockerfile,
       "--tag",
@@ -125,6 +131,8 @@ test("refactored local image stages preserve the previous DEB order", async () =
     sourceCommit: "source",
     packageCandidate: "candidate-deb",
     packageProvenance: "provenance-deb",
+    packageRepositoryRoot: "/repo-publication/debian/bookworm/amd64/11.2",
+    packageSigningKeyRoot: "/repo-publication/keys",
     debRepoUrl: "https://example.test/debian",
     buildLog: path.join(directory, "image-build.log"),
     validationFile: path.join(directory, "container-validation.json"),

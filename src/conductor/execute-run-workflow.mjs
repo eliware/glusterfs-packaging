@@ -38,7 +38,7 @@ export default async function executeRunWorkflow({
     notifyFailure: runtime.notifyFailure,
     runId,
     rebuildCatalog: async () => {
-      const publicationRoot = services.env("PUBLISH_ROOT", "/mnt/pvc/gluster-repository-http");
+      const publicationRoot = services.env("PUBLISH_ROOT", "/var/eliware/glusterfs-repository");
       await services.runInteractive(
         "node",
         [
@@ -54,7 +54,7 @@ export default async function executeRunWorkflow({
     },
     reconcileCatalog: () =>
       services.reconcileCatalog({
-        publicationRoot: services.env("PUBLISH_ROOT", "/mnt/pvc/gluster-repository-http"),
+        publicationRoot: services.env("PUBLISH_ROOT", "/var/eliware/glusterfs-repository"),
         metadataVersion: services.metadataVersion,
         readFile: services.readFile,
         atomicWrite: services.atomicWrite,
@@ -64,7 +64,7 @@ export default async function executeRunWorkflow({
       services.validatePublishedArtifacts({
         results,
         lanes,
-        publicationRoot: services.env("PUBLISH_ROOT", "/mnt/pvc/gluster-repository-http"),
+        publicationRoot: services.env("PUBLISH_ROOT", "/var/eliware/glusterfs-repository"),
         publishedPackageRoot: laneContext.publishedPackageRoot,
         log,
       }),

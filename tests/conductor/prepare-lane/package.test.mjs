@@ -9,7 +9,6 @@ const lane = {
   sourceCommit: "abcdef123456",
   version: "1",
   packageVersion: "1-1",
-  workflow: "build.yml",
   format: "deb",
   distribution: "debian",
   suite: "bookworm",
@@ -28,7 +27,7 @@ const setup = (overrides = {}) => ({
   writeFile: jest.fn(async () => {}),
   log: jest.fn(),
   attachPublishedPackageCheckpoint: (checkpoint, value) => ({ ...checkpoint, package: value }),
-  dispatch: async () => ({ validation: { status: "passed" } }),
+  buildLocalPackage: async () => ({ validation: { status: "passed" } }),
   dryRun: false,
   assertValidationRecord: jest.fn(),
   ...overrides,
@@ -41,12 +40,12 @@ test("prepares lane output from a published package checkpoint", async () => {
     smoke2: [{ status: "passed" }],
     published_root: "/repo",
   };
-  const dispatch = jest.fn(async () => ({ validation: { status: "passed" } }));
+  const buildLocalPackage = jest.fn(async () => ({ validation: { status: "passed" } }));
   const result = await prepareLanePackage(
     setup({
       previousCheckpoint: { package_candidate: { status: "old" } },
       publishedPackage: async () => packageCheckpoint,
-      dispatch,
+      buildLocalPackage,
     }),
   );
   expect(result).toMatchObject({
@@ -55,7 +54,7 @@ test("prepares lane output from a published package checkpoint", async () => {
     validationFile: path.join("/tmp/validation", "validation.json"),
   });
   expect(result.checkpoint).not.toHaveProperty("package_candidate");
-  expect(dispatch).not.toHaveBeenCalled();
+  expect(buildLocalPackage).not.toHaveBeenCalled();
 });
 
 test("resumes a valid pending package", async () => {
@@ -75,7 +74,7 @@ test("resumes a valid pending package", async () => {
   });
 });
 
-test("dispatches a package build and validates its result", async () => {
+test("builds a package locally and validates its result", async () => {
   const assertValidationRecord = jest.fn();
   const result = await prepareLanePackage(setup({ assertValidationRecord }));
   expect(result.candidate).toBe(path.join("/work", "run1", "debian-stable"));
@@ -88,9 +87,9 @@ test("dispatches a package build and validates its result", async () => {
 test("supports non-DEB dry runs and rejects missing build results", async () => {
   const rpmLane = { ...lane, format: "rpm" };
   await expect(
-    prepareLanePackage(setup({ lane: rpmLane, dryRun: true, dispatch: async () => ({}) })),
+    prepareLanePackage(setup({ lane: rpmLane, dryRun: true, buildLocalPackage: async () => ({}) })),
   ).resolves.toMatchObject({ smoke: { dry_run: true } });
-  await expect(prepareLanePackage(setup({ dispatch: async () => ({}) }))).rejects.toThrow(
+  await expect(prepareLanePackage(setup({ buildLocalPackage: async () => ({}) }))).rejects.toThrow(
     "no package smoke-test result",
   );
   await expect(prepareLanePackage(setup({ noRebuild: true }))).rejects.toThrow("--no-rebuild");
@@ -110,7 +109,7 @@ test("uses defaults for sparse checkpoints and preview dispatch", async () => {
   await prepareLanePackage(
     setup({
       lane: previewLane,
-      dispatch: async (_workflow, _artifact, input) => {
+      buildLocalPackage: async (_lane, input) => {
         fields = input;
         return { validation: null };
       },

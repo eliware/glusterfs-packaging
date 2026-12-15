@@ -65,6 +65,7 @@ export default async function buildDebs(options = {}) {
     sourceDir,
     outputDir,
     sourceRef,
+    sourceCommit: readEnv("SOURCE_COMMIT", ""),
     config,
     readEnv,
     has,

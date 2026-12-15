@@ -27,7 +27,10 @@ export default async function backupRepository(dependencies = {}) {
     log = console.log,
     errorLog = console.error,
   } = dependencies;
-  const repositoryRoot = environment("GLUSTER_REPOSITORY_ROOT", "/mnt/pvc/gluster-repository-http");
+  const repositoryRoot = environment(
+    "GLUSTER_REPOSITORY_ROOT",
+    "/var/eliware/glusterfs-repository",
+  );
   const backupRoot = environment("REPO_BACKUP_ROOT", "/repo-backups");
   const remote = environment("REPO_BACKUP_REMOTE");
   if (!remote) throw new Error("REPO_BACKUP_REMOTE must be configured outside the repository");

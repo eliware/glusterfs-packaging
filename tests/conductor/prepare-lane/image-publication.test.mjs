@@ -8,10 +8,10 @@ const setup = (overrides = {}) => ({
   packageCheckpoint: null,
   packageRecord: { candidate_id: "p1" },
   skipPublication: false,
-  env: (_key, fallback) => fallback,
+  env: (key, fallback) => (key === "PUBLISH_ROOT" ? "/publish" : fallback),
   packageRepositoryUrl: () => "/packages/preview/",
   packageCandidateForPublication: () => "p1",
-  publishedRepositoryPath: () => "/publish/repo/repomd.xml",
+  publishedRepositoryPath: () => "/publish/repo/repodata/repomd.xml",
   exists: async () => true,
   run: jest.fn(async () => ({ stdout: "sha256:meta file\n" })),
   log: jest.fn(),
@@ -23,9 +23,11 @@ test("prepares RPM image publication metadata", async () => {
   await expect(prepareLaneImagePublication(input)).resolves.toMatchObject({
     packageProvenanceUrl: "https://glusterfs.eliware.org/packages/preview/provenance.json",
     publishedCandidate: "p1",
+    packageRepositoryRoot: "/publish/repo",
+    packageSigningKeyRoot: "/publish/keys",
     publishedRpmMetadataSha256: "sha256:meta",
   });
-  expect(input.run).toHaveBeenCalledWith("sha256sum", ["/publish/repo/repomd.xml"], {
+  expect(input.run).toHaveBeenCalledWith("sha256sum", ["/publish/repo/repodata/repomd.xml"], {
     capture: true,
   });
 });
@@ -34,15 +36,36 @@ test("supports DEB metadata and published package roots", async () => {
   const input = setup({
     lane: { ...lane, format: "deb" },
     packageCheckpoint: { repository: "/published/", published_root: "/published-root" },
+    env: (key, fallback) => (key === "PUBLISH_ROOT" ? "/" : fallback),
   });
   const result = await prepareLaneImagePublication(input);
   expect(result.debRepository).toContain("/published/");
+  expect(result.packageRepositoryRoot).toBe("/published-root");
   expect(result.publishedRpmMetadataSha256).toBeUndefined();
+});
+
+test("derives a local DEB repository path from the published metadata path", async () => {
+  const input = setup({
+    lane: { ...lane, format: "deb" },
+    publishedRepositoryPath: () => "/publish/debian/bookworm/amd64/1/dists/stable/Release",
+  });
+  await expect(prepareLaneImagePublication(input)).resolves.toMatchObject({
+    packageRepositoryRoot: "/publish/debian/bookworm/amd64/1",
+  });
+});
+
+test("rejects package repositories outside the publication checkout", async () => {
+  await expect(
+    prepareLaneImagePublication(
+      setup({ publishedRepositoryPath: () => "/other/repo/repodata/repomd.xml" }),
+    ),
+  ).rejects.toThrow("package repository is outside PUBLISH_ROOT");
 });
 
 test("resolves RPM metadata from an explicit published root", async () => {
   const input = setup({
     packageCheckpoint: { published_root: "/explicit-root" },
+    env: (key, fallback) => (key === "PUBLISH_ROOT" ? "/" : fallback),
   });
   await prepareLaneImagePublication(input);
   expect(input.run).toHaveBeenCalledWith(

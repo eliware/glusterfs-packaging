@@ -31,12 +31,17 @@ test.each([
   { repositoryCommitScript: "" },
   { dryRun: true },
   { skipPublication: true },
-  { completedNoOp: true },
   { completedSuccessfully: false },
 ])("skips ineligible publication state: %j", async (flags) => {
   const input = setup(flags);
   await commitPublication(input);
   expect(input.run).not.toHaveBeenCalled();
+});
+
+test("retries repository publication after a no-op run", async () => {
+  const input = setup({ completedNoOp: true, completedSuccessfully: false });
+  await commitPublication(input);
+  expect(input.run).toHaveBeenCalled();
 });
 
 test("reports commit failures", async () => {

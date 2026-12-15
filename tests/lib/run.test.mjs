@@ -40,6 +40,25 @@ test("captures output from a normal command", async () => {
   );
 });
 
+test("omits sensitive command output from traces", async () => {
+  execFileAsync.mockResolvedValueOnce({ stdout: "private-token", stderr: "" });
+  await expect(
+    run("gh", ["auth", "token"], { capture: true, sensitive: true }),
+  ).resolves.toMatchObject({ stdout: "private-token" });
+  expect(trace).toHaveBeenCalledWith(
+    "command-end",
+    expect.objectContaining({ stdout: "", stderr: "" }),
+  );
+  execFileAsync.mockRejectedValueOnce(
+    Object.assign(new Error("private-token"), { stdout: "private-token" }),
+  );
+  await expect(run("gh", ["auth", "token"], { sensitive: true })).rejects.toThrow();
+  expect(trace).toHaveBeenCalledWith(
+    "command-end",
+    expect.objectContaining({ stdout: "", stderr: "", error: "sensitive command failed" }),
+  );
+});
+
 test("writes normal command output when capture is disabled", async () => {
   const stdout = jest.spyOn(process.stdout, "write").mockImplementation(() => true);
   const stderr = jest.spyOn(process.stderr, "write").mockImplementation(() => true);

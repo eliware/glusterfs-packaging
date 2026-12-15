@@ -8,6 +8,28 @@ const targets = [
   ["oracle", "oracle", "gluster-oracle"],
 ];
 
+test("rebuilds when image provenance verification fails", async () => {
+  const imageInputsMatch = jest.fn(() => false);
+  const result = await selectLaneImageJobs({
+    lane,
+    targets: [targets[0]],
+    checkpoint: { images: { debian: { provenance: "/proof" } } },
+    imageInputsMatch,
+    env: () => "/publish",
+    exists: async () => true,
+    run: async () => {
+      throw new Error("invalid signature");
+    },
+    readFile: async () => "{}",
+    repoRoot: "/repo",
+    log: jest.fn(),
+  });
+  expect(result.imageJobs).toHaveLength(1);
+  expect(imageInputsMatch).toHaveBeenCalledWith(
+    expect.objectContaining({ provenanceExists: false }),
+  );
+});
+
 test("reuses a valid image checkpoint and queues stale targets", async () => {
   const image = { image: "repo:tag" };
   const imageInputsMatch = jest.fn(({ distribution }) => distribution === "debian");
@@ -19,6 +41,17 @@ test("reuses a valid image checkpoint and queues stale targets", async () => {
       images: { debian: { provenance: "/proof", result: image } },
     },
     imageInputsMatch,
+    run: async () => {},
+    repoRoot: "/repo",
+    readFile: async () =>
+      JSON.stringify({
+        record: {
+          kind: "image",
+          image: "ghcr.io/eliware/gluster-debian:1",
+          source: {},
+          distribution: "debian",
+        },
+      }),
     env: () => "/publish",
     exists: async () => true,
     log: jest.fn(),

@@ -1,4 +1,5 @@
 import { test, expect } from "@jest/globals";
+import { PACKAGE_CHECKS } from "../../src/validation-schema.mjs";
 import {
   attachPublishedPackageCheckpoint,
   mergePackageValidation,
@@ -71,9 +72,14 @@ test("package checkpoint reuse requires an identified, provenance-linked candida
     source_commit: "abc123",
     candidate_id: "debian-stable-11.2",
     provenance: "/debian/bookworm/stable/provenance.json",
+    smoke1: {
+      checks: Object.fromEntries(PACKAGE_CHECKS.map((check) => [check, { status: "passed" }])),
+      distributions: [{ id: "debian-bookworm", package_core: { status: "passed" } }],
+    },
     smoke2: [passed("debian-bookworm")],
   };
   expect(packageCheckpointInputsMatch(checkpoint, lane)).toBe(true);
+  expect(packageCheckpointInputsMatch({ ...checkpoint, smoke1: undefined }, lane)).toBe(false);
   expect(packageCheckpointInputsMatch({ ...checkpoint, candidate_id: undefined }, lane)).toBe(
     false,
   );

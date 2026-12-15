@@ -7,12 +7,13 @@ const releases = [
   { tag_name: "v11.1", draft: false, prerelease: false, published_at: "2025-12-01" },
   { tag_name: "v11.2", draft: false, prerelease: false, published_at: "2026-01-01" },
 ];
+const commit = "a".repeat(40);
 const setup = (overrides = {}) => ({
   env: (_name, fallback) => fallback,
   log: jest.fn(),
   retryUpstream: async (_label, operation) => operation(),
   run: async (_command, args) =>
-    args[0] === "--fail" ? { stdout: JSON.stringify(releases) } : { stdout: "stable-commit\n" },
+    args[0] === "--fail" ? { stdout: JSON.stringify(releases) } : { stdout: `${commit}\n` },
   checkGitHubRateLimit: async () => ({ checked: false }),
   checkDockerHubPreflight: async () => ({ checked: false }),
   resolveBaseImageDigests: async () => ({ base: "sha256:base" }),
@@ -31,7 +32,7 @@ const setup = (overrides = {}) => ({
 test("resolves upstream inputs and selected lanes", async () => {
   const output = await resolveConductorRunInputs(setup());
   expect(output).toMatchObject({
-    inputs: { stableTag: "v11.2", sourceCommit: "stable-commit", rollingCommit: "stable-commit" },
+    inputs: { stableTag: "v11.2", sourceCommit: commit, rollingCommit: commit },
     lanes: [{ id: "debian-stable" }],
   });
   expect(output.baseImageReference(output.lanes[0])).toBe("repo:tag");
@@ -43,7 +44,7 @@ test("uses non-peeled tags and quota details", async () => {
   const run = async (_command, args) => {
     if (args[0] === "--fail") return { stdout: JSON.stringify(releases) };
     if (args.some((value) => String(value).includes("^{}"))) return { stdout: "\n" };
-    return { stdout: "fallback-commit\n" };
+    return { stdout: `${commit}\n` };
   };
   const input = setup({
     run,
@@ -56,7 +57,7 @@ test("uses non-peeled tags and quota details", async () => {
     checkDockerHubPreflight: async () => ({ checked: true, remaining: 3, limit: 10 }),
   });
   const output = await resolveConductorRunInputs(input);
-  expect(output.inputs.sourceCommit).toBe("fallback-commit");
+  expect(output.inputs.sourceCommit).toBe(commit);
   expect(input.log).toHaveBeenCalledTimes(4);
 });
 

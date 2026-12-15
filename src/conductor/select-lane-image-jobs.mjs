@@ -1,4 +1,5 @@
 import { publicationFile } from "../publication/paths.mjs";
+import path from "node:path";
 
 export default async function selectLaneImageJobs({
   lane,
@@ -7,6 +8,9 @@ export default async function selectLaneImageJobs({
   imageInputsMatch,
   env,
   exists,
+  run,
+  readFile,
+  repoRoot,
   log,
 }) {
   const images = [];
@@ -19,6 +23,30 @@ export default async function selectLaneImageJobs({
           publicationFile(env("PUBLISH_ROOT", "/var/eliware/glusterfs-repository"), provenance),
         )
       : false;
+    const expectedImage = `ghcr.io/eliware/${repositoryName}:${lane.version}`;
+    let provenanceValid = false;
+    if (provenanceExists && run && readFile && repoRoot) {
+      try {
+        const directory = path.dirname(
+          publicationFile(env("PUBLISH_ROOT", "/var/eliware/glusterfs-repository"), provenance),
+        );
+        await run("node", [path.join(repoRoot, "bin/verify-provenance.mjs"), directory], {
+          capture: true,
+        });
+        const document = JSON.parse(
+          await readFile(path.join(directory, "provenance.json"), "utf8"),
+        );
+        const record = document.record;
+        provenanceValid =
+          record?.kind === "image" &&
+          record.image === expectedImage &&
+          record.digest === imageCheckpoint.result?.digest &&
+          record.source?.commit === lane.sourceCommit &&
+          record.distribution === distribution;
+      } catch {
+        provenanceValid = false;
+      }
+    }
     if (
       imageInputsMatch({
         checkpoint: imageCheckpoint,
@@ -29,7 +57,8 @@ export default async function selectLaneImageJobs({
           checkpoint.package?.candidate_id ||
           checkpoint.package_candidate ||
           `${lane.id}-${lane.version}`,
-        provenanceExists,
+        provenanceExists: provenanceValid,
+        expectedImage,
       })
     ) {
       images.push(imageCheckpoint.result);

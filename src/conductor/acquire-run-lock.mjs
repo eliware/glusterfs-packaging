@@ -1,4 +1,5 @@
 import path from "node:path";
+import reclaimLock from "./reclaim-lock.mjs";
 
 export default async function acquireRunLock({
   lockDir,
@@ -12,26 +13,25 @@ export default async function acquireRunLock({
   pid,
   kill,
 }) {
+  const ownerFile = path.join(lockDir, "owner.json");
+  const isStale = async () => {
+    try {
+      const owner = parseJson(await readFile(ownerFile, "utf8"), "conductor lock owner");
+      kill(owner.pid, 0);
+      return false;
+    } catch (error) {
+      if (error.code === "ESRCH") return true;
+      if (error.code === "ENOENT") throw new Error("conductor lock is being initialized");
+      throw error;
+    }
+  };
   try {
     await mkdir(lockDir);
   } catch (error) {
     if (error.code !== "EEXIST") throw error;
-    try {
-      const owner = parseJson(
-        await readFile(path.join(lockDir, "owner.json"), "utf8"),
-        "conductor lock owner",
-      );
-      kill(owner.pid, 0);
+    if (!(await isStale()) || !(await reclaimLock({ lockDir, mkdir, rm, isStale })))
       throw new Error("another conductor run is already active");
-    } catch (ownerError) {
-      if (ownerError.message === "another conductor run is already active") throw ownerError;
-      if (ownerError.code !== "ESRCH" && ownerError.code !== "ENOENT") throw ownerError;
-      await rm(lockDir, { recursive: true, force: true });
-      await mkdir(lockDir);
-    }
+    await mkdir(lockDir);
   }
-  await writeFile(
-    path.join(lockDir, "owner.json"),
-    stringifyJson({ pid, started: isoTimestamp() }),
-  );
+  await writeFile(ownerFile, stringifyJson({ pid, started: isoTimestamp() }));
 }

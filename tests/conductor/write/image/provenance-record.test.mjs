@@ -34,7 +34,6 @@ test("creates an image provenance record with optional workflow details", () => 
     base_image_digest: null,
     workflow: null,
     workflow_run_id: 42,
-    build_log: "/build.log",
     workflow_url: "https://github.com/eliware/glusterfs-packaging/actions/runs/42",
   });
 });

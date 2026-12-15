@@ -28,11 +28,10 @@ test("stops status and commits completed publication state", async () => {
   expect(input.rm).toHaveBeenCalledTimes(2);
 });
 
-test("skips commit for dry, no-op, incomplete, or unpublished runs", async () => {
+test("skips commit for dry, incomplete, or unpublished runs", async () => {
   for (const flags of [
     { dryRun: true },
     { skipPublication: true },
-    { completedNoOp: true },
     { completedSuccessfully: false },
     { repositoryCommitScript: "" },
   ]) {
@@ -40,6 +39,12 @@ test("skips commit for dry, no-op, incomplete, or unpublished runs", async () =>
     await cleanupConductorRun(input);
     expect(input.run).not.toHaveBeenCalled();
   }
+});
+
+test("retries publication for a no-op run", async () => {
+  const input = setup({ completedNoOp: true, completedSuccessfully: false });
+  await cleanupConductorRun(input);
+  expect(input.run).toHaveBeenCalled();
 });
 
 test("reports commit failures and removes the lock", async () => {

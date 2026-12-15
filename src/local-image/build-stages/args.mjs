@@ -13,6 +13,8 @@ export default function imageBuildArgs(config) {
     "--build-arg",
     `BASE_IMAGE=${config.baseImage}`,
     "--build-arg",
+    `BASE_IMAGE_RESOLVED=${config.baseImage}@${config.baseImageDigest}`,
+    "--build-arg",
     `BASE_IMAGE_DIGEST=${config.baseImageDigest}`,
     "--build-arg",
     `DISTRIBUTION=${config.distribution}`,

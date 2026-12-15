@@ -6,10 +6,11 @@ const releases = [
   { tag_name: "v11.2", draft: false, prerelease: false, published_at: "2026-01-01" },
   { tag_name: "v12.0-rc1", draft: false, prerelease: true, published_at: "2026-02-01" },
 ];
+const commit = "a".repeat(40);
 
 const setup = (overrides = {}) => {
   const run = jest.fn(async (_command, args) =>
-    args[0] === "--fail" ? { stdout: JSON.stringify(releases) } : { stdout: "commit\n" },
+    args[0] === "--fail" ? { stdout: JSON.stringify(releases) } : { stdout: `${commit}\n` },
   );
   const retryUpstream = jest.fn(async (_label, operation) => operation());
   const checkGitHubRateLimit = jest.fn(async () => ({ checked: false }));
@@ -20,8 +21,8 @@ const setup = (overrides = {}) => {
 test("selects the latest stable release and resolves source commits", async () => {
   await expect(resolveUpstreamInputs(setup())).resolves.toEqual({
     stableTag: "v11.2",
-    sourceCommit: "commit",
-    rollingCommit: "commit",
+    sourceCommit: commit,
+    rollingCommit: commit,
   });
 });
 
@@ -29,7 +30,7 @@ test("uses the unpeeled tag and logs quota information when needed", async () =>
   const input = setup({
     run: async (_command, args) => {
       if (args[0] === "--fail") return { stdout: JSON.stringify(releases) };
-      return { stdout: args.some((value) => String(value).includes("^{}")) ? "\n" : "fallback\n" };
+      return { stdout: args.some((value) => String(value).includes("^{}")) ? "\n" : `${commit}\n` };
     },
     checkGitHubRateLimit: async () => ({
       checked: true,
@@ -39,11 +40,21 @@ test("uses the unpeeled tag and logs quota information when needed", async () =>
     }),
   });
   const result = await resolveUpstreamInputs(input);
-  expect(result.sourceCommit).toBe("fallback");
+  expect(result.sourceCommit).toBe(commit);
   expect(input.log).toHaveBeenCalledWith(
     "GitHub API quota",
     expect.stringContaining("2/5 remaining"),
   );
+});
+
+test.each(["refs/tags", "refs/heads/devel"])("rejects unresolved %s", async (missing) => {
+  const input = setup({
+    run: async (_command, args) => {
+      if (args[0] === "--fail") return { stdout: JSON.stringify(releases) };
+      return { stdout: args.some((arg) => String(arg).startsWith(missing)) ? "" : commit };
+    },
+  });
+  await expect(resolveUpstreamInputs(input)).rejects.toThrow("could not resolve Gluster");
 });
 
 test("rejects a response without stable release tags", async () => {

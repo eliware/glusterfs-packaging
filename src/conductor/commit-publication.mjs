@@ -12,8 +12,7 @@ export default async function commitPublication({
     !repositoryCommitScript ||
     dryRun ||
     skipPublication ||
-    completedNoOp ||
-    !completedSuccessfully
+    (!completedNoOp && !completedSuccessfully)
   )
     return;
   try {

@@ -41,7 +41,9 @@ export default async function resolveUpstreamInputs({
         { capture: true, timeout: 30000 },
       ),
     )
-  ).stdout.split(/\s+/)[0];
+  ).stdout
+    .trim()
+    .split(/\s+/)[0];
   const sourceCommit =
     tagCommit ||
     (
@@ -52,7 +54,9 @@ export default async function resolveUpstreamInputs({
           { capture: true, timeout: 30000 },
         ),
       )
-    ).stdout.split(/\s+/)[0];
+    ).stdout
+      .trim()
+      .split(/\s+/)[0];
   const rollingCommit = (
     await retryUpstream("Gluster devel branch", () =>
       run("git", ["ls-remote", "https://github.com/gluster/glusterfs.git", "refs/heads/devel"], {
@@ -60,7 +64,13 @@ export default async function resolveUpstreamInputs({
         timeout: 30000,
       }),
     )
-  ).stdout.split(/\s+/)[0];
+  ).stdout
+    .trim()
+    .split(/\s+/)[0];
+  if (!/^[a-f0-9]{40}$/i.test(sourceCommit))
+    throw new Error(`could not resolve Gluster tag ${stableTag} to a commit`);
+  if (!/^[a-f0-9]{40}$/i.test(rollingCommit))
+    throw new Error("could not resolve Gluster devel to a commit");
   log(
     "upstream check complete",
     `stable=${stableTag} stable_commit=${sourceCommit.slice(0, 12)} rolling_commit=${rollingCommit.slice(0, 12)}`,

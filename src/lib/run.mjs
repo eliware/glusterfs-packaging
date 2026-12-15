@@ -75,9 +75,9 @@ export default async function run(command, args = [], options = {}) {
       exitCode: error.code,
       signal: error.signal,
       durationMs: Date.now() - started,
-      stdout: error.stdout || "",
-      stderr: error.stderr || "",
-      error: error.message,
+      stdout: options.sensitive ? "" : error.stdout || "",
+      stderr: options.sensitive ? "" : error.stderr || "",
+      error: options.sensitive ? "sensitive command failed" : error.message,
     });
     throw error;
   }
@@ -87,8 +87,8 @@ export default async function run(command, args = [], options = {}) {
     args,
     exitCode: 0,
     durationMs: Date.now() - started,
-    stdout,
-    stderr,
+    stdout: options.sensitive ? "" : stdout,
+    stderr: options.sensitive ? "" : stderr,
   });
   if (options.capture) return { stdout, stderr };
   if (stdout) process.stdout.write(stdout);

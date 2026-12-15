@@ -65,7 +65,8 @@ directives:
       - Keep caches unless an operator enables removal in the guarded seed restore command.
       - Read `docs/PIPELINE.md` for workflow, artifacts, validation, recovery, and retry details.
     donts:
-      - Do not pin operating-system base images to SHA digests.
+      - Do not store fixed SHA pins for operating-system base tags.
+      - Use the digest resolved for each build.
       - Do not start package work when required input verification fails.
       - Do not publish packages or images before their required checks pass.
       - Do not mark runtime images complete from package checkpoints alone.

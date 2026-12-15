@@ -1,5 +1,6 @@
 import { test, expect } from "@jest/globals";
 import isImageCheckpointValid from "../../src/image/checkpoint.mjs";
+import { CONTAINER_CHECKS } from "../../src/validation-schema.mjs";
 const lane = (id, sourceCommit = "stable-source") => ({
   id,
   sourceCommit,
@@ -15,7 +16,11 @@ const checkpoint = ({ laneId, distribution, baseImage, baseImageDigest, sourceCo
   provenance: "/metadata/runs/run/provenance.json",
   result: {
     image: `ghcr.io/eliware/${distribution}10-gluster:11.2`,
-    digest: "sha256:image-digest",
+    digest: `sha256:${"a".repeat(64)}`,
+    container_validation: {
+      checks: Object.fromEntries(CONTAINER_CHECKS.map((check) => [check, { status: "passed" }])),
+      distributions: [{ id: distribution, container_core: { status: "passed" } }],
+    },
     base_image: baseImage,
     base_image_digest: baseImageDigest,
     distribution,
@@ -52,6 +57,7 @@ test.each([
     expect(
       isImageCheckpointValid({
         checkpoint: value,
+        expectedImage: value.result.image,
         lane: laneValue,
         distribution,
         baseImage,
@@ -149,6 +155,7 @@ test("rejects each stale, invalid, or forced checkpoint condition", () => {
   validCheckpoint.package_candidate = "epel10-stable-11.2";
   const input = {
     checkpoint: validCheckpoint,
+    expectedImage: validCheckpoint.result.image,
     lane: laneValue,
     distribution: "rocky",
     baseImage,
@@ -170,6 +177,13 @@ test("rejects each stale, invalid, or forced checkpoint condition", () => {
     { checkpoint: { ...validCheckpoint, provenance: "" } },
     { provenanceExists: false },
     { checkpoint: { ...validCheckpoint, result: undefined } },
+    { expectedImage: "wrong:tag" },
+    {
+      checkpoint: {
+        ...validCheckpoint,
+        result: { ...validCheckpoint.result, container_validation: null },
+      },
+    },
     { checkpoint: { ...validCheckpoint, result: { ...validCheckpoint.result, image: "" } } },
     {
       checkpoint: { ...validCheckpoint, result: { ...validCheckpoint.result, digest: "invalid" } },

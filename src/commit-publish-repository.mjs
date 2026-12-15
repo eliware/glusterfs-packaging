@@ -21,13 +21,14 @@ export default async function commitPublishRepository(dependencies = {}) {
   const git = (args, options = {}) =>
     execute("git", args, { cwd: root, capture: true, ...options });
   const status = await git(["status", "--porcelain=v1"]);
-  if (!status.stdout.trim()) {
-    log("[repo-git] repository is clean. No commit is needed.");
-    return;
-  }
   const branch =
     configuredBranch || (await git(["symbolic-ref", "--quiet", "--short", "HEAD"])).stdout.trim();
   if (!branch) throw new Error("repository HEAD is detached; set REPOSITORY_GIT_BRANCH");
+  if (!status.stdout.trim()) {
+    await git(["push", remote, `${branch}:${branch}`], { capture: false });
+    log("[repo-git] repository is clean. Push completed.");
+    return;
+  }
   const generation = await readPublishedGeneration({ root, list, read });
   await git(["add", "--all"]);
   await git(

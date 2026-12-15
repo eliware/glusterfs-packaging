@@ -21,6 +21,7 @@ export default async function logPlannedImages({ checkpoint, imageInputsMatch, l
           lane,
           distribution,
           baseKey,
+          expectedImage: image,
           packageCandidate:
             checkpoint.package?.candidate_id ||
             checkpoint.package_candidate ||

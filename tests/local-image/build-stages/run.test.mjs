@@ -30,6 +30,7 @@ const config = (overrides = {}) => ({
   repoRoot: "/repo",
   log: jest.fn(),
   loggedRun: jest.fn(async () => {}),
+  run: jest.fn(async () => ({ stdout: JSON.stringify(["docker.io/library/debian@sha256:base"]) })),
   ...overrides,
 });
 
@@ -52,4 +53,10 @@ test("rejects pinned base image references after preparing the log", async () =>
     "base image must use a moving tag without a digest pin: debian:12@sha256:pinned",
   );
   expect(fs.writeFile).toHaveBeenCalledWith("/build/logs/image.log", "");
+});
+
+test("rejects a base image whose pulled digest changed", async () => {
+  const input = config({ run: async () => ({ stdout: '["debian@sha256:other"]' }) });
+  await expect(buildLocalImage(input)).rejects.toThrow("base image digest changed");
+  expect(input.loggedRun).toHaveBeenCalledTimes(1);
 });

@@ -55,7 +55,7 @@ Before package work starts, the conductor checks the stable GlusterFS tag, the `
 
 Docker Hub checks require both quota headers and at least 24 remaining pulls. Network failures and server errors use bounded retries. A low quota stops the run before package work starts.
 
-The conductor resolves each moving OS base tag to its current digest. It records that digest for checkpoint checks and provenance. Image builds use the moving tag and record the resolved digest.
+The conductor resolves each moving OS base tag to its current digest. It uses that digest for checkpoint checks, provenance, and the image build. The builder rejects a changed tag before it starts the build.
 
 ## Checkpoints
 
@@ -90,7 +90,7 @@ The local image helper is `bin/build-publish-image-local.mjs`. It installs from 
 
 The configured workspace root stores lane workspaces and build logs. The publication root stores repositories and release metadata. Container image layers stay in GHCR.
 
-After a live run publishes changes, the configured repository script commits and pushes the publication repository. Git history stores prior repository states. Backups use separate operational tooling.
+After a live run publishes changes, the configured repository script commits and pushes the publication repository. An unchanged run also retries the push. Git history stores prior repository states. Backups use separate operational tooling.
 
 When a lane fails, the conductor records the lane and stage. Other lanes can complete their work and publish. A later run uses valid checkpoints and continues at the first incomplete stage.
 

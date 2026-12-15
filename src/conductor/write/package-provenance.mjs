@@ -29,7 +29,6 @@ export default async function writePackageProvenance({
     channel: lane.channel,
     version: lane.version,
     package_version: lane.packageVersion,
-    candidate,
     candidate_id: `${lane.id}-${lane.version}`,
     repository: packageRepository,
     provenance: `${packageRepository}provenance.json`,

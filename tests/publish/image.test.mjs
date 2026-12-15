@@ -58,7 +58,7 @@ test("uses GitHub credentials and an explicitly configured registry user", async
   settings.CONTAINER_RUNTIME = "podman";
   const output = jest.spyOn(console, "log").mockImplementation(() => {});
   await publishImage("ghcr.io/eliware/gluster:11.2");
-  expect(run).toHaveBeenCalledWith("gh", ["auth", "token"], { capture: true });
+  expect(run).toHaveBeenCalledWith("gh", ["auth", "token"], { capture: true, sensitive: true });
   expect(runInteractive).toHaveBeenCalledWith(
     "podman",
     ["login", "ghcr.io", "--username", "custom-bot", "--password-stdin"],

@@ -15,6 +15,7 @@ export default function createCheckpointMatchers({
       baseKey,
       provenanceExists,
       packageCandidate,
+      expectedImage,
     }) =>
       isImageCheckpointValid({
         checkpoint,
@@ -25,6 +26,7 @@ export default function createCheckpointMatchers({
         packageCandidate:
           packageCandidate || checkpoint?.package_candidate || `${lane.id}-${lane.version}`,
         provenanceExists,
+        expectedImage,
         force,
       }),
   };

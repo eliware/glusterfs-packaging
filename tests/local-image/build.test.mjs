@@ -45,7 +45,7 @@ test("refactored local image stages preserve the previous RPM order", async () =
     run: async (_command, args) => ({
       stdout:
         args.at(-1) === config.baseImage
-          ? JSON.stringify([`quay.io/centos/centos@${pulledBaseDigest}`])
+          ? JSON.stringify([`quay.io/centos/centos@${config.baseImageDigest}`])
           : "ghcr.io/eliware/centos10-gluster@sha256:digest\n",
     }),
   };
@@ -78,6 +78,8 @@ test("refactored local image stages preserve the previous RPM order", async () =
       config.image,
       "--build-arg",
       "BASE_IMAGE=quay.io/centos/centos:stream10",
+      "--build-arg",
+      "BASE_IMAGE_RESOLVED=quay.io/centos/centos:stream10@sha256:base",
       "--build-arg",
       "BASE_IMAGE_DIGEST=sha256:base",
       "--build-arg",
@@ -149,7 +151,7 @@ test("refactored local image stages preserve the previous DEB order", async () =
     run: async (_command, args) => ({
       stdout:
         args.at(-1) === config.baseImage
-          ? JSON.stringify([`docker.io/library/debian@${pulledBaseDigest}`])
+          ? JSON.stringify([`docker.io/library/debian@${config.baseImageDigest}`])
           : "ghcr.io/eliware/debian12-gluster@sha256:deb-digest\n",
     }),
   };

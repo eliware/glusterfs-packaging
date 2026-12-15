@@ -55,8 +55,8 @@ test("does not commit a clean repository", async () => {
   execute.mockResolvedValueOnce({ stdout: " \n" });
   const log = jest.fn();
   await commitPublishRepository({ log });
-  expect(execute).toHaveBeenCalledTimes(1);
-  expect(log).toHaveBeenCalledWith("[repo-git] repository is clean. No commit is needed.");
+  expect(execute).toHaveBeenCalledWith("git", ["push", "origin", "main:main"], expect.any(Object));
+  expect(log).toHaveBeenCalledWith("[repo-git] repository is clean. Push completed.");
 });
 
 test("uses module dependencies when callers omit all options", async () => {
@@ -67,7 +67,7 @@ test("uses module dependencies when callers omit all options", async () => {
     "GLUSTER_REPOSITORY_ROOT",
     "/var/eliware/glusterfs-repository",
   );
-  expect(output).toHaveBeenCalledWith("[repo-git] repository is clean. No commit is needed.");
+  expect(output).toHaveBeenCalledWith("[repo-git] repository is clean. Push completed.");
   output.mockRestore();
 });
 

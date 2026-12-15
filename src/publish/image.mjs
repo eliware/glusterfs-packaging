@@ -14,7 +14,7 @@ export default async function publishImage(image = process.argv[2]) {
     user ||= "eliware";
   } else {
     user ||= (await run("gh", ["api", "user", "--jq", ".login"], { capture: true })).stdout.trim();
-    token = (await run("gh", ["auth", "token"], { capture: true })).stdout.trim();
+    token = (await run("gh", ["auth", "token"], { capture: true, sensitive: true })).stdout.trim();
   }
   await runInteractive(runtime, ["login", registry, "--username", user, "--password-stdin"], {
     input: token,

@@ -22,6 +22,13 @@
 - The systemd unit runs the tracked conductor preflight entrypoint.
 - The project removes the standalone automation document and obsolete top-level examples, migrations, patches, and release documents.
 
+### Fixed
+
+- Reject unresolved source commits and incomplete publication checkpoints.
+- Use the resolved base digest for each image build.
+- Remove registry tokens from command traces and local paths from public provenance.
+- Retry repository pushes on unchanged runs and prevent concurrent lock recovery.
+
 ## 16.0.0 — 2026-12-03
 
 ### Added

@@ -23,7 +23,6 @@ export default function createImageProvenanceRecord({
     base_image_digest: imageResult.base_image_digest || null,
     workflow: imageResult.workflow || null,
     workflow_run_id: imageResult.run_id || null,
-    build_log: imageResult.build_log || null,
     workflow_url: imageResult.run_id
       ? `https://github.com/eliware/glusterfs-packaging/actions/runs/${imageResult.run_id}`
       : null,

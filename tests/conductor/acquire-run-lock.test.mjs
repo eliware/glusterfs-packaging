@@ -80,3 +80,49 @@ test("rethrows lock creation failures", async () => {
     ),
   ).rejects.toBe(error);
 });
+
+test("does not remove a lock while its owner file is being created", async () => {
+  const input = setup({
+    mkdir: async () => {
+      throw Object.assign(new Error(), { code: "EEXIST" });
+    },
+    readFile: async () => {
+      throw Object.assign(new Error(), { code: "ENOENT" });
+    },
+  });
+  await expect(acquireRunLock(input)).rejects.toThrow("being initialized");
+  expect(input.rm).not.toHaveBeenCalled();
+});
+
+test("rechecks the owner before removing a stale lock", async () => {
+  const exists = Object.assign(new Error(), { code: "EEXIST" });
+  const gone = Object.assign(new Error(), { code: "ESRCH" });
+  const input = setup({
+    mkdir: jest.fn().mockRejectedValueOnce(exists).mockResolvedValueOnce(undefined),
+    kill: jest.fn().mockImplementationOnce(() => {
+      throw gone;
+    }),
+  });
+  await expect(acquireRunLock(input)).rejects.toThrow("already active");
+  expect(input.rm).toHaveBeenCalledWith("/state/lock.reclaim", { recursive: true, force: true });
+  expect(input.rm).not.toHaveBeenCalledWith("/state/lock", expect.any(Object));
+});
+
+test("propagates errors during lock recovery", async () => {
+  const exists = Object.assign(new Error(), { code: "EEXIST" });
+  const gone = Object.assign(new Error(), { code: "ESRCH" });
+  const denied = Object.assign(new Error(), { code: "EACCES" });
+  const input = setup({
+    mkdir: jest.fn().mockRejectedValueOnce(exists).mockResolvedValueOnce(undefined),
+    kill: jest
+      .fn()
+      .mockImplementationOnce(() => {
+        throw gone;
+      })
+      .mockImplementationOnce(() => {
+        throw denied;
+      }),
+  });
+  await expect(acquireRunLock(input)).rejects.toBe(denied);
+  expect(input.rm).toHaveBeenCalled();
+});

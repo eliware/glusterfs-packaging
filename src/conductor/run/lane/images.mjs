@@ -72,6 +72,9 @@ export default async function runLaneImages({
     imageInputsMatch,
     env,
     exists,
+    run,
+    readFile,
+    repoRoot,
     log,
   });
   const imageResults = await Promise.allSettled(

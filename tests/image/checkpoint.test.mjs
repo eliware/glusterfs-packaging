@@ -1,6 +1,6 @@
 import { test, expect } from "@jest/globals";
 import isImageCheckpointValid from "../../src/image/checkpoint.mjs";
-import { CONTAINER_CHECKS } from "../../src/validation-schema.mjs";
+import { CONTAINER_CHECKS } from "../../src/validation-schema/checks.mjs";
 const lane = (id, sourceCommit = "stable-source") => ({
   id,
   sourceCommit,

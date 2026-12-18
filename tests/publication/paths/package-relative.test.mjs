@@ -81,3 +81,50 @@ test("rejects unsupported package publication combinations", () => {
     packagePublicationRelativePath({ packageFormat: "zip", distribution: "debian" }),
   ).toThrow("unsupported package publication: zip/debian");
 });
+
+import {
+  test as m_src_publication_paths_mjs_test,
+  expect as m_src_publication_paths_mjs_expect,
+} from "@jest/globals";
+import { default as m_src_publication_paths_mjs_publicationFile } from "../../../src/publication/paths/file.mjs";
+import { default as m_src_publication_paths_mjs_publicationRelativePath } from "../../../src/publication/paths/relative.mjs";
+import m_src_publication_paths_mjs_path from "node:path";
+m_src_publication_paths_mjs_test.each([
+  ["/metadata/runs/run/image/provenance.json", "metadata/runs/run/image/provenance.json"],
+  [
+    "https://glusterfs.eliware.org/metadata/runs/run/image/provenance.json",
+    "metadata/runs/run/image/provenance.json",
+  ],
+])("normalizes publication reference %s", (reference, expected) => {
+  m_src_publication_paths_mjs_expect(
+    m_src_publication_paths_mjs_publicationRelativePath(reference),
+  ).toBe(expected);
+});
+m_src_publication_paths_mjs_test(
+  "resolves a normalized publication file beneath the repository root",
+  () => {
+    m_src_publication_paths_mjs_expect(
+      m_src_publication_paths_mjs_publicationFile(
+        "/mnt/pvc/gluster-repository-http",
+        "/metadata/runs/run/provenance.json",
+      ),
+    ).toBe(
+      m_src_publication_paths_mjs_path.normalize(
+        "/mnt/pvc/gluster-repository-http/metadata/runs/run/provenance.json",
+      ),
+    );
+  },
+);
+m_src_publication_paths_mjs_test("rejects path traversal", () => {
+  m_src_publication_paths_mjs_expect(() =>
+    m_src_publication_paths_mjs_publicationRelativePath("/metadata/../secret"),
+  ).toThrow("invalid publication path");
+});
+m_src_publication_paths_mjs_test("rejects missing and empty publication references", () => {
+  m_src_publication_paths_mjs_expect(() =>
+    m_src_publication_paths_mjs_publicationRelativePath(),
+  ).toThrow("publication path is required");
+  m_src_publication_paths_mjs_expect(() =>
+    m_src_publication_paths_mjs_publicationRelativePath("/"),
+  ).toThrow("invalid publication path");
+});

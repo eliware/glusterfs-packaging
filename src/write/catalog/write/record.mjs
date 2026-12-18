@@ -1,5 +1,5 @@
 import path from "node:path";
-import { packagePublicationRelativePath } from "../../../publication/paths.mjs";
+import { default as packagePublicationRelativePath } from "../../../publication/paths/package-relative.mjs";
 
 export default async function writeCatalogRecord({
   root,

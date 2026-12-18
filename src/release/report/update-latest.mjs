@@ -1,5 +1,5 @@
 import path from "node:path";
-import { withMetadataVersion } from "../../metadata/version.mjs";
+import { default as withMetadataVersion } from "../../metadata/version/with-version.mjs";
 
 export default async function updateLatestReleaseArtifacts({
   outputRoot,

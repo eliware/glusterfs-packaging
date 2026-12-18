@@ -1,4 +1,5 @@
-import { dockerHubBasicAuthorization, readDockerHubCredentials } from "../auth.mjs";
+import { default as dockerHubBasicAuthorization } from "../auth/basic-authorization.mjs";
+import { default as readDockerHubCredentials } from "../auth/read-credentials.mjs";
 import isDockerHubReference from "./reference.mjs";
 import { DockerHubRateLimitError, DockerHubUnavailableError } from "./errors.mjs";
 const DOCKER_AUTH_URL =

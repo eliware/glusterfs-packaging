@@ -4,10 +4,8 @@ import scanRepository from "./repository-index/scan.mjs";
 import pathError from "./repository-index/error.mjs";
 import { createReadStream as readStream } from "node:fs";
 import { readdir as readDirectory, stat as statPath } from "node:fs/promises";
-import {
-  readMetadata as readMetadataFile,
-  writeMetadata as writeMetadataFile,
-} from "./metadata/io.mjs";
+import { default as readMetadataFile } from "./metadata/io/read.mjs";
+import { default as writeMetadataFile } from "./metadata/io/write.mjs";
 
 export default async function generateRepositoryIndex(
   root,

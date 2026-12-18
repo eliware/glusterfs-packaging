@@ -1,8 +1,8 @@
 import createPackageRecord from "./record/package.mjs";
 import createImageRecord from "./record/image.mjs";
-import { withMetadataVersion } from "../../metadata/version.mjs";
+import { default as withMetadataVersion } from "../../metadata/version/with-version.mjs";
 import catalogRepositoryLinks from "../../catalog-repositories.mjs";
-import { assertValidationRecord } from "../../validation-schema.mjs";
+import { default as assertValidationRecord } from "../../validation-schema/assert-record.mjs";
 import loadCatalogValidations from "./validation.mjs";
 
 export default async function createCatalogRecord({

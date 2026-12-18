@@ -1,6 +1,6 @@
 {
   "name": "@eliware/glusterfs-packaging",
-  "version": "19.0.0",
+  "version": "20.1.0",
   "type": "module",
   "description": "Builds and validates GlusterFS packages and images, then records signed repository releases and provenance.",
   "keywords": [
@@ -33,12 +33,12 @@
     "node": ">=26"
   },
   "dependencies": {
-    "@eliware/discord-webhook": "^19.0.0"
+    "@eliware/discord-webhook": "^20.1.0"
   },
   "devDependencies": {
-    "@eliware/test": "^19.0.0",
+    "@eliware/test": "^20.1.0",
     "prettier": "^3.10.3",
-    "puppeteer": "^26.1.0"
+    "puppeteer": "^26.3.0"
   },
   "jest": {
     "testEnvironment": "node",
@@ -94,28 +94,12 @@
     ]
   },
   "exports": {
-    ".": "./bin/conductor.mjs",
-    "./src/serialization.mjs": "./src/serialization.mjs",
-    "./src/metadata/io.mjs": "./src/metadata/io.mjs",
-    "./src/metadata/version.mjs": "./src/metadata/version.mjs",
-    "./src/metadata/migrations.mjs": "./src/metadata/migrations.mjs",
-    "./src/image/labels.mjs": "./src/image/labels.mjs",
-    "./src/base-image-inputs.mjs": "./src/base-image-inputs.mjs",
-    "./src/image/identifiers.mjs": "./src/image/identifiers.mjs",
-    "./src/publication/paths.mjs": "./src/publication/paths.mjs",
-    "./src/local-image/build.mjs": "./src/local-image/build.mjs",
-    "./src/local-image/publish.mjs": "./src/local-image/publish.mjs",
-    "./src/validation-schema.mjs": "./src/validation-schema.mjs",
-    "./src/conductor-status.mjs": "./src/conductor-status.mjs",
-    "./src/discord-notifier.mjs": "./src/discord-notifier.mjs",
-    "./src/lane-config.mjs": "./src/lane-config.mjs",
-    "./src/candidate-readiness.mjs": "./src/candidate-readiness.mjs",
-    "./src/audit-ghcr-catalog.mjs": "./src/audit-ghcr-catalog.mjs",
-    "./src/lib.mjs": "./src/lib.mjs",
-    "./src/local-image/result.mjs": "./src/local-image/result.mjs",
-    "./src/docker-hub/auth.mjs": "./src/docker-hub/auth.mjs",
-    "./src/docker-hub/quota.mjs": "./src/docker-hub/quota.mjs",
-    "./src/package/validation.mjs": "./src/package/validation.mjs",
-    "./src/release/report.mjs": "./src/release/report.mjs"
+    ".": "./bin/conductor.mjs"
+  },
+  "overrides": {
+    "@eliware/test": {
+      "glob": "14.0.9",
+      "minimatch": "^11.0.13"
+    }
   }
 }

@@ -12,7 +12,9 @@ const run = jest.fn(async (command) => ({
   stdout: command === "dpkg-scanpackages" ? "Package: gluster\n" : "",
 }));
 jest.unstable_mockModule("node:fs/promises", () => fs);
-jest.unstable_mockModule("../../../src/lib.mjs", () => ({ run }));
+jest.unstable_mockModule("../../../src/lib/run.mjs", () => ({
+  default: (() => ({ run }))()["run"],
+}));
 const { default: buildAptPackageIndex } = await import("../../../src/make/apt/index.mjs");
 
 test("collects DEB packages and creates compressed package indexes", async () => {

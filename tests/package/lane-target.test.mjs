@@ -21,9 +21,17 @@ const run = jest.fn(async (_command, _args, { env }) => {
   if (fs.failure) throw new Error("smoke failed");
 });
 jest.unstable_mockModule("node:fs/promises", () => fs);
-jest.unstable_mockModule("../../src/lib.mjs", () => ({
-  env: (_name, fallback) => fallback,
-  run,
+jest.unstable_mockModule("../../src/lib/env.mjs", () => ({
+  default: (() => ({
+    env: (_name, fallback) => fallback,
+    run,
+  }))()["env"],
+}));
+jest.unstable_mockModule("../../src/lib/run.mjs", () => ({
+  default: (() => ({
+    env: (_name, fallback) => fallback,
+    run,
+  }))()["run"],
 }));
 const { default: runPackageSmoke2Target } = await import("../../src/package/lane-target.mjs");
 

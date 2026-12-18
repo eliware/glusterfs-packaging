@@ -1,4 +1,4 @@
-import { withMetadataVersion } from "../../metadata/version.mjs";
+import { default as withMetadataVersion } from "../../metadata/version/with-version.mjs";
 import buildPlatformData from "./platform-data.mjs";
 
 export default function buildReleaseReportModel({ runId, results, baseUrl }) {

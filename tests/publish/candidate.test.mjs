@@ -34,18 +34,58 @@ const publishPackage = jest.fn();
 jest.unstable_mockModule("node:crypto", () => ({ randomUUID: () => "12345678-uuid" }));
 jest.unstable_mockModule("node:fs/promises", () => ({ mkdir: jest.fn(), readdir: jest.fn() }));
 jest.unstable_mockModule("../../src/publication/lock.mjs", () => ({ default: acquireLock }));
-jest.unstable_mockModule("../../src/lib.mjs", () => ({
-  env,
-  exists,
-  repoRoot: "/repo",
-  run,
-  runInteractive,
+jest.unstable_mockModule("../../src/lib/values.mjs", () => ({
+  repoRoot: (() => ({
+    env,
+    exists,
+    repoRoot: "/repo",
+    run,
+    runInteractive,
+  }))()["repoRoot"],
+}));
+jest.unstable_mockModule("../../src/lib/env.mjs", () => ({
+  default: (() => ({
+    env,
+    exists,
+    repoRoot: "/repo",
+    run,
+    runInteractive,
+  }))()["env"],
+}));
+jest.unstable_mockModule("../../src/lib/exists.mjs", () => ({
+  default: (() => ({
+    env,
+    exists,
+    repoRoot: "/repo",
+    run,
+    runInteractive,
+  }))()["exists"],
+}));
+jest.unstable_mockModule("../../src/lib/run.mjs", () => ({
+  default: (() => ({
+    env,
+    exists,
+    repoRoot: "/repo",
+    run,
+    runInteractive,
+  }))()["run"],
+}));
+jest.unstable_mockModule("../../src/lib/run-interactive.mjs", () => ({
+  default: (() => ({
+    env,
+    exists,
+    repoRoot: "/repo",
+    run,
+    runInteractive,
+  }))()["runInteractive"],
 }));
 jest.unstable_mockModule("../../src/publish/candidate/active-generation.mjs", () => ({
   default: writeActiveGeneration,
 }));
-jest.unstable_mockModule("../../src/metadata/version.mjs", () => ({
-  withMetadataVersion: (value) => value,
+jest.unstable_mockModule("../../src/metadata/version/with-version.mjs", () => ({
+  default: (() => ({
+    withMetadataVersion: (value) => value,
+  }))()["withMetadataVersion"],
 }));
 jest.unstable_mockModule("../../src/publication/switch.mjs", () => ({ default: switchTarget }));
 jest.unstable_mockModule("../../src/publish/candidate/filesystem.mjs", () => ({

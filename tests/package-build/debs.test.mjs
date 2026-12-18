@@ -38,13 +38,65 @@ jest.unstable_mockModule("node:fs", () => ({
       yield archive;
     })(),
 }));
-jest.unstable_mockModule("../../src/lib.mjs", () => ({
-  env: defaultEnv,
-  exists: defaultExists,
-  parseEnvFile: jest.fn(async () => defaultConfig),
-  repoRoot: "/repo",
-  run: defaultRun,
-  runInteractive: defaultRunInteractive,
+jest.unstable_mockModule("../../src/lib/values.mjs", () => ({
+  repoRoot: (() => ({
+    env: defaultEnv,
+    exists: defaultExists,
+    parseEnvFile: jest.fn(async () => defaultConfig),
+    repoRoot: "/repo",
+    run: defaultRun,
+    runInteractive: defaultRunInteractive,
+  }))()["repoRoot"],
+}));
+jest.unstable_mockModule("../../src/lib/env.mjs", () => ({
+  default: (() => ({
+    env: defaultEnv,
+    exists: defaultExists,
+    parseEnvFile: jest.fn(async () => defaultConfig),
+    repoRoot: "/repo",
+    run: defaultRun,
+    runInteractive: defaultRunInteractive,
+  }))()["env"],
+}));
+jest.unstable_mockModule("../../src/lib/exists.mjs", () => ({
+  default: (() => ({
+    env: defaultEnv,
+    exists: defaultExists,
+    parseEnvFile: jest.fn(async () => defaultConfig),
+    repoRoot: "/repo",
+    run: defaultRun,
+    runInteractive: defaultRunInteractive,
+  }))()["exists"],
+}));
+jest.unstable_mockModule("../../src/lib/run.mjs", () => ({
+  default: (() => ({
+    env: defaultEnv,
+    exists: defaultExists,
+    parseEnvFile: jest.fn(async () => defaultConfig),
+    repoRoot: "/repo",
+    run: defaultRun,
+    runInteractive: defaultRunInteractive,
+  }))()["run"],
+}));
+jest.unstable_mockModule("../../src/lib/run-interactive.mjs", () => ({
+  default: (() => ({
+    env: defaultEnv,
+    exists: defaultExists,
+    parseEnvFile: jest.fn(async () => defaultConfig),
+    repoRoot: "/repo",
+    run: defaultRun,
+    runInteractive: defaultRunInteractive,
+  }))()["runInteractive"],
+}));
+jest.unstable_mockModule("../../src/lib/parse-env-file.mjs", () => ({
+  default: (() => ({
+    env: defaultEnv,
+    exists: defaultExists,
+    parseEnvFile: jest.fn(async () => defaultConfig),
+    repoRoot: "/repo",
+    run: defaultRun,
+    runInteractive: defaultRunInteractive,
+  }))()["parseEnvFile"],
 }));
 const { default: buildDebs } = await import("../../src/package-build/debs.mjs");
 const setup = (overrides = {}) => {

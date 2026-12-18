@@ -1,5 +1,5 @@
-import { atomicWrite } from "../../lib.mjs";
-import { withMetadataVersion } from "../../metadata/version.mjs";
+import { default as atomicWrite } from "../../lib/atomic-write.mjs";
+import { default as withMetadataVersion } from "../../metadata/version/with-version.mjs";
 
 export default async function writeActiveGeneration({
   metadataPath,

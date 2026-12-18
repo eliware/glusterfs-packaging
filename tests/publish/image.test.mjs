@@ -14,7 +14,18 @@ const run = jest.fn(async (_command, args) => {
 });
 const runInteractive = jest.fn(async () => {});
 jest.unstable_mockModule("node:fs/promises", () => fs);
-jest.unstable_mockModule("../../src/lib.mjs", () => ({ env, required, run, runInteractive }));
+jest.unstable_mockModule("../../src/lib/env.mjs", () => ({
+  default: (() => ({ env, required, run, runInteractive }))()["env"],
+}));
+jest.unstable_mockModule("../../src/lib/required.mjs", () => ({
+  default: (() => ({ env, required, run, runInteractive }))()["required"],
+}));
+jest.unstable_mockModule("../../src/lib/run.mjs", () => ({
+  default: (() => ({ env, required, run, runInteractive }))()["run"],
+}));
+jest.unstable_mockModule("../../src/lib/run-interactive.mjs", () => ({
+  default: (() => ({ env, required, run, runInteractive }))()["runInteractive"],
+}));
 const { default: publishImage } = await import("../../src/publish/image.mjs");
 const originalArgument = process.argv[2];
 

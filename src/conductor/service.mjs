@@ -1,6 +1,7 @@
 import path from "node:path";
-import { notifyConductor as defaultNotifyConductor } from "../discord-notifier.mjs";
-import { run as defaultRun, repoRoot } from "../lib.mjs";
+import { default as defaultNotifyConductor } from "../discord-notifier/notify.mjs";
+import { default as defaultRun } from "../lib/run.mjs";
+import { repoRoot } from "../lib/values.mjs";
 
 export default async function runConductorService(overrides = {}) {
   const processContext = overrides.process || process;

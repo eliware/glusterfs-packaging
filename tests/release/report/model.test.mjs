@@ -1,6 +1,6 @@
+import { METADATA_VERSION } from "../../../src/metadata/version/value.mjs";
 import { afterEach, expect, jest, test } from "@jest/globals";
 import buildReleaseReportModel from "../../../src/release/report/model.mjs";
-import { METADATA_VERSION } from "../../../src/metadata/version.mjs";
 
 afterEach(() => jest.useRealTimers());
 

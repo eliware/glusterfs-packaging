@@ -1,5 +1,8 @@
 import { readFile } from "node:fs/promises";
-import { env, required, run, runInteractive } from "../lib.mjs";
+import { default as env } from "../lib/env.mjs";
+import { default as required } from "../lib/required.mjs";
+import { default as run } from "../lib/run.mjs";
+import { default as runInteractive } from "../lib/run-interactive.mjs";
 
 export default async function publishImage(image = process.argv[2]) {
   image = required(image, "usage: publish-image.mjs IMAGE");

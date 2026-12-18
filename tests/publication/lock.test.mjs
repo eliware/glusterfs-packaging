@@ -28,8 +28,10 @@ const fs = {
 jest.unstable_mockModule("node:fs/promises", () => fs);
 jest.unstable_mockModule("node:crypto", () => ({ randomUUID: () => "lock-id" }));
 jest.unstable_mockModule("node:os", () => ({ default: { hostname: () => "test-host" } }));
-jest.unstable_mockModule("../../src/lib.mjs", () => ({
-  env: (_name, fallback) => String(staleAfter ?? fallback),
+jest.unstable_mockModule("../../src/lib/env.mjs", () => ({
+  default: (() => ({
+    env: (_name, fallback) => String(staleAfter ?? fallback),
+  }))()["env"],
 }));
 const { default: acquirePublicationLock } = await import("../../src/publication/lock.mjs");
 

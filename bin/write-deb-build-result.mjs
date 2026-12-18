@@ -1,7 +1,7 @@
 #!/usr/bin/env node
 import path from "node:path";
 import { readFile, writeFile } from "node:fs/promises";
-import { env } from "../src/lib.mjs";
+import { default as env } from "../src/lib/env.mjs";
 import createDebPackageBuildResult from "../src/package-build/result.mjs";
 
 const validation = JSON.parse(await readFile(env("VALIDATION_FILE"), "utf8"));

@@ -1,6 +1,6 @@
 import { writeFile } from "node:fs/promises";
-import { atomicWrite } from "../../lib.mjs";
-import { stringifyJson } from "../../serialization.mjs";
+import { default as atomicWrite } from "../../lib/atomic-write.mjs";
+import { default as stringifyJson } from "../../serialization/stringify-json.mjs";
 import assertMetadataDocument from "../version/assert/document.mjs";
 import withMetadataVersion from "../version/with-version.mjs";
 export default async function writeMetadata(file, value, { atomic = false, required = [] } = {}) {

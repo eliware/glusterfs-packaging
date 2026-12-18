@@ -2,7 +2,7 @@ import os from "node:os";
 import path from "node:path";
 import { randomUUID } from "node:crypto";
 import { mkdir, open, readFile, rm } from "node:fs/promises";
-import { env } from "../lib.mjs";
+import { default as env } from "../lib/env.mjs";
 const staleAfterMs = Number(env("PUBLICATION_LOCK_STALE_MS", 6 * 60 * 60 * 1000));
 export default async function acquirePublicationLock(publishRoot) {
   const metadataDir = path.join(publishRoot, "metadata");

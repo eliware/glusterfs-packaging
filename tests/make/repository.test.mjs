@@ -16,7 +16,37 @@ const lib = {
   runInteractive: jest.fn(async () => {}),
 };
 jest.unstable_mockModule("node:fs/promises", () => fs);
-jest.unstable_mockModule("../../src/lib.mjs", () => lib);
+jest.unstable_mockModule("../../src/lib/values.mjs", () => ({
+  execFileAsync: (() => lib)()["execFileAsync"],
+  repoRoot: (() => lib)()["repoRoot"],
+}));
+jest.unstable_mockModule("../../src/lib/env.mjs", () => ({ default: (() => lib)()["env"] }));
+jest.unstable_mockModule("../../src/lib/required.mjs", () => ({
+  default: (() => lib)()["required"],
+}));
+jest.unstable_mockModule("../../src/lib/exists.mjs", () => ({ default: (() => lib)()["exists"] }));
+jest.unstable_mockModule("../../src/lib/ensure-dir.mjs", () => ({
+  default: (() => lib)()["ensureDir"],
+}));
+jest.unstable_mockModule("../../src/lib/remove.mjs", () => ({ default: (() => lib)()["remove"] }));
+jest.unstable_mockModule("../../src/lib/copy.mjs", () => ({ default: (() => lib)()["copy"] }));
+jest.unstable_mockModule("../../src/lib/run.mjs", () => ({ default: (() => lib)()["run"] }));
+jest.unstable_mockModule("../../src/lib/run-interactive.mjs", () => ({
+  default: (() => lib)()["runInteractive"],
+}));
+jest.unstable_mockModule("../../src/lib/command-exists.mjs", () => ({
+  default: (() => lib)()["commandExists"],
+}));
+jest.unstable_mockModule("../../src/lib/parse-env-file.mjs", () => ({
+  default: (() => lib)()["parseEnvFile"],
+}));
+jest.unstable_mockModule("../../src/lib/temp-dir.mjs", () => ({
+  default: (() => lib)()["tempDir"],
+}));
+jest.unstable_mockModule("../../src/lib/files.mjs", () => ({ default: (() => lib)()["files"] }));
+jest.unstable_mockModule("../../src/lib/atomic-write.mjs", () => ({
+  default: (() => lib)()["atomicWrite"],
+}));
 const { default: makeRepository } = await import("../../src/make/repository.mjs");
 
 afterEach(() => {

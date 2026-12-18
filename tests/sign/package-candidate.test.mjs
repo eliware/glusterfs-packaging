@@ -7,12 +7,50 @@ const run = jest.fn(async () => ({ stdout: "public key" }));
 const interactive = jest.fn(async () => {});
 const writeFile = jest.fn(async () => {});
 const refresh = jest.fn(async () => {});
-jest.unstable_mockModule("../../src/lib.mjs", () => ({
-  env: (key, fallback = "") => settings[key] || fallback,
-  exists,
-  repoRoot: "/repo",
-  run,
-  runInteractive: interactive,
+jest.unstable_mockModule("../../src/lib/values.mjs", () => ({
+  repoRoot: (() => ({
+    env: (key, fallback = "") => settings[key] || fallback,
+    exists,
+    repoRoot: "/repo",
+    run,
+    runInteractive: interactive,
+  }))()["repoRoot"],
+}));
+jest.unstable_mockModule("../../src/lib/env.mjs", () => ({
+  default: (() => ({
+    env: (key, fallback = "") => settings[key] || fallback,
+    exists,
+    repoRoot: "/repo",
+    run,
+    runInteractive: interactive,
+  }))()["env"],
+}));
+jest.unstable_mockModule("../../src/lib/exists.mjs", () => ({
+  default: (() => ({
+    env: (key, fallback = "") => settings[key] || fallback,
+    exists,
+    repoRoot: "/repo",
+    run,
+    runInteractive: interactive,
+  }))()["exists"],
+}));
+jest.unstable_mockModule("../../src/lib/run.mjs", () => ({
+  default: (() => ({
+    env: (key, fallback = "") => settings[key] || fallback,
+    exists,
+    repoRoot: "/repo",
+    run,
+    runInteractive: interactive,
+  }))()["run"],
+}));
+jest.unstable_mockModule("../../src/lib/run-interactive.mjs", () => ({
+  default: (() => ({
+    env: (key, fallback = "") => settings[key] || fallback,
+    exists,
+    repoRoot: "/repo",
+    run,
+    runInteractive: interactive,
+  }))()["runInteractive"],
 }));
 jest.unstable_mockModule("node:fs/promises", () => ({ writeFile }));
 jest.unstable_mockModule("../../src/candidate-readiness/write.mjs", () => ({ default: refresh }));

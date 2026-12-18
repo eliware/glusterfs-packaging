@@ -2,7 +2,12 @@
 import path from "node:path";
 import { createReadStream } from "node:fs";
 import { copyFile, mkdir, readFile, readdir, rm, writeFile } from "node:fs/promises";
-import { env, exists, parseEnvFile, repoRoot, run, runInteractive } from "../lib.mjs";
+import { default as env } from "../lib/env.mjs";
+import { default as exists } from "../lib/exists.mjs";
+import { default as parseEnvFile } from "../lib/parse-env-file.mjs";
+import { repoRoot } from "../lib/values.mjs";
+import { default as run } from "../lib/run.mjs";
+import { default as runInteractive } from "../lib/run-interactive.mjs";
 import prepareDebSource from "./checkout.mjs";
 import adjustDebSource from "./patches/adjust.mjs";
 import updateDebChangelog from "./debs/changelog.mjs";

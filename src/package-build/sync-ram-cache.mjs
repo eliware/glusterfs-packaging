@@ -1,5 +1,5 @@
 import path from "node:path";
-import { runInteractive } from "../lib.mjs";
+import { default as runInteractive } from "../lib/run-interactive.mjs";
 
 export default async function syncRamCache({
   workspace = "/workspace",

@@ -1,5 +1,5 @@
 import { readFile, readdir } from "node:fs/promises";
-import { parseJson } from "../serialization.mjs";
+import { default as parseJson } from "../serialization/parse-json.mjs";
 import catalogEntries from "./entries.mjs";
 
 export default async function collectFailureTargets(directory, dependencies = {}) {

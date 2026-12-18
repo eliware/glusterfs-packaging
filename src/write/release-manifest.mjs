@@ -3,11 +3,10 @@ import { readFile as readFileText } from "node:fs/promises";
 import path from "node:path";
 import buildReleaseManifest from "./release-manifest/build.mjs";
 import signReleaseManifest from "./release-manifest/sign.mjs";
-import { env, runInteractive } from "../lib.mjs";
-import {
-  readMetadata as readMetadataFile,
-  writeMetadata as writeMetadataFile,
-} from "../metadata/io.mjs";
+import { default as env } from "../lib/env.mjs";
+import { default as runInteractive } from "../lib/run-interactive.mjs";
+import { default as readMetadataFile } from "../metadata/io/read.mjs";
+import { default as writeMetadataFile } from "../metadata/io/write.mjs";
 
 export default async function writeReleaseManifest(
   root,

@@ -1,6 +1,7 @@
 import { readFile } from "node:fs/promises";
-import { atomicWrite } from "../../lib.mjs";
-import { parseJson, stringifyJson } from "../../serialization.mjs";
+import { default as atomicWrite } from "../../lib/atomic-write.mjs";
+import { default as parseJson } from "../../serialization/parse-json.mjs";
+import { default as stringifyJson } from "../../serialization/stringify-json.mjs";
 import assertMetadataDocument from "../version/assert/document.mjs";
 import migrateMetadata from "../migrations/migrate.mjs";
 export default async function readMetadata(

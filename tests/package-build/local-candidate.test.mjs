@@ -13,11 +13,37 @@ const fs = {
 const run = jest.fn(async () => ({ stdout: "sha256sum glusterfs.rpm\n" }));
 const runInteractive = jest.fn(async () => {});
 jest.unstable_mockModule("node:fs/promises", () => fs);
-jest.unstable_mockModule("../../src/lib.mjs", () => ({
-  env: (name, fallback = "") => process.env[name] ?? fallback,
-  repoRoot: "/repo",
-  run,
-  runInteractive,
+jest.unstable_mockModule("../../src/lib/values.mjs", () => ({
+  repoRoot: (() => ({
+    env: (name, fallback = "") => process.env[name] ?? fallback,
+    repoRoot: "/repo",
+    run,
+    runInteractive,
+  }))()["repoRoot"],
+}));
+jest.unstable_mockModule("../../src/lib/env.mjs", () => ({
+  default: (() => ({
+    env: (name, fallback = "") => process.env[name] ?? fallback,
+    repoRoot: "/repo",
+    run,
+    runInteractive,
+  }))()["env"],
+}));
+jest.unstable_mockModule("../../src/lib/run.mjs", () => ({
+  default: (() => ({
+    env: (name, fallback = "") => process.env[name] ?? fallback,
+    repoRoot: "/repo",
+    run,
+    runInteractive,
+  }))()["run"],
+}));
+jest.unstable_mockModule("../../src/lib/run-interactive.mjs", () => ({
+  default: (() => ({
+    env: (name, fallback = "") => process.env[name] ?? fallback,
+    repoRoot: "/repo",
+    run,
+    runInteractive,
+  }))()["runInteractive"],
 }));
 
 Object.assign(process.env, {

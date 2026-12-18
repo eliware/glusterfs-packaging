@@ -4,7 +4,9 @@ const fs = { readFile: jest.fn() };
 const parseJson = jest.fn((text) => JSON.parse(text));
 const writeLocalImageResult = jest.fn(async () => {});
 jest.unstable_mockModule("node:fs/promises", () => fs);
-jest.unstable_mockModule("../../../src/serialization.mjs", () => ({ parseJson }));
+jest.unstable_mockModule("../../../src/serialization/parse-json.mjs", () => ({
+  default: (() => ({ parseJson }))()["parseJson"],
+}));
 jest.unstable_mockModule("../../../src/local-image/result/write/result.mjs", () => ({
   default: writeLocalImageResult,
 }));

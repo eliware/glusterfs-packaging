@@ -1,5 +1,5 @@
 import path from "node:path";
-import { exists } from "../../lib.mjs";
+import { default as exists } from "../../lib/exists.mjs";
 import { readdir } from "node:fs/promises";
 
 export default async function findAptReleaseFiles({

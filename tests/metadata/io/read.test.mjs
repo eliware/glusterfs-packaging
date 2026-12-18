@@ -1,14 +1,21 @@
 import { afterEach, beforeEach, test, expect, jest } from "@jest/globals";
 
-const fs = { readFile: jest.fn(async () => '{"version":1}') };
+const fs = { readFile: jest.fn(async () => '{"version":1}'), writeFile: jest.fn() };
 const atomicWrite = jest.fn(async () => {});
 const parseJson = jest.fn((value) => JSON.parse(value));
 const stringifyJson = jest.fn((value) => JSON.stringify(value));
 const assertMetadataDocument = jest.fn((value) => value);
 const migrateMetadata = jest.fn(async (document) => ({ document, changed: false }));
 jest.unstable_mockModule("node:fs/promises", () => fs);
-jest.unstable_mockModule("../../../src/lib.mjs", () => ({ atomicWrite }));
-jest.unstable_mockModule("../../../src/serialization.mjs", () => ({ parseJson, stringifyJson }));
+jest.unstable_mockModule("../../../src/lib/atomic-write.mjs", () => ({
+  default: (() => ({ atomicWrite }))()["atomicWrite"],
+}));
+jest.unstable_mockModule("../../../src/serialization/parse-json.mjs", () => ({
+  default: (() => ({ parseJson, stringifyJson }))()["parseJson"],
+}));
+jest.unstable_mockModule("../../../src/serialization/stringify-json.mjs", () => ({
+  default: (() => ({ parseJson, stringifyJson }))()["stringifyJson"],
+}));
 jest.unstable_mockModule("../../../src/metadata/version/assert/document.mjs", () => ({
   default: assertMetadataDocument,
 }));

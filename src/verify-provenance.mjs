@@ -1,7 +1,7 @@
 import { createHash } from "node:crypto";
 import { readFile as read, stat as getStat } from "node:fs/promises";
 import path from "node:path";
-import { run as runCommand } from "./lib.mjs";
+import { default as runCommand } from "./lib/run.mjs";
 import verifyProvenanceSignature from "./verify-provenance/signature.mjs";
 import resolveProvenancePath from "./verify-provenance/paths.mjs";
 

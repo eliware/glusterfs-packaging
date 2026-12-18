@@ -1,4 +1,4 @@
-import { publicationFile } from "../publication/paths.mjs";
+import { default as publicationFile } from "../publication/paths/file.mjs";
 import path from "node:path";
 
 export default async function selectLaneImageJobs({

@@ -9,7 +9,12 @@ const execute = jest.fn(async (_command, args) =>
   args[0] === "status" ? { stdout: "M package.deb\n" } : { stdout: "main\n" },
 );
 jest.unstable_mockModule("node:fs/promises", () => ({ readdir: list, readFile: read }));
-jest.unstable_mockModule("../src/lib.mjs", () => ({ env: readEnv, run: execute }));
+jest.unstable_mockModule("../src/lib/env.mjs", () => ({
+  default: (() => ({ env: readEnv, run: execute }))()["env"],
+}));
+jest.unstable_mockModule("../src/lib/run.mjs", () => ({
+  default: (() => ({ env: readEnv, run: execute }))()["run"],
+}));
 const { default: commitPublishRepository } = await import("../src/commit-publish-repository.mjs");
 
 afterEach(() => {

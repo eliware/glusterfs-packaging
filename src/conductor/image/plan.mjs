@@ -1,6 +1,7 @@
-import { env, exists } from "../../lib.mjs";
-import { imageTargetsForLane } from "../../lane-config.mjs";
-import { publicationFile } from "../../publication/paths.mjs";
+import { default as env } from "../../lib/env.mjs";
+import { default as exists } from "../../lib/exists.mjs";
+import { default as imageTargetsForLane } from "../../lane-config/image-targets.mjs";
+import { default as publicationFile } from "../../publication/paths/file.mjs";
 export default async function logPlannedImages({ checkpoint, imageInputsMatch, lane, log }) {
   for (const [distribution, baseKey, repositoryName] of imageTargetsForLane(lane)) {
     const imageCheckpoint = checkpoint.images?.[distribution];

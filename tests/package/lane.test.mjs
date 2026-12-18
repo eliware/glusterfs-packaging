@@ -14,12 +14,35 @@ const signCandidate = jest.fn(async () => false);
 jest.unstable_mockModule("../../src/sign/package-candidate.mjs", () => ({
   default: signCandidate,
 }));
-jest.unstable_mockModule("../../src/lib.mjs", () => ({ env, exists }));
-jest.unstable_mockModule("../../src/candidate-readiness.mjs", () => ({ waitForCandidate }));
-jest.unstable_mockModule("../../src/package/validation.mjs", () => ({
-  mergePackageSmoke2Records: merge,
-  packageSmoke2Passed: passed,
-  packageSmoke2Targets: targets,
+jest.unstable_mockModule("../../src/lib/env.mjs", () => ({
+  default: (() => ({ env, exists }))()["env"],
+}));
+jest.unstable_mockModule("../../src/lib/exists.mjs", () => ({
+  default: (() => ({ env, exists }))()["exists"],
+}));
+jest.unstable_mockModule("../../src/candidate-readiness/wait.mjs", () => ({
+  default: (() => ({ waitForCandidate }))()["waitForCandidate"],
+}));
+jest.unstable_mockModule("../../src/package/validation/targets.mjs", () => ({
+  default: (() => ({
+    mergePackageSmoke2Records: merge,
+    packageSmoke2Passed: passed,
+    packageSmoke2Targets: targets,
+  }))()["packageSmoke2Targets"],
+}));
+jest.unstable_mockModule("../../src/package/validation/passed.mjs", () => ({
+  default: (() => ({
+    mergePackageSmoke2Records: merge,
+    packageSmoke2Passed: passed,
+    packageSmoke2Targets: targets,
+  }))()["packageSmoke2Passed"],
+}));
+jest.unstable_mockModule("../../src/package/validation/merge/smoke2-records.mjs", () => ({
+  default: (() => ({
+    mergePackageSmoke2Records: merge,
+    packageSmoke2Passed: passed,
+    packageSmoke2Targets: targets,
+  }))()["mergePackageSmoke2Records"],
 }));
 jest.unstable_mockModule("../../src/package/lane-target.mjs", () => ({ default: runTarget }));
 const { default: runPackageSmoke2 } = await import("../../src/package/lane.mjs");

@@ -32,14 +32,82 @@ const parseEnvFile = jest.fn(async () => ({
   SELINUX_REPOSITORY: "https://example.test/selinux",
 }));
 jest.unstable_mockModule("node:fs/promises", () => fs);
-jest.unstable_mockModule("../../src/lib.mjs", () => ({
-  commandExists: jest.fn(async () => true),
-  env,
-  exists,
-  parseEnvFile,
-  repoRoot: "/repo",
-  run,
-  runInteractive,
+jest.unstable_mockModule("../../src/lib/values.mjs", () => ({
+  repoRoot: (() => ({
+    commandExists: jest.fn(async () => true),
+    env,
+    exists,
+    parseEnvFile,
+    repoRoot: "/repo",
+    run,
+    runInteractive,
+  }))()["repoRoot"],
+}));
+jest.unstable_mockModule("../../src/lib/env.mjs", () => ({
+  default: (() => ({
+    commandExists: jest.fn(async () => true),
+    env,
+    exists,
+    parseEnvFile,
+    repoRoot: "/repo",
+    run,
+    runInteractive,
+  }))()["env"],
+}));
+jest.unstable_mockModule("../../src/lib/exists.mjs", () => ({
+  default: (() => ({
+    commandExists: jest.fn(async () => true),
+    env,
+    exists,
+    parseEnvFile,
+    repoRoot: "/repo",
+    run,
+    runInteractive,
+  }))()["exists"],
+}));
+jest.unstable_mockModule("../../src/lib/run.mjs", () => ({
+  default: (() => ({
+    commandExists: jest.fn(async () => true),
+    env,
+    exists,
+    parseEnvFile,
+    repoRoot: "/repo",
+    run,
+    runInteractive,
+  }))()["run"],
+}));
+jest.unstable_mockModule("../../src/lib/run-interactive.mjs", () => ({
+  default: (() => ({
+    commandExists: jest.fn(async () => true),
+    env,
+    exists,
+    parseEnvFile,
+    repoRoot: "/repo",
+    run,
+    runInteractive,
+  }))()["runInteractive"],
+}));
+jest.unstable_mockModule("../../src/lib/command-exists.mjs", () => ({
+  default: (() => ({
+    commandExists: jest.fn(async () => true),
+    env,
+    exists,
+    parseEnvFile,
+    repoRoot: "/repo",
+    run,
+    runInteractive,
+  }))()["commandExists"],
+}));
+jest.unstable_mockModule("../../src/lib/parse-env-file.mjs", () => ({
+  default: (() => ({
+    commandExists: jest.fn(async () => true),
+    env,
+    exists,
+    parseEnvFile,
+    repoRoot: "/repo",
+    run,
+    runInteractive,
+  }))()["parseEnvFile"],
 }));
 jest.unstable_mockModule("../../src/python-patch.mjs", () => ({ default: () => "skip" }));
 jest.unstable_mockModule("../../src/package-build/rpms/prepare-source.mjs", () => ({

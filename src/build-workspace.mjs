@@ -1,6 +1,11 @@
 import path from "node:path";
 import { mkdir } from "node:fs/promises";
-import { env, exists, parseEnvFile, repoRoot, remove, runInteractive } from "./lib.mjs";
+import { default as env } from "./lib/env.mjs";
+import { default as exists } from "./lib/exists.mjs";
+import { default as parseEnvFile } from "./lib/parse-env-file.mjs";
+import { repoRoot } from "./lib/values.mjs";
+import { default as remove } from "./lib/remove.mjs";
+import { default as runInteractive } from "./lib/run-interactive.mjs";
 
 export default async function buildWorkspace(dependencies = {}) {
   const {

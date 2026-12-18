@@ -7,7 +7,8 @@ import {
 } from "node:fs/promises";
 import path from "node:path";
 import { randomUUID } from "node:crypto";
-import { env as readEnv, run as runCommand } from "./lib.mjs";
+import { default as readEnv } from "./lib/env.mjs";
+import { default as runCommand } from "./lib/run.mjs";
 import rotateBackupGenerations from "./backup/rotate-generations.mjs";
 import retryBackupOperation from "./backup/retry.mjs";
 import listNumberedBackupGenerations from "./backup/generations.mjs";

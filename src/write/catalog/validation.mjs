@@ -1,4 +1,4 @@
-import { assertValidationRecord } from "../../validation-schema.mjs";
+import { default as assertValidationRecord } from "../../validation-schema/assert-record.mjs";
 
 export default async function loadCatalogValidations({
   args,

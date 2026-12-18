@@ -31,15 +31,49 @@ jest.unstable_mockModule("node:fs/promises", () => ({
   readFile: read,
   writeFile: write,
 }));
-jest.unstable_mockModule("../../src/lib.mjs", () => ({
-  env: readEnv,
-  exists: has,
-  repoRoot: "/repo",
-  runInteractive: executeInteractive,
+jest.unstable_mockModule("../../src/lib/values.mjs", () => ({
+  repoRoot: (() => ({
+    env: readEnv,
+    exists: has,
+    repoRoot: "/repo",
+    runInteractive: executeInteractive,
+  }))()["repoRoot"],
 }));
-jest.unstable_mockModule("../../src/validation-schema.mjs", () => ({
-  assertValidationRecord: assertRecord,
-  markPublicationVerified: markVerified,
+jest.unstable_mockModule("../../src/lib/env.mjs", () => ({
+  default: (() => ({
+    env: readEnv,
+    exists: has,
+    repoRoot: "/repo",
+    runInteractive: executeInteractive,
+  }))()["env"],
+}));
+jest.unstable_mockModule("../../src/lib/exists.mjs", () => ({
+  default: (() => ({
+    env: readEnv,
+    exists: has,
+    repoRoot: "/repo",
+    runInteractive: executeInteractive,
+  }))()["exists"],
+}));
+jest.unstable_mockModule("../../src/lib/run-interactive.mjs", () => ({
+  default: (() => ({
+    env: readEnv,
+    exists: has,
+    repoRoot: "/repo",
+    runInteractive: executeInteractive,
+  }))()["runInteractive"],
+}));
+jest.unstable_mockModule("../../src/validation-schema/assert-record.mjs", () => ({
+  default: (() => ({
+    assertValidationRecord: assertRecord,
+    markPublicationVerified: markVerified,
+  }))()["assertValidationRecord"],
+}));
+jest.unstable_mockModule("../../src/validation-schema/mark-publication-verified.mjs", () => ({
+  default: (() => ({
+    assertValidationRecord: assertRecord,
+    markPublicationVerified: markVerified,
+  }))()["markPublicationVerified"],
 }));
 const { default: publishCandidate } = await import("../../src/publish/package-candidate.mjs");
 

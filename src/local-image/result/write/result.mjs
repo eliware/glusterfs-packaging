@@ -1,5 +1,5 @@
 import { readFile, rm } from "node:fs/promises";
-import { parseJson } from "../../../serialization.mjs";
+import { default as parseJson } from "../../../serialization/parse-json.mjs";
 import writeAtomic from "./atomic.mjs";
 import publicationStateFile from "../publication-state-file.mjs";
 import imageFields from "../fields.mjs";

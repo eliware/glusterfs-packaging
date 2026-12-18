@@ -1,5 +1,8 @@
 import path from "node:path";
-import { exists, env, repoRoot, run } from "./lib.mjs";
+import { default as exists } from "./lib/exists.mjs";
+import { default as env } from "./lib/env.mjs";
+import { repoRoot } from "./lib/values.mjs";
+import { default as run } from "./lib/run.mjs";
 
 export default async function runLocalPackageSmoke(dependencies = {}) {
   const {

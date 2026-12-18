@@ -10,13 +10,65 @@ const removePath = jest.fn(async () => {});
 const executeInteractive = jest.fn(async () => {});
 const log = jest.fn();
 jest.unstable_mockModule("node:fs/promises", () => ({ mkdir }));
-jest.unstable_mockModule("../src/lib.mjs", () => ({
-  env: readEnv,
-  exists: has,
-  parseEnvFile: parse,
-  repoRoot: "/repo",
-  remove: removePath,
-  runInteractive: executeInteractive,
+jest.unstable_mockModule("../src/lib/values.mjs", () => ({
+  repoRoot: (() => ({
+    env: readEnv,
+    exists: has,
+    parseEnvFile: parse,
+    repoRoot: "/repo",
+    remove: removePath,
+    runInteractive: executeInteractive,
+  }))()["repoRoot"],
+}));
+jest.unstable_mockModule("../src/lib/env.mjs", () => ({
+  default: (() => ({
+    env: readEnv,
+    exists: has,
+    parseEnvFile: parse,
+    repoRoot: "/repo",
+    remove: removePath,
+    runInteractive: executeInteractive,
+  }))()["env"],
+}));
+jest.unstable_mockModule("../src/lib/exists.mjs", () => ({
+  default: (() => ({
+    env: readEnv,
+    exists: has,
+    parseEnvFile: parse,
+    repoRoot: "/repo",
+    remove: removePath,
+    runInteractive: executeInteractive,
+  }))()["exists"],
+}));
+jest.unstable_mockModule("../src/lib/remove.mjs", () => ({
+  default: (() => ({
+    env: readEnv,
+    exists: has,
+    parseEnvFile: parse,
+    repoRoot: "/repo",
+    remove: removePath,
+    runInteractive: executeInteractive,
+  }))()["remove"],
+}));
+jest.unstable_mockModule("../src/lib/run-interactive.mjs", () => ({
+  default: (() => ({
+    env: readEnv,
+    exists: has,
+    parseEnvFile: parse,
+    repoRoot: "/repo",
+    remove: removePath,
+    runInteractive: executeInteractive,
+  }))()["runInteractive"],
+}));
+jest.unstable_mockModule("../src/lib/parse-env-file.mjs", () => ({
+  default: (() => ({
+    env: readEnv,
+    exists: has,
+    parseEnvFile: parse,
+    repoRoot: "/repo",
+    remove: removePath,
+    runInteractive: executeInteractive,
+  }))()["parseEnvFile"],
 }));
 const { default: buildWorkspace } = await import("../src/build-workspace.mjs");
 

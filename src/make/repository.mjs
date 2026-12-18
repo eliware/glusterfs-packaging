@@ -1,6 +1,10 @@
 import path from "node:path";
 import { copyFile, mkdir, readdir, writeFile } from "node:fs/promises";
-import { repoRoot, exists, remove, run, runInteractive } from "../lib.mjs";
+import { repoRoot } from "../lib/values.mjs";
+import { default as exists } from "../lib/exists.mjs";
+import { default as remove } from "../lib/remove.mjs";
+import { default as run } from "../lib/run.mjs";
+import { default as runInteractive } from "../lib/run-interactive.mjs";
 
 export default async function makeRepository(
   versionDir = process.argv[2] || path.join(repoRoot, "artifacts/el10/x86_64/stable"),

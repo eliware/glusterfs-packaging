@@ -1,7 +1,10 @@
 #!/usr/bin/env node
 import path from "node:path";
 import { readdir } from "node:fs/promises";
-import { env, repoRoot, run, runInteractive } from "../src/lib.mjs";
+import { default as env } from "../src/lib/env.mjs";
+import { repoRoot } from "../src/lib/values.mjs";
+import { default as run } from "../src/lib/run.mjs";
+import { default as runInteractive } from "../src/lib/run-interactive.mjs";
 import writePackageSmokeValidation from "../src/package/smoke-validation.mjs";
 
 const smokeMount = "/" + ["tmp", "gluster-smoke"].join("/");

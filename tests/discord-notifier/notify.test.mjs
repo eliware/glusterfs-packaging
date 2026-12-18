@@ -4,7 +4,7 @@ let webhook = "";
 const sendMessage = jest.fn(async () => ({ ok: true, status: 204 }));
 const env = jest.fn((_name, fallback) => webhook || fallback);
 jest.unstable_mockModule("@eliware/discord-webhook", () => ({ sendMessage }));
-jest.unstable_mockModule("../../src/lib.mjs", () => ({ env }));
+jest.unstable_mockModule("../../src/lib/env.mjs", () => ({ default: (() => ({ env }))()["env"] }));
 const { default: notifyConductor } = await import("../../src/discord-notifier/notify.mjs");
 
 afterEach(() => {

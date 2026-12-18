@@ -1,7 +1,10 @@
 #!/usr/bin/env node
 import path from "node:path";
 import { readFile } from "node:fs/promises";
-import { env, exists, repoRoot, run } from "../src/lib.mjs";
+import { default as env } from "../src/lib/env.mjs";
+import { default as exists } from "../src/lib/exists.mjs";
+import { repoRoot } from "../src/lib/values.mjs";
+import { default as run } from "../src/lib/run.mjs";
 import writePackageSmokeValidation from "../src/package/smoke-validation.mjs";
 import createSelinuxSmokeCheck from "../src/package/smoke/selinux.mjs";
 import buildRpmSmokeLifecycle from "../src/package/smoke/rpm-lifecycle.mjs";

@@ -26,9 +26,17 @@ jest.unstable_mockModule("node:fs/promises", () => ({
   rm: removePath,
   writeFile: write,
 }));
-jest.unstable_mockModule("../../src/lib.mjs", () => ({
-  repoRoot: "/repo",
-  runInteractive: executeInteractive,
+jest.unstable_mockModule("../../src/lib/values.mjs", () => ({
+  repoRoot: (() => ({
+    repoRoot: "/repo",
+    runInteractive: executeInteractive,
+  }))()["repoRoot"],
+}));
+jest.unstable_mockModule("../../src/lib/run-interactive.mjs", () => ({
+  default: (() => ({
+    repoRoot: "/repo",
+    runInteractive: executeInteractive,
+  }))()["runInteractive"],
 }));
 const { default: writePackageProvenance } = await import("../../src/write/package-provenance.mjs");
 

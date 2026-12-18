@@ -1,5 +1,6 @@
 import { readdir, readFile } from "node:fs/promises";
-import { env, run } from "./lib.mjs";
+import { default as env } from "./lib/env.mjs";
+import { default as run } from "./lib/run.mjs";
 import readPublishedGeneration from "./repository/generation.mjs";
 
 export default async function commitPublishRepository(dependencies = {}) {

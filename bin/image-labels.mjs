@@ -1,7 +1,7 @@
 import { readFile, writeFile } from "node:fs/promises";
 import { pathToFileURL } from "node:url";
-import { run } from "../src/lib.mjs";
-import { assertMetadataVersion } from "../src/metadata/version.mjs";
+import { default as run } from "../src/lib/run.mjs";
+import { default as assertMetadataVersion } from "../src/metadata/version/assert/version.mjs";
 import expectedImageLabels from "../src/image/labels/expected.mjs";
 import validateImageLabels from "../src/image/labels/validate.mjs";
 if (process.argv[1] && import.meta.url === pathToFileURL(process.argv[1]).href) {

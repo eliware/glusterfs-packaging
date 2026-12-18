@@ -1,6 +1,8 @@
 import path from "node:path";
 import { copyFile, mkdir } from "node:fs/promises";
-import { exists, run, runInteractive } from "../lib.mjs";
+import { default as exists } from "../lib/exists.mjs";
+import { default as run } from "../lib/run.mjs";
+import { default as runInteractive } from "../lib/run-interactive.mjs";
 
 export default async function stageRamWorkspace({
   format,

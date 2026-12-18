@@ -109,3 +109,125 @@ test("uses checkpoint fallbacks when a fulfilled result omits build and image fi
     url: "",
   });
 });
+
+import {
+  test as m_src_release_report_mjs_test,
+  expect as m_src_release_report_mjs_expect,
+} from "@jest/globals";
+import { default as m_src_release_report_mjs_buildPlatformData } from "../../../src/release/report/platform-data.mjs";
+m_src_release_report_mjs_test(
+  "release report aggregates package and image lanes by platform",
+  () => {
+    const data = m_src_release_report_mjs_buildPlatformData([
+      {
+        id: "epel10-stable",
+        status: "published",
+        source_commit: "abcdef1234567890",
+        build: {
+          package_format: "rpm",
+          channel: "stable",
+          version: "11.2",
+          source_commit: "abcdef1234567890",
+        },
+        package: {
+          validation: {
+            checks: {
+              install: {
+                status: "passed",
+              },
+            },
+          },
+        },
+        images: {
+          "centos-stream": {
+            result: {
+              distribution: "centos-stream",
+              image: "ghcr.io/eliware/centos10-gluster:11.2",
+              container_validation: {
+                checks: {
+                  cli_available: {
+                    status: "passed",
+                  },
+                },
+              },
+            },
+          },
+        },
+      },
+    ]);
+    m_src_release_report_mjs_expect(data.platforms).toEqual(
+      m_src_release_report_mjs_expect.arrayContaining([
+        m_src_release_report_mjs_expect.objectContaining({
+          id: "centos-stream",
+          packages: [
+            m_src_release_report_mjs_expect.objectContaining({
+              format: "RPM",
+              version: "11.2",
+            }),
+          ],
+          images: [
+            m_src_release_report_mjs_expect.objectContaining({
+              image: "ghcr.io/eliware/centos10-gluster:11.2",
+            }),
+          ],
+        }),
+        m_src_release_report_mjs_expect.objectContaining({
+          id: "rocky",
+          packages: [
+            m_src_release_report_mjs_expect.objectContaining({
+              format: "RPM",
+              version: "11.2",
+            }),
+          ],
+        }),
+      ]),
+    );
+    m_src_release_report_mjs_expect(data.validation).toEqual({
+      passed: 2,
+      total: 2,
+    });
+  },
+);
+m_src_release_report_mjs_test(
+  "release report retains successful images and records partial target failures",
+  () => {
+    const data = m_src_release_report_mjs_buildPlatformData([
+      {
+        id: "epel10-rolling",
+        status: "partial",
+        build: {
+          package_format: "rpm",
+          channel: "preview",
+          version: "rolling",
+        },
+        images: {
+          "centos-stream": {
+            result: {
+              distribution: "centos-stream",
+              image: "centos",
+              digest: "sha256:ok",
+            },
+          },
+        },
+        image_failures: [
+          {
+            distribution: "rocky",
+            error: "EPEL metadata unavailable",
+          },
+        ],
+      },
+    ]);
+    m_src_release_report_mjs_expect(data.platforms).toEqual(
+      m_src_release_report_mjs_expect.arrayContaining([
+        m_src_release_report_mjs_expect.objectContaining({
+          id: "centos-stream",
+          images: [m_src_release_report_mjs_expect.anything()],
+        }),
+        m_src_release_report_mjs_expect.objectContaining({
+          id: "rocky",
+          failures: ["rocky: EPEL metadata unavailable"],
+        }),
+      ]),
+    );
+  },
+);

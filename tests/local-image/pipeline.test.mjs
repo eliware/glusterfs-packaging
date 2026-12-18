@@ -15,22 +15,72 @@ const smoke = jest.fn(async () => {});
 const publish = jest.fn(async () => {});
 const writeResult = jest.fn(async () => {});
 const writePending = jest.fn(async () => {});
-jest.unstable_mockModule("../../src/lib.mjs", () => ({
-  env: readEnv,
-  repoRoot: "/repo",
-  run: execute,
-  runInteractive: executeInteractive,
-  tempDir: tempDirectory,
+jest.unstable_mockModule("../../src/lib/values.mjs", () => ({
+  repoRoot: (() => ({
+    env: readEnv,
+    repoRoot: "/repo",
+    run: execute,
+    runInteractive: executeInteractive,
+    tempDir: tempDirectory,
+  }))()["repoRoot"],
+}));
+jest.unstable_mockModule("../../src/lib/env.mjs", () => ({
+  default: (() => ({
+    env: readEnv,
+    repoRoot: "/repo",
+    run: execute,
+    runInteractive: executeInteractive,
+    tempDir: tempDirectory,
+  }))()["env"],
+}));
+jest.unstable_mockModule("../../src/lib/run.mjs", () => ({
+  default: (() => ({
+    env: readEnv,
+    repoRoot: "/repo",
+    run: execute,
+    runInteractive: executeInteractive,
+    tempDir: tempDirectory,
+  }))()["run"],
+}));
+jest.unstable_mockModule("../../src/lib/run-interactive.mjs", () => ({
+  default: (() => ({
+    env: readEnv,
+    repoRoot: "/repo",
+    run: execute,
+    runInteractive: executeInteractive,
+    tempDir: tempDirectory,
+  }))()["runInteractive"],
+}));
+jest.unstable_mockModule("../../src/lib/temp-dir.mjs", () => ({
+  default: (() => ({
+    env: readEnv,
+    repoRoot: "/repo",
+    run: execute,
+    runInteractive: executeInteractive,
+    tempDir: tempDirectory,
+  }))()["tempDir"],
 }));
 jest.unstable_mockModule("../../src/local-image/config.mjs", () => ({ default: requireValue }));
-jest.unstable_mockModule("../../src/local-image/build.mjs", () => ({ buildLocalImage: build }));
-jest.unstable_mockModule("../../src/local-image/smoke.mjs", () => ({ default: smoke }));
-jest.unstable_mockModule("../../src/local-image/publish.mjs", () => ({
-  publishLocalImage: publish,
+jest.unstable_mockModule("../../src/local-image/build-stages/run.mjs", () => ({
+  default: (() => ({ buildLocalImage: build }))()["buildLocalImage"],
 }));
-jest.unstable_mockModule("../../src/local-image/result.mjs", () => ({
-  writeLocalImageResult: writeResult,
-  writePendingImagePublication: writePending,
+jest.unstable_mockModule("../../src/local-image/smoke.mjs", () => ({ default: smoke }));
+jest.unstable_mockModule("../../src/local-image/publish/run.mjs", () => ({
+  default: (() => ({
+    publishLocalImage: publish,
+  }))()["publishLocalImage"],
+}));
+jest.unstable_mockModule("../../src/local-image/result/pending.mjs", () => ({
+  default: (() => ({
+    writeLocalImageResult: writeResult,
+    writePendingImagePublication: writePending,
+  }))()["writePendingImagePublication"],
+}));
+jest.unstable_mockModule("../../src/local-image/result/write/result.mjs", () => ({
+  default: (() => ({
+    writeLocalImageResult: writeResult,
+    writePendingImagePublication: writePending,
+  }))()["writeLocalImageResult"],
 }));
 const { default: buildPublishLocalImage } = await import("../../src/local-image/pipeline.mjs");
 

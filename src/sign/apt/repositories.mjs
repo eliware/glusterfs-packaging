@@ -1,4 +1,6 @@
-import { exists, env, run } from "../../lib.mjs";
+import { default as exists } from "../../lib/exists.mjs";
+import { default as env } from "../../lib/env.mjs";
+import { default as run } from "../../lib/run.mjs";
 import findAptReleaseFiles from "./release-files.mjs";
 import signAptRelease from "./release.mjs";
 

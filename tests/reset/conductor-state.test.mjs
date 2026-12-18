@@ -1,6 +1,6 @@
+import { METADATA_VERSION } from "../../src/metadata/version/value.mjs";
 import { expect, jest, test } from "@jest/globals";
 import resetConductorState from "../../src/reset/conductor-state.mjs";
-import { METADATA_VERSION } from "../../src/metadata/version.mjs";
 
 test("replaces conductor state with the empty versioned record", async () => {
   const write = jest.fn();

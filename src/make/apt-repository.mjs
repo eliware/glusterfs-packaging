@@ -1,6 +1,7 @@
 import path from "node:path";
 import { writeFile } from "node:fs/promises";
-import { env, run } from "../lib.mjs";
+import { default as env } from "../lib/env.mjs";
+import { default as run } from "../lib/run.mjs";
 import signAptRelease from "../sign/apt/release.mjs";
 import buildAptPackageIndex from "./apt/index.mjs";
 

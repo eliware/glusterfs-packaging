@@ -1,5 +1,5 @@
 import removeChildren from "./children.mjs";
-import { METADATA_VERSION } from "../metadata/version.mjs";
+import { METADATA_VERSION } from "../metadata/version/value.mjs";
 
 export default async function resetConductorState({
   conductorRoot,

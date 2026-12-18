@@ -1,10 +1,15 @@
 import path from "node:path";
-import { env, repoRoot, run, runInteractive, tempDir } from "../lib.mjs";
+import { default as env } from "../lib/env.mjs";
+import { repoRoot } from "../lib/values.mjs";
+import { default as run } from "../lib/run.mjs";
+import { default as runInteractive } from "../lib/run-interactive.mjs";
+import { default as tempDir } from "../lib/temp-dir.mjs";
 import required from "../local-image/config.mjs";
-import { buildLocalImage } from "../local-image/build.mjs";
+import { default as buildLocalImage } from "./build-stages/run.mjs";
 import smokeTestLocalImage from "../local-image/smoke.mjs";
-import { publishLocalImage } from "../local-image/publish.mjs";
-import { writeLocalImageResult, writePendingImagePublication } from "../local-image/result.mjs";
+import { default as publishLocalImage } from "./publish/run.mjs";
+import { default as writeLocalImageResult } from "./result/write/result.mjs";
+import { default as writePendingImagePublication } from "./result/pending.mjs";
 
 export default async function buildPublishLocalImage(dependencies = {}) {
   const {

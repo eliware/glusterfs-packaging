@@ -1,5 +1,12 @@
 # Release Notes
 
+## 20.1.0 — 2026-12-15
+
+### Changed
+
+- Update the shared test and webhook dependencies.
+- Limit the test harness glob and minimatch dependencies.
+
 ## 19.0.0 — 2026-12-15
 
 ### Changed

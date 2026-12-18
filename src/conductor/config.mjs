@@ -1,5 +1,5 @@
 import path from "node:path";
-import { env } from "../lib.mjs";
+import { default as env } from "../lib/env.mjs";
 export default function createConductorConfig({ cliArgs, cliNoRebuild, cliSkipPublication }) {
   if (cliArgs.get("candidate-path") || cliArgs.get("candidate"))
     process.env.CONDUCTOR_WORKSPACE_ROOT =

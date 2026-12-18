@@ -1,11 +1,9 @@
 import { readdir, readFile, rename, writeFile } from "node:fs/promises";
 import path from "node:path";
-import {
-  compareStatusReports,
-  createStatusDocument,
-  filterDisplayedStatusReports,
-  formatStatusLine,
-} from "../conductor-status.mjs";
+import { default as compareStatusReports } from "../conductor-status/compare.mjs";
+import { default as createStatusDocument } from "../conductor-status/document.mjs";
+import { default as filterDisplayedStatusReports } from "../conductor-status/filter.mjs";
+import { default as formatStatusLine } from "../conductor-status/line.mjs";
 export default function createConductorStatus({ directory, runId, log }) {
   let reporter;
   const report = async () => {

@@ -1,5 +1,6 @@
 #!/usr/bin/env node
-import { env, run } from "../src/lib.mjs";
+import { default as env } from "../src/lib/env.mjs";
+import { default as run } from "../src/lib/run.mjs";
 import writePackageSmokeValidation from "../src/package/smoke-validation.mjs";
 import buildDebSmokeLifecycle from "../src/package/smoke/deb-lifecycle.mjs";
 

@@ -1,6 +1,9 @@
 import path from "node:path";
 import { cp, mkdir, readdir, rm, writeFile } from "node:fs/promises";
-import { env, repoRoot, run, runInteractive } from "../lib.mjs";
+import { default as env } from "../lib/env.mjs";
+import { repoRoot } from "../lib/values.mjs";
+import { default as run } from "../lib/run.mjs";
+import { default as runInteractive } from "../lib/run-interactive.mjs";
 import publishSignedRepository from "./repository/publication.mjs";
 import signRpmRepositoryArtifacts from "./repository/artifacts.mjs";
 

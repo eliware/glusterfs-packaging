@@ -18,7 +18,12 @@ jest.unstable_mockModule("node:fs/promises", () => ({
   rm: removePath,
   writeFile: write,
 }));
-jest.unstable_mockModule("../../src/lib.mjs", () => ({ env: readEnv, run: execute }));
+jest.unstable_mockModule("../../src/lib/env.mjs", () => ({
+  default: (() => ({ env: readEnv, run: execute }))()["env"],
+}));
+jest.unstable_mockModule("../../src/lib/run.mjs", () => ({
+  default: (() => ({ env: readEnv, run: execute }))()["run"],
+}));
 const { default: makeAptRepository } = await import("../../src/make/apt-repository.mjs");
 
 const reset = () => {

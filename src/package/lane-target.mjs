@@ -1,8 +1,9 @@
 import path from "node:path";
 import { mkdir, readFile } from "node:fs/promises";
-import { env, run } from "../lib.mjs";
-import { mergePackageSmoke2Records } from "./validation.mjs";
-import { assertValidationRecord } from "../validation-schema.mjs";
+import { default as env } from "../lib/env.mjs";
+import { default as run } from "../lib/run.mjs";
+import { default as mergePackageSmoke2Records } from "./validation/merge/smoke2-records.mjs";
+import { default as assertValidationRecord } from "../validation-schema/assert-record.mjs";
 
 export default async function runPackageSmoke2Target({
   lane,

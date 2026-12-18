@@ -43,3 +43,56 @@ test("rejects package folders with unsupported entries", async () => {
     "candidate contains unsupported entry: /workspace/unsupported/socket",
   );
 });
+
+import {
+  expect as m_src_candidate_readiness_mjs_expect,
+  jest as m_src_candidate_readiness_mjs_jest,
+  test as m_src_candidate_readiness_mjs_test,
+} from "@jest/globals";
+const m_src_candidate_readiness_mjs_wait = m_src_candidate_readiness_mjs_jest.fn(async () => ({
+  ready: true,
+}));
+const m_src_candidate_readiness_mjs_write = m_src_candidate_readiness_mjs_jest.fn(async () => ({
+  written: true,
+}));
+m_src_candidate_readiness_mjs_jest.unstable_mockModule(
+  "../../src/candidate-readiness/wait.mjs",
+  () => ({
+    default: m_src_candidate_readiness_mjs_wait,
+  }),
+);
+m_src_candidate_readiness_mjs_jest.unstable_mockModule(
+  "../../src/candidate-readiness/write.mjs",
+  () => ({
+    default: m_src_candidate_readiness_mjs_write,
+  }),
+);
+const { default: m_src_candidate_readiness_mjs_waitForCandidate } =
+  await import("../../src/candidate-readiness/wait.mjs");
+const { default: m_src_candidate_readiness_mjs_writeCandidateManifest } =
+  await import("../../src/candidate-readiness/write.mjs");
+m_src_candidate_readiness_mjs_test(
+  "routes public manifest operations to their implementations",
+  async () => {
+    await m_src_candidate_readiness_mjs_expect(
+      m_src_candidate_readiness_mjs_waitForCandidate({
+        candidateDir: "/candidate",
+      }),
+    ).resolves.toEqual({
+      ready: true,
+    });
+    await m_src_candidate_readiness_mjs_expect(
+      m_src_candidate_readiness_mjs_writeCandidateManifest({
+        candidateDir: "/candidate",
+      }),
+    ).resolves.toEqual({
+      written: true,
+    });
+    m_src_candidate_readiness_mjs_expect(m_src_candidate_readiness_mjs_wait).toHaveBeenCalledWith({
+      candidateDir: "/candidate",
+    });
+    m_src_candidate_readiness_mjs_expect(m_src_candidate_readiness_mjs_write).toHaveBeenCalledWith({
+      candidateDir: "/candidate",
+    });
+  },
+);

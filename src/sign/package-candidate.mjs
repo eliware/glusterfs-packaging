@@ -1,6 +1,10 @@
 import path from "node:path";
 import { writeFile } from "node:fs/promises";
-import { env, exists, repoRoot, run, runInteractive } from "../lib.mjs";
+import { default as env } from "../lib/env.mjs";
+import { default as exists } from "../lib/exists.mjs";
+import { repoRoot } from "../lib/values.mjs";
+import { default as run } from "../lib/run.mjs";
+import { default as runInteractive } from "../lib/run-interactive.mjs";
 import writeCandidateManifest from "../candidate-readiness/write.mjs";
 
 export default async function signPackageCandidate({ candidateRoot, packageDir, format, version }) {

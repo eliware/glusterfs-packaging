@@ -1,14 +1,12 @@
 import path from "node:path";
 import { copyFile, mkdir, readdir, readFile, rm, writeFile } from "node:fs/promises";
-import {
-  repoRoot,
-  env,
-  exists,
-  parseEnvFile,
-  run,
-  runInteractive,
-  commandExists,
-} from "../lib.mjs";
+import { repoRoot } from "../lib/values.mjs";
+import { default as env } from "../lib/env.mjs";
+import { default as exists } from "../lib/exists.mjs";
+import { default as parseEnvFile } from "../lib/parse-env-file.mjs";
+import { default as run } from "../lib/run.mjs";
+import { default as runInteractive } from "../lib/run-interactive.mjs";
+import { default as commandExists } from "../lib/command-exists.mjs";
 import pythonPatchAction from "../python-patch.mjs";
 import prepareRpmSource from "./rpms/prepare-source.mjs";
 import configureRpmSource from "./rpms/configure-source.mjs";

@@ -8,12 +8,10 @@ jest.unstable_mockModule("../../../src/local-image/result/publication-state-file
   default: stateFile,
 }));
 const { default: method } = await import("../../../src/local-image/result/pending.mjs");
-
 afterEach(() => {
   writeAtomic.mockClear();
   stateFile.mockClear();
 });
-
 test("writes a pending image publication record", async () => {
   const config = {
     image: "ghcr.io/eliware/gluster:11.2",
@@ -51,8 +49,10 @@ test("writes a pending image publication record", async () => {
   );
   expect(writeAtomic.mock.calls[0][1].created).toMatch(/^\d{4}-\d\d-/);
 });
-
 test("defaults aliases to an empty list", async () => {
-  await method({ image: "image", version: "1" });
+  await method({
+    image: "image",
+    version: "1",
+  });
   expect(writeAtomic.mock.calls[0][1].aliases).toEqual([]);
 });

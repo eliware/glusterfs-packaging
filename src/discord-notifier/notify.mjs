@@ -1,5 +1,5 @@
 import { sendMessage } from "@eliware/discord-webhook";
-import { env } from "../lib.mjs";
+import { default as env } from "../lib/env.mjs";
 import truncateDiscord from "./truncate.mjs";
 import limitDiscordFields from "./limit-fields.mjs";
 const colors = { success: 0x2ecc71, failure: 0xe74c3c, warning: 0xf5c451, info: 0x3498db };

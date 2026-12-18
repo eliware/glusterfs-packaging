@@ -2,7 +2,9 @@ import { afterEach, expect, jest, test } from "@jest/globals";
 
 const acquire = jest.fn(async () => {});
 const remove = jest.fn(async () => {});
-jest.unstable_mockModule("../../../src/lib.mjs", () => ({ env: (_name, fallback) => fallback }));
+jest.unstable_mockModule("../../../src/lib/env.mjs", () => ({
+  default: (() => ({ env: (_name, fallback) => fallback }))()["env"],
+}));
 jest.unstable_mockModule("../../../src/conductor/acquire-run-lock.mjs", () => ({
   default: acquire,
 }));

@@ -28,9 +28,17 @@ jest.unstable_mockModule("node:fs/promises", () => ({
   stat,
   writeFile,
 }));
-jest.unstable_mockModule("../../src/lib.mjs", () => ({
-  env: readEnv,
-  runInteractive: executeInteractive,
+jest.unstable_mockModule("../../src/lib/env.mjs", () => ({
+  default: (() => ({
+    env: readEnv,
+    runInteractive: executeInteractive,
+  }))()["env"],
+}));
+jest.unstable_mockModule("../../src/lib/run-interactive.mjs", () => ({
+  default: (() => ({
+    env: readEnv,
+    runInteractive: executeInteractive,
+  }))()["runInteractive"],
 }));
 const { default: writeProvenance } = await import("../../src/write/provenance.mjs");
 

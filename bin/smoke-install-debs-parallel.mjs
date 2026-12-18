@@ -1,8 +1,10 @@
 #!/usr/bin/env node
 import path from "node:path";
 import { mkdir, readFile, writeFile } from "node:fs/promises";
-import { env, repoRoot, run } from "../src/lib.mjs";
-import { withMetadataVersion } from "../src/metadata/version.mjs";
+import { default as env } from "../src/lib/env.mjs";
+import { repoRoot } from "../src/lib/values.mjs";
+import { default as run } from "../src/lib/run.mjs";
+import { default as withMetadataVersion } from "../src/metadata/version/with-version.mjs";
 
 const runtime = env("CONTAINER_RUNTIME", "docker");
 const conductorRunId = env("CONDUCTOR_RUN_ID");

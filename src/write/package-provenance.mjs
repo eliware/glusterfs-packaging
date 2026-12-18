@@ -1,7 +1,8 @@
 import { access, cp, mkdir, mkdtemp, readdir, readFile, rm, writeFile } from "node:fs/promises";
 import os from "node:os";
 import path from "node:path";
-import { repoRoot, runInteractive } from "../lib.mjs";
+import { repoRoot } from "../lib/values.mjs";
+import { default as runInteractive } from "../lib/run-interactive.mjs";
 import createPackageProvenanceWriterArgs from "./package-provenance/arguments.mjs";
 import stagePackageProvenanceAssets from "./package-provenance/assets.mjs";
 

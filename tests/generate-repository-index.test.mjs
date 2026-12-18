@@ -58,7 +58,12 @@ const readMetadata = jest.fn(async (file) => {
 const writeMetadata = jest.fn(async () => {});
 jest.unstable_mockModule("node:fs", () => ({ createReadStream }));
 jest.unstable_mockModule("node:fs/promises", () => ({ readdir, stat }));
-jest.unstable_mockModule("../src/metadata/io.mjs", () => ({ readMetadata, writeMetadata }));
+jest.unstable_mockModule("../src/metadata/io/read.mjs", () => ({
+  default: (() => ({ readMetadata, writeMetadata }))()["readMetadata"],
+}));
+jest.unstable_mockModule("../src/metadata/io/write.mjs", () => ({
+  default: (() => ({ readMetadata, writeMetadata }))()["writeMetadata"],
+}));
 const { default: generateRepositoryIndex } = await import("../src/generate-repository-index.mjs");
 
 afterEach(() => {

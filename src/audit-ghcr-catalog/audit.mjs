@@ -1,6 +1,7 @@
 import path from "node:path";
 import { readFile } from "node:fs/promises";
-import { env, run } from "../lib.mjs";
+import { default as env } from "../lib/env.mjs";
+import { default as run } from "../lib/run.mjs";
 import collectCatalogImages from "./collect-images.mjs";
 export default async function auditCatalog({
   catalogFile = env(

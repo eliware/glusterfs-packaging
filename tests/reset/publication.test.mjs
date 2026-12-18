@@ -1,6 +1,6 @@
 import { expect, jest, test } from "@jest/globals";
 import restorePublication from "../../src/reset/publication.mjs";
-import { METADATA_VERSION } from "../../src/metadata/version.mjs";
+import { METADATA_VERSION } from "../../src/metadata/version/value.mjs";
 
 test("restores versioned seed records and rebuilds the index", async () => {
   const deps = {

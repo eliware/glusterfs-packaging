@@ -31,11 +31,24 @@ const readMetadata = jest.fn(async (file) => (file.endsWith("catalog.json") ? ca
 const writeMetadata = jest.fn(async () => {});
 const executeInteractive = jest.fn(async () => {});
 jest.unstable_mockModule("node:fs/promises", () => ({ readFile }));
-jest.unstable_mockModule("../../src/lib.mjs", () => ({
-  env: readEnv,
-  runInteractive: executeInteractive,
+jest.unstable_mockModule("../../src/lib/env.mjs", () => ({
+  default: (() => ({
+    env: readEnv,
+    runInteractive: executeInteractive,
+  }))()["env"],
 }));
-jest.unstable_mockModule("../../src/metadata/io.mjs", () => ({ readMetadata, writeMetadata }));
+jest.unstable_mockModule("../../src/lib/run-interactive.mjs", () => ({
+  default: (() => ({
+    env: readEnv,
+    runInteractive: executeInteractive,
+  }))()["runInteractive"],
+}));
+jest.unstable_mockModule("../../src/metadata/io/read.mjs", () => ({
+  default: (() => ({ readMetadata, writeMetadata }))()["readMetadata"],
+}));
+jest.unstable_mockModule("../../src/metadata/io/write.mjs", () => ({
+  default: (() => ({ readMetadata, writeMetadata }))()["writeMetadata"],
+}));
 const { default: writeReleaseManifest } = await import("../../src/write/release-manifest.mjs");
 
 const reset = () => {

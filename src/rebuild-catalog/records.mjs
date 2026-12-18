@@ -1,5 +1,5 @@
 import { readdir } from "node:fs/promises";
-import { readMetadata } from "../metadata/io.mjs";
+import { default as readMetadata } from "../metadata/io/read.mjs";
 import catalogEntries from "./entries.mjs";
 
 export default async function collectCatalogRecords(directory, dependencies = {}) {

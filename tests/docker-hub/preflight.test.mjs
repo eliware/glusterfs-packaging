@@ -4,10 +4,18 @@ const values = new Map();
 const env = jest.fn((name, fallback) => values.get(name) ?? fallback);
 const check = jest.fn();
 class DockerHubUnavailableError extends Error {}
-jest.unstable_mockModule("../../src/lib.mjs", () => ({ env }));
-jest.unstable_mockModule("../../src/docker-hub/quota.mjs", () => ({
-  checkDockerHubRateLimit: check,
-  DockerHubUnavailableError,
+jest.unstable_mockModule("../../src/lib/env.mjs", () => ({ default: (() => ({ env }))()["env"] }));
+jest.unstable_mockModule("../../src/docker-hub/quota/errors.mjs", () => ({
+  DockerHubUnavailableError: (() => ({
+    checkDockerHubRateLimit: check,
+    DockerHubUnavailableError,
+  }))()["DockerHubUnavailableError"],
+}));
+jest.unstable_mockModule("../../src/docker-hub/quota/check-rate-limit.mjs", () => ({
+  default: (() => ({
+    checkDockerHubRateLimit: check,
+    DockerHubUnavailableError,
+  }))()["checkDockerHubRateLimit"],
 }));
 const { default: preflight } = await import("../../src/docker-hub/preflight.mjs");
 afterEach(() => {

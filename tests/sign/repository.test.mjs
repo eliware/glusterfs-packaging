@@ -25,11 +25,37 @@ jest.unstable_mockModule("node:fs/promises", () => ({
   rm: removePath,
   writeFile: write,
 }));
-jest.unstable_mockModule("../../src/lib.mjs", () => ({
-  env: readEnv,
-  repoRoot: "/repo",
-  run: execute,
-  runInteractive: executeInteractive,
+jest.unstable_mockModule("../../src/lib/values.mjs", () => ({
+  repoRoot: (() => ({
+    env: readEnv,
+    repoRoot: "/repo",
+    run: execute,
+    runInteractive: executeInteractive,
+  }))()["repoRoot"],
+}));
+jest.unstable_mockModule("../../src/lib/env.mjs", () => ({
+  default: (() => ({
+    env: readEnv,
+    repoRoot: "/repo",
+    run: execute,
+    runInteractive: executeInteractive,
+  }))()["env"],
+}));
+jest.unstable_mockModule("../../src/lib/run.mjs", () => ({
+  default: (() => ({
+    env: readEnv,
+    repoRoot: "/repo",
+    run: execute,
+    runInteractive: executeInteractive,
+  }))()["run"],
+}));
+jest.unstable_mockModule("../../src/lib/run-interactive.mjs", () => ({
+  default: (() => ({
+    env: readEnv,
+    repoRoot: "/repo",
+    run: execute,
+    runInteractive: executeInteractive,
+  }))()["runInteractive"],
 }));
 const { default: signRepository } = await import("../../src/sign/repository.mjs");
 

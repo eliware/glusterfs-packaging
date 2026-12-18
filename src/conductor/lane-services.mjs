@@ -1,9 +1,7 @@
-import {
-  attachPublishedPackageCheckpoint,
-  mergePackageValidation,
-  packageCandidateForPublication,
-  packageSmoke2Complete,
-} from "../package/validation.mjs";
+import { default as attachPublishedPackageCheckpoint } from "../package/validation/attach-checkpoint.mjs";
+import { default as mergePackageValidation } from "../package/validation/merge/validation.mjs";
+import { default as packageCandidateForPublication } from "../package/validation/candidate-for-publication.mjs";
+import { default as packageSmoke2Complete } from "../package/validation/complete.mjs";
 import runPackageSmoke2 from "../package/lane.mjs";
 import logPlannedImages from "./image/plan.mjs";
 import createLaneImageRecorder from "../conductor/lane.mjs";
@@ -28,7 +26,7 @@ import runConductorLane from "./run/lane.mjs";
 import runLanePackage from "./run/lane/package.mjs";
 import createPackagePaths from "./package-paths.mjs";
 import createLaneProvenanceWriters from "./provenance-writers.mjs";
-import { imageTargetsForLane } from "../lane-config.mjs";
+import { default as imageTargetsForLane } from "../lane-config/image-targets.mjs";
 
 export default function createLaneServices() {
   return {

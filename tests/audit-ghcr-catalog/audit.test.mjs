@@ -6,7 +6,12 @@ const env = jest.fn((name, fallback) => settings[name] ?? fallback);
 const readFile = jest.fn(async () => JSON.stringify({ image: "ghcr.io/eliware/pkg:stable" }));
 const run = jest.fn(async () => ({ stdout: "stable\tsha256:abc\t2026-11-27T00:00:00Z\n" }));
 jest.unstable_mockModule("node:fs/promises", () => ({ readFile }));
-jest.unstable_mockModule("../../src/lib.mjs", () => ({ env, run }));
+jest.unstable_mockModule("../../src/lib/env.mjs", () => ({
+  default: (() => ({ env, run }))()["env"],
+}));
+jest.unstable_mockModule("../../src/lib/run.mjs", () => ({
+  default: (() => ({ env, run }))()["run"],
+}));
 const { default: auditCatalog } = await import("../../src/audit-ghcr-catalog/audit.mjs");
 
 afterEach(() => {

@@ -5,11 +5,37 @@ const settings = {};
 const readEnv = jest.fn((name, fallback = "") => settings[name] ?? fallback);
 const has = jest.fn(async () => true);
 const execute = jest.fn(async () => {});
-jest.unstable_mockModule("../src/lib.mjs", () => ({
-  env: readEnv,
-  exists: has,
-  repoRoot: "/repo",
-  run: execute,
+jest.unstable_mockModule("../src/lib/values.mjs", () => ({
+  repoRoot: (() => ({
+    env: readEnv,
+    exists: has,
+    repoRoot: "/repo",
+    run: execute,
+  }))()["repoRoot"],
+}));
+jest.unstable_mockModule("../src/lib/env.mjs", () => ({
+  default: (() => ({
+    env: readEnv,
+    exists: has,
+    repoRoot: "/repo",
+    run: execute,
+  }))()["env"],
+}));
+jest.unstable_mockModule("../src/lib/exists.mjs", () => ({
+  default: (() => ({
+    env: readEnv,
+    exists: has,
+    repoRoot: "/repo",
+    run: execute,
+  }))()["exists"],
+}));
+jest.unstable_mockModule("../src/lib/run.mjs", () => ({
+  default: (() => ({
+    env: readEnv,
+    exists: has,
+    repoRoot: "/repo",
+    run: execute,
+  }))()["run"],
 }));
 const { default: runSmoke } = await import("../src/run-local-package-smoke.mjs");
 

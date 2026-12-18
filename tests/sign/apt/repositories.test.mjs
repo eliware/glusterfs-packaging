@@ -13,10 +13,26 @@ const list = jest.fn(async (directory) => {
 });
 const execute = jest.fn(async () => {});
 jest.unstable_mockModule("node:fs/promises", () => ({ readdir: list }));
-jest.unstable_mockModule("../../../src/lib.mjs", () => ({
-  env: readEnv,
-  exists: has,
-  run: execute,
+jest.unstable_mockModule("../../../src/lib/env.mjs", () => ({
+  default: (() => ({
+    env: readEnv,
+    exists: has,
+    run: execute,
+  }))()["env"],
+}));
+jest.unstable_mockModule("../../../src/lib/exists.mjs", () => ({
+  default: (() => ({
+    env: readEnv,
+    exists: has,
+    run: execute,
+  }))()["exists"],
+}));
+jest.unstable_mockModule("../../../src/lib/run.mjs", () => ({
+  default: (() => ({
+    env: readEnv,
+    exists: has,
+    run: execute,
+  }))()["run"],
 }));
 const { default: signRepositories } = await import("../../../src/sign/apt/repositories.mjs");
 

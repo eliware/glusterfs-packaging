@@ -4,9 +4,16 @@ const repoRoot = "repo";
 
 const defaultRun = jest.fn(async () => {});
 const defaultNotifyConductor = jest.fn(async () => {});
-jest.unstable_mockModule("../../src/lib.mjs", () => ({ run: defaultRun, repoRoot }));
-jest.unstable_mockModule("../../src/discord-notifier.mjs", () => ({
-  notifyConductor: defaultNotifyConductor,
+jest.unstable_mockModule("../../src/lib/values.mjs", () => ({
+  repoRoot: (() => ({ run: defaultRun, repoRoot }))()["repoRoot"],
+}));
+jest.unstable_mockModule("../../src/lib/run.mjs", () => ({
+  default: (() => ({ run: defaultRun, repoRoot }))()["run"],
+}));
+jest.unstable_mockModule("../../src/discord-notifier/notify.mjs", () => ({
+  default: (() => ({
+    notifyConductor: defaultNotifyConductor,
+  }))()["notifyConductor"],
 }));
 const { default: runConductorService } = await import("../../src/conductor/service.mjs");
 

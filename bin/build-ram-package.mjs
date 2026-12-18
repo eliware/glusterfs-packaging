@@ -1,6 +1,9 @@
 #!/usr/bin/env node
 import path from "node:path";
-import { env, parseEnvFile, repoRoot, runInteractive } from "../src/lib.mjs";
+import { default as env } from "../src/lib/env.mjs";
+import { default as parseEnvFile } from "../src/lib/parse-env-file.mjs";
+import { repoRoot } from "../src/lib/values.mjs";
+import { default as runInteractive } from "../src/lib/run-interactive.mjs";
 import stageRamWorkspace from "../src/package-build/ram-workspace.mjs";
 import syncRamCache from "../src/package-build/sync-ram-cache.mjs";
 

@@ -1,10 +1,9 @@
-import { env, exists } from "../lib.mjs";
-import { waitForCandidate } from "../candidate-readiness.mjs";
-import {
-  mergePackageSmoke2Records,
-  packageSmoke2Passed,
-  packageSmoke2Targets,
-} from "./validation.mjs";
+import { default as env } from "../lib/env.mjs";
+import { default as exists } from "../lib/exists.mjs";
+import { default as waitForCandidate } from "../candidate-readiness/wait.mjs";
+import { default as mergePackageSmoke2Records } from "./validation/merge/smoke2-records.mjs";
+import { default as packageSmoke2Passed } from "./validation/passed.mjs";
+import { default as packageSmoke2Targets } from "./validation/targets.mjs";
 import runPackageSmoke2Target from "./lane-target.mjs";
 import packageSmoke2Directory from "./validation/directory.mjs";
 import signPackageCandidate from "../sign/package-candidate.mjs";

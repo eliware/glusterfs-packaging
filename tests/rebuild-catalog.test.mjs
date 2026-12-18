@@ -4,8 +4,8 @@ import createFsPromisesMock from "../test-fixtures/mocks/fs-promises.mjs";
 const fs = createFsPromisesMock(jest);
 jest.unstable_mockModule("node:fs/promises", () => fs.api);
 const { default: rebuildCatalog } = await import("../src/rebuild-catalog.mjs");
-const { METADATA_VERSION } = await import("../src/metadata/version.mjs");
-const { buildPlatformData } = await import("../src/release/report.mjs");
+const { METADATA_VERSION } = await import("../src/metadata/version/value.mjs");
+const { default: buildPlatformData } = await import("../src/release/report/platform-data.mjs");
 const record = (overrides = {}) => ({
   metadata_version: METADATA_VERSION,
   channel: "stable",

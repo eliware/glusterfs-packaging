@@ -1,5 +1,6 @@
-import { env } from "../lib.mjs";
-import { checkDockerHubRateLimit, DockerHubUnavailableError } from "./quota.mjs";
+import { default as env } from "../lib/env.mjs";
+import { default as checkDockerHubRateLimit } from "./quota/check-rate-limit.mjs";
+import { DockerHubUnavailableError } from "./quota/errors.mjs";
 const sleep = (milliseconds) => new Promise((resolve) => setTimeout(resolve, milliseconds));
 export default async function checkDockerHubPreflight(references, log) {
   const attempts = Number(env("CONDUCTOR_DOCKERHUB_ATTEMPTS", "4"));

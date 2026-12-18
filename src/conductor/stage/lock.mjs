@@ -1,6 +1,8 @@
 import { mkdir, readFile, rm, writeFile } from "node:fs/promises";
-import { env } from "../../lib.mjs";
-import { isoTimestamp, parseJson, stringifyJson } from "../../serialization.mjs";
+import { default as env } from "../../lib/env.mjs";
+import { default as isoTimestamp } from "../../serialization/iso-timestamp.mjs";
+import { default as parseJson } from "../../serialization/parse-json.mjs";
+import { default as stringifyJson } from "../../serialization/stringify-json.mjs";
 import acquireRunLock from "../acquire-run-lock.mjs";
 
 export default function createLocalStageLock({ stateRoot, log }) {

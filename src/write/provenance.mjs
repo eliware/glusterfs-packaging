@@ -8,7 +8,8 @@ import {
   writeFile as writeFileText,
 } from "node:fs/promises";
 import path from "node:path";
-import { env, runInteractive } from "../lib.mjs";
+import { default as env } from "../lib/env.mjs";
+import { default as runInteractive } from "../lib/run-interactive.mjs";
 import withMetadataVersion from "../metadata/version/with-version.mjs";
 import signProvenance from "./provenance/sign.mjs";
 import collectProvenanceFiles from "./provenance/files.mjs";

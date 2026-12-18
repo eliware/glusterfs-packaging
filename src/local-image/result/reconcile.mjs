@@ -1,5 +1,5 @@
 import { readFile } from "node:fs/promises";
-import { parseJson } from "../../serialization.mjs";
+import { default as parseJson } from "../../serialization/parse-json.mjs";
 import writeLocalImageResult from "./write/result.mjs";
 import imageFields from "./fields.mjs";
 export default async function reconcilePendingImagePublication(file, commandRunner) {

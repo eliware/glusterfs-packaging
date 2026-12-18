@@ -1,6 +1,7 @@
 import path from "node:path";
 import { mkdir, readFile, readdir } from "node:fs/promises";
-import { readMetadata, writeMetadata } from "../../metadata/io.mjs";
+import { default as readMetadata } from "../../metadata/io/read.mjs";
+import { default as writeMetadata } from "../../metadata/io/write.mjs";
 import parseCatalogArguments from "./arguments.mjs";
 import buildCatalogLists from "./lists.mjs";
 import writeCatalogRecord from "./write/record.mjs";

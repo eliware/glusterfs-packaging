@@ -2,9 +2,13 @@ import path from "node:path";
 import publicationEnvironment from "./package-candidate/environment.mjs";
 import updateCandidateValidation from "./package-candidate/validation.mjs";
 import packageProvenanceArgs from "./package-candidate/provenance.mjs";
-import { exists, env, repoRoot, runInteractive } from "../lib.mjs";
+import { default as exists } from "../lib/exists.mjs";
+import { default as env } from "../lib/env.mjs";
+import { repoRoot } from "../lib/values.mjs";
+import { default as runInteractive } from "../lib/run-interactive.mjs";
 import { appendFile, readFile, writeFile } from "node:fs/promises";
-import { assertValidationRecord, markPublicationVerified } from "../validation-schema.mjs";
+import { default as assertValidationRecord } from "../validation-schema/assert-record.mjs";
+import { default as markPublicationVerified } from "../validation-schema/mark-publication-verified.mjs";
 export default async function publishPackageCandidate(
   mode,
   candidate,

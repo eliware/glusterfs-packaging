@@ -1,6 +1,8 @@
 import { expect, jest, test } from "@jest/globals";
 const atomicWrite = jest.fn();
-jest.unstable_mockModule("../../../src/lib.mjs", () => ({ atomicWrite }));
+jest.unstable_mockModule("../../../src/lib/atomic-write.mjs", () => ({
+  default: (() => ({ atomicWrite }))()["atomicWrite"],
+}));
 const { default: writeActiveGeneration } =
   await import("../../../src/publish/candidate/active-generation.mjs");
 

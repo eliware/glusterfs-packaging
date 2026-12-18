@@ -6,7 +6,9 @@ const parseJson = jest.fn(() => ({ passed: true }));
 const writeAtomic = jest.fn(async () => {});
 const stateFile = jest.fn(() => "/state/pending.json");
 jest.unstable_mockModule("node:fs/promises", () => ({ readFile, rm }));
-jest.unstable_mockModule("../../../../src/serialization.mjs", () => ({ parseJson }));
+jest.unstable_mockModule("../../../../src/serialization/parse-json.mjs", () => ({
+  default: (() => ({ parseJson }))()["parseJson"],
+}));
 jest.unstable_mockModule("../../../../src/local-image/result/write/atomic.mjs", () => ({
   default: writeAtomic,
 }));

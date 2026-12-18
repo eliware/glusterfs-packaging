@@ -1,6 +1,6 @@
 import path from "node:path";
 import { copyFile, mkdir, readdir, rm, writeFile } from "node:fs/promises";
-import { run } from "../../lib.mjs";
+import { default as run } from "../../lib/run.mjs";
 
 export default async function buildAptPackageIndex({
   repository,

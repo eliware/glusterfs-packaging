@@ -1,5 +1,5 @@
 import removeChildren from "./children.mjs";
-import { withMetadataVersion } from "../metadata/version.mjs";
+import { default as withMetadataVersion } from "../metadata/version/with-version.mjs";
 
 export default async function restorePublication({
   publicationRoot,

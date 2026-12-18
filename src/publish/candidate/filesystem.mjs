@@ -1,6 +1,6 @@
 import path from "node:path";
 import { cp, lstat, mkdir, rm, writeFile } from "node:fs/promises";
-import { withMetadataVersion } from "../../metadata/version.mjs";
+import { default as withMetadataVersion } from "../../metadata/version/with-version.mjs";
 import removeMisplacedDebPreview from "./retention/misplaced-deb.mjs";
 import removeExpiredPreviewGenerations from "./retention/expired-previews.mjs";
 

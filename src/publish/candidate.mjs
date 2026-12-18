@@ -1,6 +1,5 @@
 #!/usr/bin/env node
 import path from "node:path";
-import { randomUUID } from "node:crypto";
 import { mkdir, readdir } from "node:fs/promises";
 import acquirePublicationLock from "../publication/lock.mjs";
 import { default as env } from "../lib/env.mjs";
@@ -11,6 +10,7 @@ import { default as runInteractive } from "../lib/run-interactive.mjs";
 import writeActiveGeneration from "./candidate/active-generation.mjs";
 import switchPublicationTarget from "../publication/switch.mjs";
 import createCandidateFilesystem from "./candidate/filesystem.mjs";
+import createPublicationContext from "./candidate/context.mjs";
 import publishFullCandidateCatalog from "./candidate/full-catalog.mjs";
 import publishPackageCatalog from "./candidate/package/catalog.mjs";
 import readCandidateOptions from "./candidate/options.mjs";
@@ -31,20 +31,11 @@ export default async function publishCandidate() {
     version,
     publishRoot,
   } = readCandidateOptions(process.argv, env);
-  if (!(await exists(publishRoot)))
-    throw new Error(`publication root does not exist: ${publishRoot}`);
-  const worktree = (
-    await run("git", ["-C", publishRoot, "rev-parse", "--is-inside-work-tree"], {
-      capture: true,
-    })
-  ).stdout.trim();
-  if (worktree !== "true")
-    throw new Error(
-      `publication root is not a Git worktree: ${publishRoot} (${worktree || "unknown"})`,
-    );
-  const releaseTarget = (relativePath) => path.join(publishRoot, relativePath);
-  const generation = `${new Date().toISOString().replace(/[-:.]/g, "")}-${process.pid}-${randomUUID().slice(0, 8)}`;
-  const generationRoot = path.join(publishRoot, ".generations", generation);
+  const { generation, generationRoot, releaseTarget } = await createPublicationContext({
+    publishRoot,
+    exists,
+    run,
+  });
   const switchTarget = (target, source) => switchPublicationTarget(target, source, generation);
   const {
     copyRelease,

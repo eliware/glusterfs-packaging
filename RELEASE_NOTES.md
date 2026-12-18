@@ -1,11 +1,17 @@
 # Release Notes
 
-## 20.1.0 — 2026-12-15
+## 20.1.0 — 2026-12-18
 
 ### Changed
 
 - Update the shared test and webhook dependencies.
 - Limit the test harness glob and minimatch dependencies.
+- Remove internal export paths and their launchers. Use the conductor CLI to run the pipeline.
+
+### Fixed
+
+- Remove incomplete conductor and publication locks when owner initialization fails.
+- Guard stale publication lock recovery against overlapping attempts.
 
 ## 19.0.0 — 2026-12-15
 

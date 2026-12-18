@@ -50,6 +50,13 @@ that no publisher can write to the publication root.
 The default stale lock timeout is six hours. An unrelated process with a reused
 ID can keep an expired record active.
 
+The publisher uses `metadata/publication.lock.reclaim` to guard stale lock recovery.
+If recovery stops, check that no publisher is active before removing the guard directory.
+Keep the guard while a publisher recovers the lock.
+
+The conductor and publisher remove newly created locks if they cannot write the owner record.
+If lock initialization fails, check available disk capacity and permissions before retrying.
+
 ## Retry safely
 
 Run a dry run to check current inputs and planned work:

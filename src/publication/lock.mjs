@@ -69,9 +69,21 @@ export default async function acquirePublicationLock(publishRoot) {
         throw new Error(
           `publication is locked${existing ? ` by ${existing.host}:${existing.pid}` : ""}`,
         );
-      await rm(lockPath, {
-        force: true,
-      });
+      const guard = `${lockPath}.reclaim`;
+      try {
+        await mkdir(guard);
+      } catch (guardError) {
+        if (guardError.code === "EEXIST") throw new Error("publication is locked");
+        throw guardError;
+      }
+      try {
+        const current = JSON.parse(await readFile(lockPath, "utf8"));
+        if (!existing.id || current.id !== existing.id || current.started !== existing.started)
+          throw new Error("publication is locked");
+        await rm(lockPath, { force: true });
+      } finally {
+        await rm(guard, { recursive: true, force: true });
+      }
     }
   }
 }

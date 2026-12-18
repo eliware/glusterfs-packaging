@@ -21,8 +21,8 @@ const fs = {
     if (lockContents === undefined) throw Object.assign(new Error("missing"), { code: "ENOENT" });
     return lockContents;
   }),
-  rm: jest.fn(async () => {
-    lockContents = undefined;
+  rm: jest.fn(async (file) => {
+    if (file.endsWith("publication.lock")) lockContents = undefined;
   }),
 };
 jest.unstable_mockModule("node:fs/promises", () => fs);
@@ -114,6 +114,34 @@ test("removes a stale foreign lock and retries acquisition", async () => {
   expect(fs.rm).toHaveBeenCalledWith(expect.stringMatching(/publication\.lock$/), { force: true });
   expect(JSON.parse(lockContents).id).toBe("lock-id");
   await release();
+});
+
+test("preserves a replacement lock during stale lock recovery", async () => {
+  const stale = record();
+  lockContents = JSON.stringify(stale);
+  opens = [errorWithCode("EEXIST")];
+  fs.readFile
+    .mockResolvedValueOnce(JSON.stringify(stale))
+    .mockResolvedValueOnce(JSON.stringify(record({ id: "replacement" })));
+  await expect(acquirePublicationLock("/publish")).rejects.toThrow("publication is locked");
+  expect(fs.rm).not.toHaveBeenCalledWith(expect.stringMatching(/publication\.lock$/), {
+    force: true,
+  });
+  expect(fs.rm).toHaveBeenCalledWith(expect.stringMatching(/publication\.lock\.reclaim$/), {
+    recursive: true,
+    force: true,
+  });
+});
+
+test.each(["EEXIST", "EACCES"])("handles reclaim guard failure %s", async (code) => {
+  lockContents = JSON.stringify(record());
+  opens = [errorWithCode("EEXIST")];
+  const failure = errorWithCode(code);
+  fs.mkdir.mockResolvedValueOnce(undefined).mockRejectedValueOnce(failure);
+  const operation = acquirePublicationLock("/publish");
+  if (code === "EEXIST") await expect(operation).rejects.toThrow("publication is locked");
+  else await expect(operation).rejects.toBe(failure);
+  expect(fs.rm).not.toHaveBeenCalled();
 });
 
 test.each(["invalid-json", "missing-file"])(

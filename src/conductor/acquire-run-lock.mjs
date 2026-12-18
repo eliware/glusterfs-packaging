@@ -33,5 +33,10 @@ export default async function acquireRunLock({
       throw new Error("another conductor run is already active");
     await mkdir(lockDir);
   }
-  await writeFile(ownerFile, stringifyJson({ pid, started: isoTimestamp() }));
+  try {
+    await writeFile(ownerFile, stringifyJson({ pid, started: isoTimestamp() }));
+  } catch (error) {
+    await rm(lockDir, { recursive: true, force: true });
+    throw error;
+  }
 }

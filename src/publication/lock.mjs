@@ -19,8 +19,16 @@ export default async function acquirePublicationLock(publishRoot) {
   for (let attempt = 0; attempt < 2; attempt += 1) {
     try {
       const handle = await open(lockPath, "wx");
-      await handle.writeFile(`${JSON.stringify(record, null, 2)}\n`);
-      await handle.close();
+      try {
+        try {
+          await handle.writeFile(`${JSON.stringify(record, null, 2)}\n`);
+        } finally {
+          await handle.close();
+        }
+      } catch (error) {
+        await rm(lockPath, { force: true });
+        throw error;
+      }
       let released = false;
       return async () => {
         if (released) return;

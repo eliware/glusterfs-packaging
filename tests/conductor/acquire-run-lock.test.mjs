@@ -25,6 +25,17 @@ test("creates a lock and writes its process owner", async () => {
   );
 });
 
+test("removes the new lock if writing its owner fails", async () => {
+  const error = Object.assign(new Error("disk full"), { code: "ENOSPC" });
+  const input = setup({
+    writeFile: async () => {
+      throw error;
+    },
+  });
+  await expect(acquireRunLock(input)).rejects.toBe(error);
+  expect(input.rm).toHaveBeenCalledWith(input.lockDir, { recursive: true, force: true });
+});
+
 test("rejects an active owner", async () => {
   await expect(
     acquireRunLock(

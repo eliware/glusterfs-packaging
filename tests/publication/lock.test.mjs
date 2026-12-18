@@ -58,6 +58,20 @@ afterEach(() => {
   jest.restoreAllMocks();
 });
 
+test("removes an incomplete lock when its owner cannot be written", async () => {
+  const failure = Object.assign(new Error("disk full"), { code: "ENOSPC" });
+  const close = jest.fn(async () => {});
+  fs.open.mockImplementationOnce(async () => ({
+    writeFile: async () => {
+      throw failure;
+    },
+    close,
+  }));
+  await expect(acquirePublicationLock("/publish")).rejects.toBe(failure);
+  expect(close).toHaveBeenCalled();
+  expect(fs.rm).toHaveBeenCalledWith(expect.stringMatching(/publication\.lock$/), { force: true });
+});
+
 test("creates and releases a publication lock once", async () => {
   const release = await acquirePublicationLock("/publish");
   expect(fs.mkdir).toHaveBeenCalledWith(expect.stringMatching(/metadata$/), { recursive: true });

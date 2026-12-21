@@ -1,5 +1,15 @@
 # Release Notes
 
+## 24.0.0 — 2026-12-21
+
+### Changed
+
+- Update the shared test and webhook dependencies to 24.0.0.
+
+### Fixed
+
+- Install Puppeteer with runtime dependencies so the conductor can load release-card rendering on the packaging VM.
+
 ## 20.1.0 — 2026-12-18
 
 ### Changed

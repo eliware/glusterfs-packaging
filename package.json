@@ -1,6 +1,6 @@
 {
   "name": "@eliware/glusterfs-packaging",
-  "version": "20.1.0",
+  "version": "24.0.0",
   "type": "module",
   "description": "Builds and validates GlusterFS packages and images, then records signed repository releases and provenance.",
   "keywords": [
@@ -33,12 +33,12 @@
     "node": ">=26"
   },
   "dependencies": {
-    "@eliware/discord-webhook": "^20.1.0"
+    "@eliware/discord-webhook": "^24.0.0",
+    "puppeteer": "^26.3.0"
   },
   "devDependencies": {
-    "@eliware/test": "^20.1.0",
-    "prettier": "^3.10.3",
-    "puppeteer": "^26.3.0"
+    "@eliware/test": "^24.0.0",
+    "prettier": "^3.10.3"
   },
   "jest": {
     "testEnvironment": "node",

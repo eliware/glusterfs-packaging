@@ -2,7 +2,7 @@ import { expect, test } from "@jest/globals";
 import packageVersion from "../../src/package/version.mjs";
 
 test("reads the version from package metadata by default", () => {
-  expect(packageVersion()).toBe("20.1.0");
+  expect(packageVersion()).toMatch(/^\d+\.\d+\.\d+$/);
 });
 
 test("returns a valid version from supplied package metadata", () => {

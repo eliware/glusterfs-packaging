@@ -8,6 +8,11 @@
 
 ### Fixed
 
+- Preserve valid catalog images when a different version fails, and reject incomplete package validation.
+- Record signed RPM metadata and keep image failures when their provenance cannot be written.
+- Publish validated results from incomplete runs, and remove expired Debian and Ubuntu previews.
+- Remove stale Linux locks when the operating system assigns the PID to a different process.
+- Preserve the backup source and reject unknown lane selections.
 - Keep catalog images from other source commits and versions when an image build fails.
 - Skip the Debian shell patch when both GlusterFS scripts use Bash.
 - Install Puppeteer with runtime dependencies so the conductor can load release-card rendering on the packaging VM.

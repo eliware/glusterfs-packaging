@@ -1,4 +1,5 @@
 #!/usr/bin/env node
+import createCandidateBuilder from "../src/package-build/candidate/builder.mjs";
 import createCandidateResult from "../src/package-build/candidate/result.mjs";
 import createRpmRepository from "../src/package-build/candidate/rpm-repository.mjs";
 import createAptRepository from "../src/package-build/candidate/apt-repository.mjs";
@@ -36,12 +37,7 @@ const {
 } = createCandidateConfig();
 await mkdir(cacheDir, { recursive: true });
 await mkdir(checkoutDir, { recursive: true });
-const runInBuilder = async (args, options = {}) =>
-  runInteractive(docker, ["run", "--rm", "--entrypoint", "/host-node", ...args], {
-    cwd: repoRoot,
-    logFile: buildLog,
-    ...options,
-  });
+const runInBuilder = createCandidateBuilder({ runInteractive, docker, repoRoot, buildLog });
 
 await mkdir(packageDir, { recursive: true });
 await mkdir(logDirectory, { recursive: true });

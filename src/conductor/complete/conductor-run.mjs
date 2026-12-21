@@ -38,6 +38,7 @@ export default async function completeConductorRun({
     `${results.filter((result) => result.status === "fulfilled").length}/${results.length} lanes successful`,
   );
   let report = null;
+  let reportFailed = false;
   if (!dryRun) {
     try {
       const publicationRoot = env("PUBLISH_ROOT", "/var/eliware/glusterfs-repository");
@@ -54,6 +55,7 @@ export default async function completeConductorRun({
         throw new Error("release report artifacts were not written to the publication root");
       log("release report published", report.cardUrl);
     } catch (error) {
+      reportFailed = true;
       log("release report failed", error.message);
       process.exitCode = 1;
     }
@@ -99,5 +101,8 @@ export default async function completeConductorRun({
     "run result",
     `run=${runId} lanes=${results.filter((result) => result.status === "fulfilled").length}/${results.length}`,
   );
-  return !results.some((result) => result.status === "rejected") && process.exitCode !== 1;
+  return {
+    successful: !results.some((result) => result.status === "rejected") && process.exitCode !== 1,
+    publicationReady: !publicationValidationFailed && !reportFailed,
+  };
 }

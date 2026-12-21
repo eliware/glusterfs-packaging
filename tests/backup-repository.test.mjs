@@ -68,6 +68,10 @@ test("retries sync, rotates generations, writes a manifest, and cleans staging",
     },
   });
   await backupRepository(dependencies);
+  expect(dependencies.remove).not.toHaveBeenCalledWith(
+    path.join("repository", "BACKUP-MANIFEST.txt"),
+    expect.anything(),
+  );
   expect(localAttempts).toBe(2);
   expect(dependencies.sleep).toHaveBeenCalledWith(5000);
   expect(dependencies.write).toHaveBeenCalledWith(

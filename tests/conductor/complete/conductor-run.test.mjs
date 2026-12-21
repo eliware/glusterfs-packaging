@@ -20,7 +20,10 @@ const setup = (overrides = {}) => ({
 test("publishes the report and sends a success summary", async () => {
   process.exitCode = 0;
   const input = setup();
-  await expect(completeConductorRun(input)).resolves.toBe(true);
+  await expect(completeConductorRun(input)).resolves.toMatchObject({
+    successful: true,
+    publicationReady: true,
+  });
   expect(input.notifyConductor).toHaveBeenCalledWith(
     expect.objectContaining({ status: "success", report: { cardUrl: "https://reports/card" } }),
   );
@@ -30,7 +33,7 @@ test("publishes the report and sends a success summary", async () => {
 test("reports rejected lanes and skips reports for dry runs", async () => {
   process.exitCode = 0;
   const input = setup({ results: [{ status: "rejected", reason: "failed" }], dryRun: true });
-  await expect(completeConductorRun(input)).resolves.toBe(false);
+  await expect(completeConductorRun(input)).resolves.toMatchObject({ successful: false });
   expect(input.notifyConductor).not.toHaveBeenCalled();
   expect(input.generateReleaseReport).not.toHaveBeenCalled();
   process.exitCode = 0;
@@ -53,7 +56,10 @@ test("reports failure when report generation fails", async () => {
       throw new Error("report unavailable");
     },
   });
-  await expect(completeConductorRun(input)).resolves.toBe(false);
+  await expect(completeConductorRun(input)).resolves.toMatchObject({
+    successful: false,
+    publicationReady: false,
+  });
   expect(input.notifyConductor).toHaveBeenCalledWith(
     expect.objectContaining({ status: "failure", report: null }),
   );
@@ -67,7 +73,10 @@ test("warns about optional failures when report generation succeeds", async () =
       { status: "fulfilled", value: { status: "partial", images: {}, image_failures: [] } },
     ],
   });
-  await expect(completeConductorRun(input)).resolves.toBe(true);
+  await expect(completeConductorRun(input)).resolves.toMatchObject({
+    successful: true,
+    publicationReady: true,
+  });
   expect(input.notifyConductor).toHaveBeenCalledWith(
     expect.objectContaining({ status: "warning" }),
   );
@@ -81,7 +90,10 @@ test("marks required image and publication failures", async () => {
     hasRequiredImageFailure: () => true,
     exists: async () => false,
   });
-  await expect(completeConductorRun(input)).resolves.toBe(false);
+  await expect(completeConductorRun(input)).resolves.toMatchObject({
+    successful: false,
+    publicationReady: false,
+  });
   expect(input.notifyConductor).toHaveBeenCalledWith(
     expect.objectContaining({ status: "failure" }),
   );
@@ -91,7 +103,10 @@ test("marks required image and publication failures", async () => {
 test("notifies about a rejected lane without result details", async () => {
   process.exitCode = 0;
   const input = setup({ results: [{ status: "rejected", reason: "lane failed" }] });
-  await completeConductorRun(input);
+  await expect(completeConductorRun(input)).resolves.toMatchObject({
+    successful: false,
+    publicationReady: true,
+  });
   expect(input.notifyConductor).toHaveBeenCalledWith(
     expect.objectContaining({ status: "failure" }),
   );

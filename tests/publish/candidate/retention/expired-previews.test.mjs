@@ -63,3 +63,30 @@ test("keeps unrelated records and skips retention outside preview mode", async (
   await removeExpiredPreviewGenerations({ mode: "stable", publishRoot: "/publish", releaseTarget });
   expect(fs.mkdir).toHaveBeenCalledTimes(1);
 });
+
+test("removes expired DEB previews from their own repository", async () => {
+  const expired = Array.from({ length: 31 }, (_, index) => ({
+    name: `debian-rolling-2020.01.${String(index + 1).padStart(2, "0")}-abcdef`,
+    isDirectory: () => true,
+    isSymbolicLink: () => false,
+  }));
+  fs.readdir.mockResolvedValueOnce(expired).mockResolvedValueOnce([]);
+  await removeExpiredPreviewGenerations({
+    mode: "preview",
+    packageFormat: "deb",
+    candidate: expired[0].name,
+    publishRoot: "/publish",
+    releaseTarget,
+  });
+  expect(fs.rm).toHaveBeenCalledWith(`/publish/debian/bookworm/amd64/previews/${expired[0].name}`, {
+    recursive: true,
+    force: true,
+  });
+  await removeExpiredPreviewGenerations({
+    mode: "preview",
+    packageFormat: "deb",
+    candidate: "unknown",
+    publishRoot: "/publish",
+    releaseTarget,
+  });
+});

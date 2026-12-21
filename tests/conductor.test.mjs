@@ -46,7 +46,10 @@ const createDependencies = (overrides = {}) => {
       publicationErrors: [],
       stageCheckpoints: new Map(),
     })),
-    executeRunWorkflow: jest.fn(async () => ({ completedSuccessfully: true })),
+    executeRunWorkflow: jest.fn(async () => ({
+      completedSuccessfully: true,
+      publicationReady: true,
+    })),
     handleRunFailure: jest.fn(async () => ({ completedNoOp: false })),
     cleanupConductorRun: jest.fn(async () => {}),
     ...overrides,

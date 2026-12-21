@@ -69,7 +69,7 @@ export default async function executeRunWorkflow({
         log,
       }),
   });
-  const completedSuccessfully = await services.complete({
+  const completion = await services.complete({
     results,
     lanes,
     next,
@@ -83,5 +83,9 @@ export default async function executeRunWorkflow({
     exists: services.exists,
     notifyConductor: services.notifyConductor,
   });
-  return { completedSuccessfully, results };
+  return {
+    completedSuccessfully: completion.successful,
+    publicationReady: completion.publicationReady,
+    results,
+  };
 }

@@ -14,7 +14,7 @@ export default async function runConductor(overrides) {
   let statusDirectory = "";
   let conductorStatus;
   let completedNoOp = false;
-  let completedSuccessfully = false;
+  let publicationReady = false;
   const { log, notifyFailure, withLocalStageLock, NoOpRun, retryUpstream } =
     dependencies.createConductorRuntime({
       env: dependencies.env,
@@ -97,7 +97,7 @@ export default async function runConductor(overrides) {
         notifyConductor: dependencies.notifyConductor,
       },
     });
-    completedSuccessfully = outcome.completedSuccessfully;
+    publicationReady = outcome.publicationReady;
   } catch (error) {
     const outcome = await dependencies.handleRunFailure({
       error,
@@ -120,7 +120,7 @@ export default async function runConductor(overrides) {
       dryRun,
       skipPublication,
       completedNoOp,
-      completedSuccessfully,
+      completedSuccessfully: publicationReady,
       run: dependencies.run,
       log,
       notifyFailure,

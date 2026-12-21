@@ -36,7 +36,6 @@ export default async function backupRepository(dependencies = {}) {
   const staging = path.join(backupRoot, `.staging-${processId}-${uuid()}`);
   await mkdir(staging, { recursive: true });
   try {
-    await remove(path.join(repositoryRoot, "BACKUP-MANIFEST.txt"), { force: true });
     await retry("local rsync", "rsync", [
       "--archive",
       "--hard-links",

@@ -28,7 +28,7 @@ test("runs state, publication checks, catalog actions, and completion in order",
     complete: jest.fn(async (input) => {
       calls.push("complete");
       expect(input.publicationValidationFailed).toBe(true);
-      return true;
+      return { successful: true, publicationReady: false };
     }),
     env: jest.fn(() => "/publish"),
     runInteractive: jest.fn(async () => calls.push("rebuild")),
@@ -67,7 +67,7 @@ test("runs state, publication checks, catalog actions, and completion in order",
 
   await expect(
     executeRunWorkflow({ options, runContext, resolvedInputs, laneExecution, runtime, services }),
-  ).resolves.toEqual({ completedSuccessfully: true, results });
+  ).resolves.toEqual({ completedSuccessfully: true, publicationReady: false, results });
   expect(calls).toEqual([
     "queue",
     "state",

@@ -10,6 +10,8 @@ import { default as runInteractive } from "../lib/run-interactive.mjs";
 import writeActiveGeneration from "./candidate/active-generation.mjs";
 import switchPublicationTarget from "../publication/switch.mjs";
 import createCandidateFilesystem from "./candidate/filesystem.mjs";
+import removeMisplacedDebPreviewFromRoot from "./candidate/retention/misplaced-deb.mjs";
+import removeExpiredPreviewGenerationsFromRoot from "./candidate/retention/expired-previews.mjs";
 import createPublicationContext from "./candidate/context.mjs";
 import publishFullCandidateCatalog from "./candidate/full-catalog.mjs";
 import publishPackageCatalog from "./candidate/package/catalog.mjs";
@@ -37,25 +39,23 @@ export default async function publishCandidate() {
     run,
   });
   const switchTarget = (target, source) => switchPublicationTarget(target, source, generation);
-  const {
-    copyRelease,
-    copyOptional,
-    copyProvenance,
-    removeMisplacedDebPreview,
-    writeGenerationRecord,
-    removeExpiredPreviewGenerations,
-  } = createCandidateFilesystem({
-    candidate,
-    generation,
-    generationRoot,
-    mode,
-    packageFormat,
-    provenanceRoot,
-    publishRoot,
-    releaseTarget,
-    version,
-    exists,
-  });
+  const { copyRelease, copyOptional, copyProvenance, writeGenerationRecord } =
+    createCandidateFilesystem({
+      candidate,
+      generation,
+      generationRoot,
+      mode,
+      packageFormat,
+      provenanceRoot,
+      publishRoot,
+      releaseTarget,
+      version,
+      exists,
+    });
+  const retentionOptions = { candidate, mode, packageFormat, publishRoot, releaseTarget };
+  const removeMisplacedDebPreview = () => removeMisplacedDebPreviewFromRoot(retentionOptions);
+  const removeExpiredPreviewGenerations = () =>
+    removeExpiredPreviewGenerationsFromRoot(retentionOptions);
   const releaseLock = await acquirePublicationLock(publishRoot);
   try {
     await mkdir(path.join(publishRoot, "keys"), {

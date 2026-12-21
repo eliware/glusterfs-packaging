@@ -20,6 +20,12 @@ const copyProvenance = jest.fn();
 const removeMisplacedDebPreview = jest.fn();
 const writeGenerationRecord = jest.fn();
 const removeExpiredPreviewGenerations = jest.fn();
+jest.unstable_mockModule("../../src/publish/candidate/retention/misplaced-deb.mjs", () => ({
+  default: removeMisplacedDebPreview,
+}));
+jest.unstable_mockModule("../../src/publish/candidate/retention/expired-previews.mjs", () => ({
+  default: removeExpiredPreviewGenerations,
+}));
 const createFilesystem = jest.fn(() => ({
   copyRelease,
   copyOptional,
@@ -188,6 +194,8 @@ afterEach(() => jest.restoreAllMocks());
 test("publishes a complete candidate and writes the active generation", async () => {
   const output = jest.spyOn(console, "log").mockImplementation(() => {});
   await publishCandidate();
+  await publishFull.mock.calls[0][0].removeMisplacedDebPreview();
+  expect(removeMisplacedDebPreview).toHaveBeenCalled();
   expect(publishFull).toHaveBeenCalledWith(
     expect.objectContaining({
       candidate: "candidate-1",

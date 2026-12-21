@@ -1,7 +1,10 @@
+import imageTarget from "../../src/rebuild-catalog/image-target.mjs";
 import { expect, test } from "@jest/globals";
 import buildCatalogImages from "../../src/rebuild-catalog/images.mjs";
 
 const imageRecord = (overrides = {}) => ({
+  version: "11",
+  source: { commit: "abc" },
   built: "2026-12-01T12:00:00Z",
   image: {
     repository: "ghcr.io/eliware/gluster",
@@ -10,6 +13,21 @@ const imageRecord = (overrides = {}) => ({
     distribution: "rocky",
   },
   ...overrides,
+});
+
+test("does not hide a successful image for a different source or version", () => {
+  const failed = imageTarget({
+    candidate: "candidate",
+    distribution: "rocky",
+    version: "11",
+    source: { commit: "other" },
+  });
+  const failures = new Map([[failed, "2026-12-02T00:00:00Z"]]);
+  const newer = imageRecord({
+    version: "12",
+    image: { ...imageRecord().image, digest: "sha256:new" },
+  });
+  expect(buildCatalogImages([imageRecord(), newer], failures)).toHaveLength(2);
 });
 
 test("filters failed builds, keeps later retries, and sorts unique image digests", () => {
@@ -54,9 +72,33 @@ test("filters failed builds, keeps later retries, and sorts unique image digests
     }),
   ];
   const failures = new Map([
-    ["failed:rocky", "2026-12-01T13:00:00Z"],
-    ["retry:rocky", "2026-12-01T12:00:00Z"],
-    ["null-date:rocky", null],
+    [
+      imageTarget({
+        candidate: "failed",
+        distribution: "rocky",
+        version: "11",
+        source: { commit: "abc" },
+      }),
+      "2026-12-01T13:00:00Z",
+    ],
+    [
+      imageTarget({
+        candidate: "retry",
+        distribution: "rocky",
+        version: "11",
+        source: { commit: "abc" },
+      }),
+      "2026-12-01T12:00:00Z",
+    ],
+    [
+      imageTarget({
+        candidate: "null-date",
+        distribution: "rocky",
+        version: "11",
+        source: { commit: "abc" },
+      }),
+      null,
+    ],
   ]);
   expect(buildCatalogImages(records, failures).map(({ image }) => image.digest)).toEqual([
     "sha256:latest",

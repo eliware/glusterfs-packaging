@@ -11,6 +11,7 @@ const record = (overrides = {}) => ({
   channel: "stable",
   distribution: "debian",
   version: "11.2",
+  source: { commit: "abc" },
   built: "2026-08-18T04:00:00Z",
   candidate: "debian-stable-11.2",
   package: {
@@ -186,6 +187,8 @@ test("excludes image records covered by a failed target record", async () => {
     path.join(failures, "failure-record.json"),
     JSON.stringify({
       metadata_version: METADATA_VERSION,
+      version: "11.2",
+      source: { commit: "abc" },
       lane: "epel10-rolling",
       distribution: "rocky",
       package_candidate: "epel10-rolling-11.2",
@@ -275,6 +278,8 @@ test("retains a successful image rebuilt after an earlier target failure", async
     path.join(failures, "failure-record.json"),
     JSON.stringify({
       metadata_version: METADATA_VERSION,
+      version: "11.2",
+      source: { commit: "abc" },
       lane: "epel10-rolling",
       distribution: "rocky",
       package_candidate: "epel10-rolling-11.2",

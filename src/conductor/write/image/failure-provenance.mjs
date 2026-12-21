@@ -33,6 +33,7 @@ export default async function writeImageFailureProvenance({
     status: "failed",
     run_id: runId,
     lane: lane.id,
+    version: lane.version,
     distribution,
     source: { ref: lane.sourceRef, commit: lane.sourceCommit },
     package_candidate: packageCandidate,

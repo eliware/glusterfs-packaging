@@ -1,3 +1,4 @@
+import imageTarget from "../../src/rebuild-catalog/image-target.mjs";
 import { expect, jest, test } from "@jest/globals";
 import path from "node:path";
 import { randomUUID } from "node:crypto";
@@ -13,18 +14,62 @@ test("requires all target fields and accepts a missing timestamp", async () => {
   const records = [
     { lane: "lane" },
     { lane: "lane", distribution: "debian" },
-    { lane: "lane", distribution: "debian", package_candidate: "candidate" },
+    {
+      lane: "lane",
+      distribution: "debian",
+      package_candidate: "candidate",
+      version: "11",
+      source: { commit: "abc" },
+      failed_at: "now",
+    },
   ];
   const result = await collectFailureTargets("root", {
     list: async () => [file("other.json"), ...records.map(() => file("failure-record.json"))],
     read: async () => "",
     parse: () => records.shift(),
   });
-  expect(result).toEqual(new Map([["candidate:debian", null]]));
+  expect(result).toEqual(
+    new Map([
+      [
+        imageTarget({
+          candidate: "candidate",
+          distribution: "debian",
+          version: "11",
+          source: { commit: "abc" },
+        }),
+        "now",
+      ],
+    ]),
+  );
 });
 
 const directory = (name) => ({ name, isDirectory: () => true, isFile: () => false });
 const file = (name) => ({ name, isDirectory: () => false, isFile: () => true });
+
+test("keeps the latest failure for each complete target", async () => {
+  const base = {
+    lane: "lane",
+    distribution: "rocky",
+    package_candidate: "candidate",
+    version: "11",
+    source: { commit: "abc" },
+  };
+  const records = [
+    { ...base, failed_at: "2026-12-02" },
+    { ...base, failed_at: "2026-12-01" },
+    { ...base, failed_at: "2026-12-03" },
+    { ...base, source: { commit: "def" }, failed_at: "2026-12-04" },
+    { ...base, failed_at: null },
+    { lane: "lane" },
+  ];
+  const result = await collectFailureTargets("/runs", {
+    list: async () => records.map(() => file("failure-record.json")),
+    read: async () => "",
+    parse: () => records.shift(),
+  });
+  expect(result.get(imageTarget({ ...base, candidate: "candidate" }))).toBe("2026-12-03");
+  expect(result.size).toBe(2);
+});
 
 test("collects nested package failure timestamps", async () => {
   const list = jest.fn(async (current) =>
@@ -39,10 +84,22 @@ test("collects nested package failure timestamps", async () => {
     lane: "centos10-gluster",
     distribution: "centos-stream-10",
     package_candidate: "11.2",
+    version: "11",
+    source: { commit: "abc" },
     failed_at: "2026-12-01T15:00:00Z",
   }));
   await expect(collectFailureTargets("/runs", { list, read, parse })).resolves.toEqual(
-    new Map([["11.2:centos-stream-10", "2026-12-01T15:00:00Z"]]),
+    new Map([
+      [
+        imageTarget({
+          candidate: "11.2",
+          distribution: "centos-stream-10",
+          version: "11",
+          source: { commit: "abc" },
+        }),
+        "2026-12-01T15:00:00Z",
+      ],
+    ]),
   );
   expect(read).toHaveBeenCalledWith(path.join("/runs", "run-1", "failure-record.json"), "utf8");
 });

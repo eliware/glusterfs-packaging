@@ -8,6 +8,7 @@
 
 ### Fixed
 
+- Keep catalog images from other source commits and versions when an image build fails.
 - Skip the Debian shell patch when both GlusterFS scripts use Bash.
 - Install Puppeteer with runtime dependencies so the conductor can load release-card rendering on the packaging VM.
 

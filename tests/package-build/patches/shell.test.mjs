@@ -30,7 +30,37 @@ test("normalizes mixed shell headers and removes the conflicting patch", async (
   expect(log).toHaveBeenCalled();
 });
 
-test("skips absent files and uniform shell headers", async () => {
+test("removes only the series entry when both scripts already use Bash", async () => {
+  const write = jest.fn();
+  await adjustShellPatch({
+    sourceDir: source,
+    patchSeries: seriesFile,
+    has: async () => true,
+    read: async (file) =>
+      file === seriesFile
+        ? "before.diff\n08-bash-term-in-posix-shell.diff\nafter.diff\n"
+        : "#!/bin/bash\n",
+    write,
+    log: jest.fn(),
+  });
+  expect(write.mock.calls).toEqual([[seriesFile, "before.diff\nafter.diff\n"]]);
+});
+
+test("keeps the patch when both scripts use sh", async () => {
+  const write = jest.fn();
+  await adjustShellPatch({
+    sourceDir: source,
+    patchSeries: seriesFile,
+    has: async () => true,
+    read: async (file) =>
+      file === seriesFile ? "08-bash-term-in-posix-shell.diff\n" : "#!/bin/sh\n",
+    write,
+    log: jest.fn(),
+  });
+  expect(write).not.toHaveBeenCalled();
+});
+
+test("skips absent files and missing patch entries", async () => {
   const read = jest.fn(async () => "#!/bin/bash\n");
   const write = jest.fn();
   const input = {

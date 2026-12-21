@@ -1,5 +1,11 @@
 # Troubleshooting
 
+## Check the Debian shell patch
+
+Debian and Ubuntu builds skip `08-bash-term-in-posix-shell.diff` when both scripts in `tools/gfind_missing_files` use Bash.
+If both scripts use `/bin/sh`, the builder keeps the patch.
+If only one script uses Bash, the builder switches the other script to Bash and skips the patch.
+
 ## Check a failed conductor run
 
 Check the systemd unit status and recent log entries:

@@ -10,10 +10,13 @@ export default async function adjustShellPatch({ sourceDir, patchSeries, has, re
   if (!(await has(patchSeries)) || !fileExists.every(Boolean)) return;
   const series = await read(patchSeries, "utf8");
   const texts = await Promise.all(files.map((file) => read(file, "utf8")));
-  const mixedState =
-    texts.some((text) => text.startsWith("#!/bin/bash")) &&
-    texts.some((text) => text.startsWith("#!/bin/sh"));
-  if (!series.split("\n").some((line) => line.trim() === patchName) || !mixedState) return;
+  const headers = texts.map((text) => text.split(/\r?\n/, 1)[0]);
+  if (!series.split("\n").some((line) => line.trim() === patchName)) return;
+  if (
+    !headers.includes("#!/bin/bash") ||
+    !headers.every((header) => ["#!/bin/bash", "#!/bin/sh"].includes(header))
+  )
+    return;
   await Promise.all(
     files.map(async (file, index) => {
       if (texts[index].startsWith("#!/bin/sh"))

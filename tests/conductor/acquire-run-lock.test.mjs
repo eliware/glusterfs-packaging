@@ -13,11 +13,30 @@ const setup = (overrides = {}) => ({
   isoTimestamp: () => "2026-01-01T00:00:00.000Z",
   pid: 1,
   kill: jest.fn(),
+  identify: async () => null,
   ...overrides,
+});
+
+test("reclaims a lock when its PID belongs to a different process", async () => {
+  const input = setup({
+    mkdir: jest
+      .fn()
+      .mockRejectedValueOnce(Object.assign(new Error(), { code: "EEXIST" }))
+      .mockResolvedValue(undefined),
+    readFile: async () => '{"pid":7,"identity":"old"}',
+    identify: async () => "new",
+  });
+  await acquireRunLock(input);
+  expect(input.rm).toHaveBeenCalledWith(input.lockDir, { recursive: true, force: true });
+  expect(input.writeFile).toHaveBeenCalledWith(
+    expect.any(String),
+    expect.stringContaining('"identity":"new"'),
+  );
 });
 
 test("creates a lock and writes its process owner", async () => {
   const input = setup();
+  delete input.identify;
   await acquireRunLock(input);
   expect(input.writeFile).toHaveBeenCalledWith(
     path.join("/state/lock", "owner.json"),

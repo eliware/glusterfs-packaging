@@ -1,5 +1,6 @@
 import path from "node:path";
 import reclaimLock from "./reclaim-lock.mjs";
+import processIdentity from "./process-identity.mjs";
 
 export default async function acquireRunLock({
   lockDir,
@@ -12,12 +13,15 @@ export default async function acquireRunLock({
   isoTimestamp,
   pid,
   kill,
+  identify = processIdentity,
 }) {
   const ownerFile = path.join(lockDir, "owner.json");
   const isStale = async () => {
     try {
       const owner = parseJson(await readFile(ownerFile, "utf8"), "conductor lock owner");
       kill(owner.pid, 0);
+      const identity = owner.identity && (await identify(owner.pid));
+      if (identity && identity !== owner.identity) return true;
       return false;
     } catch (error) {
       if (error.code === "ESRCH") return true;
@@ -34,7 +38,8 @@ export default async function acquireRunLock({
     await mkdir(lockDir);
   }
   try {
-    await writeFile(ownerFile, stringifyJson({ pid, started: isoTimestamp() }));
+    const identity = await identify(pid);
+    await writeFile(ownerFile, stringifyJson({ pid, started: isoTimestamp(), identity }));
   } catch (error) {
     await rm(lockDir, { recursive: true, force: true });
     throw error;

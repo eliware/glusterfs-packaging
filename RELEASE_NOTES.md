@@ -9,7 +9,6 @@
 ### Fixed
 
 - Skip the Debian shell patch when both GlusterFS scripts use Bash.
-
 - Install Puppeteer with runtime dependencies so the conductor can load release-card rendering on the packaging VM.
 
 ## 20.1.0 — 2026-12-18

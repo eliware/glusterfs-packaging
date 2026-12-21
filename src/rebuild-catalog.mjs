@@ -1,4 +1,7 @@
 #!/usr/bin/env node
+import selectCatalogPackages from "./rebuild-catalog/packages.mjs";
+import selectCatalogStable from "./rebuild-catalog/stable.mjs";
+
 import path from "node:path";
 import { mkdir } from "node:fs/promises";
 import { default as readMetadata } from "./metadata/io/read.mjs";
@@ -6,54 +9,33 @@ import { default as writeMetadata } from "./metadata/io/write.mjs";
 import collectFailureTargets from "./rebuild-catalog/failures.mjs";
 import collectCatalogRecords from "./rebuild-catalog/records.mjs";
 import buildCatalogImages from "./rebuild-catalog/images.mjs";
-const newest = (records) =>
-  [...records].sort((left, right) =>
-    String(right.built || right.generated).localeCompare(String(left.built || left.generated)),
-  )[0] || null;
 export default async function rebuildCatalog({ root, output, generation = null }) {
   await mkdir(path.join(root, "metadata"), {
     recursive: true,
   });
   const stableRecords = await collectCatalogRecords(path.join(root, "metadata/records/stable"));
   const previewRecords = await collectCatalogRecords(path.join(root, "metadata/records/preview"));
-  const packageRecords = [...stableRecords, ...previewRecords].filter((record) => record.package);
-  const packageKey = (record) =>
-    [record.channel, record.package?.format, record.package?.distribution, record.version]
-      .filter(Boolean)
-      .join(":");
-  const packages = Array.from(
-    new Map(packageRecords.map((record) => [packageKey(record), record])).values(),
-  ).sort((left, right) =>
-    String(right.built || right.generated).localeCompare(String(left.built || left.generated)),
+  const { packages, stablePackages, previews } = selectCatalogPackages(
+    stableRecords,
+    previewRecords,
   );
-  const stablePackages = stableRecords.filter((record) => record.package);
-  const previewPackages = previewRecords
-    .filter((record) => record.package)
-    .sort((left, right) =>
-      String(right.built || right.generated).localeCompare(String(left.built || left.generated)),
-    );
-  const previews = Array.from(
-    new Map(previewPackages.map((record) => [record.candidate, record])).values(),
-  ).slice(0, 30);
   const previousCatalog = await readMetadata(path.join(root, "metadata/catalog.json"), {
     allowMissing: true,
   });
   const failedImages = await collectFailureTargets(path.join(root, "metadata/runs"));
   const images = buildCatalogImages([...stableRecords, ...previewRecords], failedImages);
-  const activeGeneration =
-    generation ||
-    previousCatalog?.active_generation ||
-    (
-      await readMetadata(path.join(root, "metadata/active-generation.json"), {
-        allowMissing: true,
-      })
-    )?.generation ||
-    null;
+  const { activeGeneration, stable } = await selectCatalogStable({
+    stablePackages,
+    generation,
+    previousCatalog,
+    root,
+    readMetadata,
+  });
   const catalog = {
     schema: 1,
     generated: new Date().toISOString().replace(/\.\d{3}Z$/, "Z"),
     active_generation: activeGeneration,
-    stable: newest(stablePackages) || {},
+    stable,
     preview: {
       available: previews.length > 0,
       retention: 30,

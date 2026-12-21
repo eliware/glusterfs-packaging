@@ -1,4 +1,7 @@
 #!/usr/bin/env node
+import createRpmRepository from "../src/package-build/candidate/rpm-repository.mjs";
+import createAptRepository from "../src/package-build/candidate/apt-repository.mjs";
+
 import path from "node:path";
 import { mkdir, readFile, readdir, writeFile } from "node:fs/promises";
 import { default as env } from "../src/lib/env.mjs";
@@ -155,13 +158,16 @@ await runInBuilder([
   builderImage,
   "/packaging/bin/build-ram-package.mjs",
 ]);
-if (format === "rpm") {
-  const rpmFiles = (await readdir(packageDir)).filter((file) => file.endsWith(".rpm"));
-  if (!rpmFiles.length) throw new Error(`no RPM packages were built in ${packageDir}`);
-  await runInteractive("createrepo_c", ["--update", packageDir], { logFile: buildLog });
-  const sums = await run("sha256sum", rpmFiles, { cwd: packageDir, capture: true });
-  await writeFile(path.join(packageDir, "SHA256SUMS"), sums.stdout);
-}
+if (format === "rpm")
+  await createRpmRepository({
+    readdir,
+    packageDir,
+    runInteractive,
+    run,
+    writeFile,
+    path,
+    buildLog,
+  });
 
 const smokePackageDir = containerPackageDir;
 await runInBuilder(
@@ -187,21 +193,14 @@ await runInBuilder(
 );
 
 if (format === "deb")
-  await runInBuilder(
-    [
-      ...commonMounts,
-      "--env",
-      `DEB_SUITE=${suite}`,
-      "--env",
-      "TARGET_ARCH=amd64",
-      builderImage,
-      "/packaging/bin/make-apt-repository.mjs",
-      smokePackageDir,
-      "stable",
-      "amd64",
-    ],
-    { logFile: buildLog },
-  );
+  await createAptRepository({
+    runInBuilder,
+    commonMounts,
+    suite,
+    builderImage,
+    smokePackageDir,
+    buildLog,
+  });
 
 const validation = JSON.parse(await readFile(path.join(candidateDir, "validation.json"), "utf8"));
 const result = {

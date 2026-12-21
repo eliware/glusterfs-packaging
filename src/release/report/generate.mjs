@@ -1,10 +1,9 @@
 import path from "node:path";
-import { copyFile, mkdir, readFile, writeFile } from "node:fs/promises";
+import { mkdir, readFile } from "node:fs/promises";
 import buildReleaseReportModel from "./model.mjs";
 import buildReleaseCardHtml from "./card/html.mjs";
 import buildReleaseCardFields from "./card/fields.mjs";
-import renderReleaseCard from "./render-card.mjs";
-import updateLatestReleaseArtifacts from "./update-latest.mjs";
+import writeReleaseReportFiles from "./files.mjs";
 export default async function generateReleaseReport({
   runId,
   results,
@@ -40,21 +39,14 @@ export default async function generateReleaseReport({
     images,
   });
   const fields = buildReleaseCardFields({ data, baseUrl });
-  const htmlPath = path.join(directory, "release-card.html");
-  const pngPath = path.join(directory, "release-card.png");
-  const reportPath = path.join(directory, "release-report.json");
-  await writeFile(htmlPath, html);
-  await renderReleaseCard({ html, pngPath });
-  const report = createReport();
-  await writeFile(reportPath, `${JSON.stringify(report, null, 2)}\n`);
-  await updateLatestReleaseArtifacts({
+  await writeReleaseReportFiles({
+    directory,
+    html,
+    createReport,
     outputRoot,
-    pngPath,
     runId,
     reportUrl,
     latestCardUrl,
-    copyFile,
-    writeFile,
   });
   return {
     cardUrl,

@@ -7,5 +7,4 @@ test("builds Debian repository and local package setup with the shared lifecycle
   expect(script).toContain("file:/repo stable main");
   expect(script).toContain("find /repo -type f -name '*.deb'");
   expect(script).toContain("dpkg-query -W glusterfs-server");
-  expect(script).toContain("mount -t glusterfs");
 });

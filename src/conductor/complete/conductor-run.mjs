@@ -29,7 +29,7 @@ export default async function completeConductorRun({
       .map((result, index) => {
         const lane = lanes[index];
         if (result.status === "rejected") return `${lane.id}=failed`;
-        return `${lane.id}=ok(${Object.keys(result.value.images || {}).length} images)`;
+        return `${lane.id}=${result.value.status === "partial" ? "partial" : "ok"}(${Object.keys(result.value.images || {}).length} images)`;
       })
       .join(" "),
   );
@@ -61,7 +61,9 @@ export default async function completeConductorRun({
   if (!dryRun) {
     const failed =
       publicationValidationFailed || results.some((result) => result.status === "rejected");
-    const partial = results.some((result) => result.status === "partial");
+    const partial = results.some(
+      (result) => result.status === "fulfilled" && result.value.status === "partial",
+    );
     await notifyConductor({
       title: "Conductor run completed",
       description: failed
@@ -74,7 +76,7 @@ export default async function completeConductorRun({
         { name: "Run", value: runId },
         {
           name: "Lanes",
-          value: `${results.filter((result) => ["fulfilled", "partial"].includes(result.status)).length}/${results.length} lanes completed`,
+          value: `${results.filter((result) => result.status === "fulfilled").length}/${results.length} lanes completed`,
         },
         {
           name: "Optional target failures",

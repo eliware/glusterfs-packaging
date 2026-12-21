@@ -54,3 +54,24 @@ test("skips missing roots, distributions, and package payloads", async () => {
   await publishDebCandidates(missingPayload);
   expect(missingPayload.copyRelease).not.toHaveBeenCalled();
 });
+
+test("skips files beside distribution and suite directories and propagates other errors", async () => {
+  const notDirectory = Object.assign(new Error("not a directory"), { code: "ENOTDIR" });
+  const input = setup({
+    readdir: jest.fn(async (directory) => {
+      if (directory === "/debs") return ["readme", "debian"];
+      if (directory === "/debs/debian") return ["notes", "bookworm"];
+      if (directory.endsWith("readme") || directory.endsWith("notes")) throw notDirectory;
+      return ["amd64"];
+    }),
+  });
+  await publishDebCandidates(input);
+  expect(input.copyRelease).toHaveBeenCalledTimes(1);
+  const denied = setup({
+    readdir: jest.fn(async (directory) => {
+      if (directory === "/debs") return ["debian"];
+      throw new Error("denied");
+    }),
+  });
+  await expect(publishDebCandidates(denied)).rejects.toThrow("denied");
+});

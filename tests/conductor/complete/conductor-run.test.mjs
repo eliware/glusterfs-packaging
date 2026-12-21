@@ -41,8 +41,12 @@ test("warns about optional failures when report generation fails", async () => {
   const input = setup({
     results: [
       {
-        status: "partial",
-        value: { images: {}, image_failures: [{ distribution: "oracle", error: "failed" }] },
+        status: "fulfilled",
+        value: {
+          status: "partial",
+          images: {},
+          image_failures: [{ distribution: "oracle", error: "failed" }],
+        },
       },
     ],
     generateReleaseReport: async () => {

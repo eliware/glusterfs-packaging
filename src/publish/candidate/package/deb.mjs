@@ -1,5 +1,14 @@
 import path from "node:path";
 
+async function listDirectory(readdir, directory) {
+  try {
+    return await readdir(directory);
+  } catch (error) {
+    if (error.code === "ENOTDIR") return [];
+    throw error;
+  }
+}
+
 export default async function publishDebCandidates({
   candidate,
   copyOptional,
@@ -18,9 +27,9 @@ export default async function publishDebCandidates({
   for (const distribution of await readdir(debRoot)) {
     const distributionRoot = path.posix.join(debRoot, distribution);
     if (!(await exists(distributionRoot))) continue;
-    for (const suite of await readdir(distributionRoot)) {
+    for (const suite of await listDirectory(readdir, distributionRoot)) {
       const suiteRoot = path.posix.join(distributionRoot, suite);
-      for (const architecture of await readdir(suiteRoot)) {
+      for (const architecture of await listDirectory(readdir, suiteRoot)) {
         const source = path.posix.join(suiteRoot, architecture, version);
         if (!(await exists(source))) continue;
         const relative = path.posix.join(

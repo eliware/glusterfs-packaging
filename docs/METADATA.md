@@ -10,10 +10,9 @@ Application releases without a metadata shape change do not require a migration.
 
 ## Module ownership
 
-- `metadata/version.mjs` defines the current metadata version.
-- `metadata/io.mjs` reads metadata and writes updates atomically.
-- `serialization.mjs` formats timestamps and JSON.
-- `validation-schema.mjs` checks metadata structures.
+- `src/metadata/version/` defines and checks the metadata version.
+- `src/metadata/io/` reads metadata and writes migrations atomically.
+- `src/validation-schema/` checks validation records.
 - `src/image/checkpoint.mjs` checks when image checkpoints can be used again.
 - Provenance modules create signed release records.
 - Catalog modules create and combine package and image records.

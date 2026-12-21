@@ -53,6 +53,8 @@ The conductor writes canonical state to `metadata/conductor-state.json` under th
 
 Before package work starts, the conductor checks the stable GlusterFS tag, the `devel` commit, supported OS base tags, GitHub access, and registry digests. It checks Docker Hub quota when it must inspect an unpinned Docker Hub tag.
 
+The conductor selects the highest stable tag in the `v<major>.<minor>` format from the release API response. It resolves the tag to a commit before building.
+
 Docker Hub checks require both quota headers and at least 24 remaining pulls. Network failures and server errors use bounded retries. A low quota stops the run before package work starts.
 
 The conductor resolves each moving OS base tag to its current digest. It uses that digest for checkpoint checks, provenance, and the image build. The builder rejects a changed tag before it starts the build.
@@ -93,6 +95,13 @@ The configured workspace root stores lane workspaces and build logs. The publica
 After a live run publishes changes, the configured repository script commits and pushes the publication repository. An unchanged run also retries the push. Git history stores prior repository states. Backups use separate operational tooling.
 
 When a lane fails, the conductor records the lane and stage. Other lanes can complete their work and publish. A later run uses valid checkpoints and continues at the first incomplete stage.
+
+The conductor commits validated results from incomplete runs when catalog validation and release report generation pass.
+The operator receives a failure notification for failed lanes.
+If the conductor cannot write image failure provenance, it records the failure locally. Final publication validation requires that provenance before the repository commit.
+
+On Linux, the conductor compares the lock owner's process start time and boot ID to identify a different process with the same PID.
+If process identity is unavailable, the conductor keeps the lock while its PID is active.
 
 Temporary candidates and logs are removed after provenance and publication work ends. Lane caches remain until an operator enables cache removal in the guarded seed restore command.
 

@@ -5,17 +5,18 @@
 ### Changed
 
 - Update the shared test and webhook dependencies to 24.0.0.
+- Install Puppeteer with production dependencies for release-card rendering. Set `CHROME_BIN` if Chrome uses a different path.
+- Select the highest stable GlusterFS version from the supported release tags.
 
 ### Fixed
 
-- Preserve valid catalog images when a different version fails, and reject incomplete package validation.
-- Record signed RPM metadata and keep image failures when their provenance cannot be written.
-- Publish validated results from incomplete runs, and remove expired Debian and Ubuntu previews.
+- Preserve catalog images from other versions and source commits when an image build fails.
+- Reject incomplete package validation and unknown lane selections.
+- Record the RPM metadata digest after signing.
+- Publish validated results from incomplete runs and remove expired Debian and Ubuntu previews.
 - Remove stale Linux locks when the operating system assigns the PID to a different process.
-- Preserve the backup source and reject unknown lane selections.
-- Keep catalog images from other source commits and versions when an image build fails.
+- Preserve the backup source and close command logs when a command cannot start.
 - Skip the Debian shell patch when both GlusterFS scripts use Bash.
-- Install Puppeteer with runtime dependencies so the conductor can load release-card rendering on the packaging VM.
 
 ## 20.1.0 — 2026-12-18
 

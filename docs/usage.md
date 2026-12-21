@@ -40,5 +40,8 @@ builds, validates, and publishes release artifacts.
 - Use `--candidate-path PATH` to override the workspace root.
 - Use `--repo-path PATH` to override the publication root.
 
+Set `CONDUCTOR_LANES` to a comma-separated list of lane IDs to select a subset.
+Use the IDs in the [pipeline guide](PIPELINE.md). The conductor rejects unknown IDs.
+
 If a run fails, follow the [troubleshooting guide](troubleshooting.md) before
 you retry it.

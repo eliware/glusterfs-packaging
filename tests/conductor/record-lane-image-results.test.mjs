@@ -71,6 +71,19 @@ test("does not persist failed image checkpoints when publication is disabled", a
   expect(input.saveStageCheckpoint).not.toHaveBeenCalled();
 });
 
+test("records image failures even when failure provenance cannot be written", async () => {
+  const input = setup({
+    imageResults: [{ status: "rejected", reason: null }],
+    writeImageFailureProvenance: async () => {
+      throw new Error("disk full");
+    },
+  });
+  const result = await recordLaneImageResults(input);
+  expect(result.imageFailures[0]).toMatchObject({ status: "failed", provenance: "" });
+  expect(input.saveStageCheckpoint).toHaveBeenCalled();
+  expect(input.log).toHaveBeenCalledWith("lane1: failure provenance failed", "disk full");
+});
+
 test("falls back to job distribution and unknown values", async () => {
   const input = setup({
     imageResults: [{ status: "rejected", reason: new Error("failed") }],

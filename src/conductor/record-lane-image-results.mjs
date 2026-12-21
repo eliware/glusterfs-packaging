@@ -19,12 +19,17 @@ export default async function recordLaneImageResults({
       const error = imageResult.reason;
       const message = error?.stack || String(error);
       const distribution = error?.distribution || imageJobs[imageIndex]?.distribution || "unknown";
-      const failureProvenance = await writeImageFailureProvenance(
-        lane,
-        distribution,
-        publishedCandidate,
-        error,
-      );
+      let failureProvenance = "";
+      try {
+        failureProvenance = await writeImageFailureProvenance(
+          lane,
+          distribution,
+          publishedCandidate,
+          error,
+        );
+      } catch (provenanceError) {
+        log(`${lane.id}: failure provenance failed`, provenanceError.message);
+      }
       imageFailures.push({
         distribution,
         status: "failed",
@@ -39,8 +44,8 @@ export default async function recordLaneImageResults({
             status: "failed",
             source_commit: lane.sourceCommit,
             package_candidate: publishedCandidate,
-            base_image: error.base_key ? baseImages[error.base_key] : null,
-            base_image_digest: error.base_key ? baseImageDigests[error.base_key] : null,
+            base_image: error?.base_key ? baseImages[error.base_key] : null,
+            base_image_digest: error?.base_key ? baseImageDigests[error.base_key] : null,
             distribution,
             error: message,
             provenance: failureProvenance,

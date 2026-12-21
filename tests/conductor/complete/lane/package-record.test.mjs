@@ -22,9 +22,8 @@ test("creates published RPM records with repository metadata", async () => {
     status: "published",
     candidate_id: "lane-1",
     provenance: "/repo/stable/provenance.json",
-    rpm_metadata_sha256: "abc123",
   });
-  expect(input.run).toHaveBeenCalled();
+  expect(input.run).not.toHaveBeenCalled();
 });
 
 test("creates an unpublished DEB candidate without RPM metadata", async () => {

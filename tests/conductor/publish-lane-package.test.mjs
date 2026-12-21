@@ -30,6 +30,22 @@ test("publishes a package and saves its checkpoint", async () => {
   expect(input.notifyConductor).toHaveBeenCalled();
 });
 
+test("records the RPM metadata digest after publication signs the repository", async () => {
+  const input = base({
+    lane: { id: "rpm", format: "rpm", channel: "stable", version: "1", sourceCommit: "abc" },
+    runInteractive: jest.fn(async () => {}),
+    run: jest.fn(async () => ({ stdout: "signedhash metadata" })),
+  });
+  const result = await publishLanePackage(input);
+  expect(input.runInteractive.mock.invocationCallOrder[0]).toBeLessThan(
+    input.run.mock.invocationCallOrder[0],
+  );
+  expect(input.run).toHaveBeenCalledWith("sha256sum", [expect.stringContaining("repomd.xml")], {
+    capture: true,
+  });
+  expect(result.package.rpm_metadata_sha256).toBe("signedhash");
+});
+
 test("records publication errors and rethrows them", async () => {
   const appendFile = jest.fn(async () => {});
   const error = Object.assign(new Error("publish failed"), {

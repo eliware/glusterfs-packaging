@@ -37,10 +37,10 @@ const setup = (overrides = {}) => ({
   ...overrides,
 });
 
-test("completes smoke tests, saves checkpoints, and records RPM metadata", async () => {
+test("completes smoke tests and saves candidate checkpoints", async () => {
   const input = setup();
   const output = await completeLanePackage(input);
-  expect(output.packageRecord.rpm_metadata_sha256).toBe("abc123");
+  expect(output.packageRecord).not.toHaveProperty("rpm_metadata_sha256");
   expect(input.writeProvenance).toHaveBeenCalled();
   expect(input.saveStageCheckpoint).toHaveBeenCalledTimes(2);
 });

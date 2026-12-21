@@ -16,6 +16,7 @@ export default async function publishLanePackage({
   log,
   saveStageCheckpoint,
   notifyConductor,
+  run,
 }) {
   if (candidate && !dryRun && !skipPublication) {
     await enqueuePublication(lane.id, async () => {
@@ -47,6 +48,15 @@ export default async function publishLanePackage({
       }
     });
     log(`${lane.id}: packages published`);
+    if (lane.format === "rpm" && packageRecord) {
+      const metadata = path.join(candidate, "rpm/repodata/repomd.xml");
+      packageRecord = {
+        ...packageRecord,
+        rpm_metadata_sha256: (await run("sha256sum", [metadata], { capture: true })).stdout.split(
+          /\s+/,
+        )[0],
+      };
+    }
   } else if (!packageCheckpoint)
     log(`${lane.id}: publication skipped`, dryRun ? "dry-run" : "no-publish");
   if (!packageRecord) return checkpoint;

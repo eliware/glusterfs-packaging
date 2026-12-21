@@ -59,6 +59,7 @@ export default async function runLanePackage(lane, context) {
     log: context.log,
     saveStageCheckpoint: context.saveStageCheckpoint,
     notifyConductor: context.notifyConductor,
+    run: context.run,
   });
   return { ...preparedPackage, ...completedPackage, checkpoint };
 }

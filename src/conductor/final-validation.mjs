@@ -1,26 +1,11 @@
+import createValidationDependencies from "./final-validation/dependencies.mjs";
 import path from "node:path";
 import validatePackage from "./final-validation/package.mjs";
 import validateImages from "./final-validation/image.mjs";
 import createMetadataCheck from "./final-validation/metadata.mjs";
-import { default as exists } from "../lib/exists.mjs";
-import { default as assertMetadataDocument } from "../metadata/version/assert/document.mjs";
-import { default as readMetadata } from "../metadata/io/read.mjs";
-import { default as assertValidationRecord } from "../validation-schema/assert-record.mjs";
-import findReleaseConsistencyIssues from "../release/consistency.mjs";
-import { default as publicationFile } from "../publication/paths/file.mjs";
 export default async function validatePublishedArtifacts(input) {
   const { results, lanes, publicationRoot, publishedPackageRoot, log, dependencies } = input;
-  const services = Object.assign(
-    {
-      exists,
-      assertMetadataDocument,
-      readMetadata,
-      assertValidationRecord,
-      findReleaseConsistencyIssues,
-      publicationFile,
-    },
-    dependencies,
-  );
+  const services = createValidationDependencies(dependencies);
   const {
     exists: fileExists,
     assertMetadataDocument: checkMetadataDocument,

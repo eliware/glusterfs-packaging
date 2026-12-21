@@ -1,3 +1,4 @@
+import readBackupConfig from "./backup/config.mjs";
 import createBackupManifest from "./backup/manifest.mjs";
 import {
   mkdir as createDirectory,
@@ -29,17 +30,7 @@ export default async function backupRepository(dependencies = {}) {
     log = console.log,
     errorLog = console.error,
   } = dependencies;
-  const repositoryRoot = environment(
-    "GLUSTER_REPOSITORY_ROOT",
-    "/var/eliware/glusterfs-repository",
-  );
-  const backupRoot = environment("REPO_BACKUP_ROOT", "/repo-backups");
-  const remote = environment("REPO_BACKUP_REMOTE");
-  if (!remote) throw new Error("REPO_BACKUP_REMOTE must be configured outside the repository");
-  const retention = Number(environment("REPO_BACKUP_RETENTION", "7"));
-  const attempts = Number(environment("REPO_BACKUP_ATTEMPTS", "5"));
-  if (!Number.isInteger(retention) || retention < 1)
-    throw new Error("REPO_BACKUP_RETENTION must be a positive integer");
+  const { repositoryRoot, backupRoot, remote, retention, attempts } = readBackupConfig(environment);
   const retry = (label, command, args) =>
     retryBackupOperation({ label, command, args, run, attempts, sleep, errorLog });
   const staging = path.join(backupRoot, `.staging-${processId}-${uuid()}`);

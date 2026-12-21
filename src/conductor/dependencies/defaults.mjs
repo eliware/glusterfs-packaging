@@ -1,0 +1,86 @@
+import path from "node:path";
+import { appendFile, mkdir, readFile, writeFile, rm, readdir } from "node:fs/promises";
+import { default as atomicWrite } from "../../lib/atomic-write.mjs";
+import { default as env } from "../../lib/env.mjs";
+import { default as exists } from "../../lib/exists.mjs";
+import { repoRoot } from "../../lib/values.mjs";
+import { default as run } from "../../lib/run.mjs";
+import { default as runInteractive } from "../../lib/run-interactive.mjs";
+import { default as tempDir } from "../../lib/temp-dir.mjs";
+import { METADATA_VERSION } from "../../metadata/version/value.mjs";
+import { default as assertValidationRecord } from "../../validation-schema/assert-record.mjs";
+import { default as markPublicationVerified } from "../../validation-schema/mark-publication-verified.mjs";
+import { default as notifyConductor } from "../../discord-notifier/notify.mjs";
+import { default as generateReleaseReport } from "../../release/report/generate.mjs";
+import { DockerHubRateLimitError } from "../../docker-hub/quota/errors.mjs";
+import { DockerHubUnavailableError } from "../../docker-hub/quota/errors.mjs";
+import { GitHubRateLimitError } from "../../github-quota.mjs";
+import { default as hasRequiredImageFailure } from "../../lane-config/required-failure.mjs";
+import { default as isoTimestamp } from "../../serialization/iso-timestamp.mjs";
+import { default as parseJson } from "../../serialization/parse-json.mjs";
+import { default as stringifyJson } from "../../serialization/stringify-json.mjs";
+import { CONDUCTOR_HELP } from "../cli.mjs";
+import createLocalStageLock from "../stage/lock.mjs";
+import validatePublishedArtifacts from "../final-validation.mjs";
+import writeConductorRunState from "../write/run-state.mjs";
+import createLaneExecution from "../create-lane-execution.mjs";
+import resolveRunContext from "../resolve-run/context.mjs";
+import executeRunWorkflow from "../execute-run-workflow.mjs";
+import reconcileConductorCatalog from "../reconcile-catalog.mjs";
+import completeConductorRun from "../complete/conductor-run.mjs";
+import acquireRunLock from "../acquire-run-lock.mjs";
+import handleRunFailure from "../handle-run-failure.mjs";
+import cleanupConductorRun from "../cleanup-run.mjs";
+import retryUpstreamOperation from "../retry-upstream.mjs";
+import validatePublicationStages from "../validate-publication-stages.mjs";
+import createConductorRuntime from "../runtime.mjs";
+import readConductorOptions from "../options.mjs";
+
+export default function createConductorDefaults() {
+  return {
+    processObject: process,
+    consoleObject: console,
+    path,
+    appendFile,
+    mkdir,
+    readFile,
+    writeFile,
+    rm,
+    readdir,
+    atomicWrite,
+    env,
+    exists,
+    repoRoot,
+    run,
+    runInteractive,
+    tempDir,
+    METADATA_VERSION,
+    assertValidationRecord,
+    markPublicationVerified,
+    notifyConductor,
+    generateReleaseReport,
+    DockerHubRateLimitError,
+    DockerHubUnavailableError,
+    GitHubRateLimitError,
+    hasRequiredImageFailure,
+    isoTimestamp,
+    parseJson,
+    stringifyJson,
+    CONDUCTOR_HELP,
+    createLocalStageLock,
+    validatePublishedArtifacts,
+    writeConductorRunState,
+    createLaneExecution,
+    resolveRunContext,
+    executeRunWorkflow,
+    reconcileConductorCatalog,
+    completeConductorRun,
+    acquireRunLock,
+    handleRunFailure,
+    cleanupConductorRun,
+    retryUpstreamOperation,
+    validatePublicationStages,
+    createConductorRuntime,
+    readConductorOptions,
+  };
+}

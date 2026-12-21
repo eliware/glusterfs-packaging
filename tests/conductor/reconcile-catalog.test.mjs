@@ -1,6 +1,7 @@
 import { test, expect, jest } from "@jest/globals";
 import path from "node:path";
 import reconcileCatalog from "../../src/conductor/reconcile-catalog.mjs";
+import { PACKAGE_CHECKS } from "../../src/validation-schema/checks.mjs";
 
 jest.useFakeTimers();
 jest.setSystemTime(new Date("2026-01-01T00:00:00.000Z"));
@@ -11,6 +12,7 @@ const files = [
   "ubuntu/noble/amd64/stable/validation.json",
 ];
 const passed = {
+  checks: Object.fromEntries(PACKAGE_CHECKS.map((check) => [check, { status: "passed" }])),
   repository_integrity: { status: "passed" },
   provenance_verification: { status: "passed" },
   distributions: [{ id: "debian", package_core: { status: "passed" } }],
@@ -90,7 +92,7 @@ test("repairs catalog validation and marks failed inputs", async () => {
   expect(log).toHaveBeenCalledWith("catalog validation repaired", "0 distributions");
 });
 
-test("accepts validation records without distribution details", async () => {
+test("marks validation records without distribution details as failed", async () => {
   const atomicWrite = jest.fn(async () => {});
   await reconcileCatalog({
     publicationRoot: root,
@@ -99,5 +101,22 @@ test("accepts validation records without distribution details", async () => {
     atomicWrite,
     log: jest.fn(),
   });
-  expect(JSON.parse(atomicWrite.mock.calls[0][1]).repository_integrity.status).toBe("passed");
+  expect(JSON.parse(atomicWrite.mock.calls[0][1]).repository_integrity.status).toBe("failed");
+});
+
+test("rejects missing package checks during reconciliation", async () => {
+  const atomicWrite = jest.fn();
+  const readFile = makeRead();
+  await reconcileCatalog({
+    publicationRoot: root,
+    metadataVersion: 1,
+    readFile: async (file) => {
+      const contents = await readFile(file);
+      if (!file.endsWith("validation.json")) return contents;
+      return JSON.stringify({ ...JSON.parse(contents), checks: {} });
+    },
+    atomicWrite,
+    log: jest.fn(),
+  });
+  expect(JSON.parse(atomicWrite.mock.calls[0][1]).repository_integrity.status).toBe("failed");
 });

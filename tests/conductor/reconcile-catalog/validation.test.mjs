@@ -1,5 +1,6 @@
 import { expect, jest, test } from "@jest/globals";
 import createCatalogValidation from "../../../src/conductor/reconcile-catalog/validation.mjs";
+import { PACKAGE_CHECKS } from "../../../src/validation-schema/checks.mjs";
 
 test("combines distributions and keeps the last record for each ID", () => {
   jest.useFakeTimers();
@@ -9,6 +10,7 @@ test("combines distributions and keeps the last record for each ID", () => {
     const last = { ...first, revision: 2 };
     const rpm = { id: "epel10", package_core: { status: "passed" } };
     const input = (distributions) => ({
+      checks: Object.fromEntries(PACKAGE_CHECKS.map((check) => [check, { status: "passed" }])),
       repository_integrity: { status: "passed" },
       provenance_verification: { status: "passed" },
       distributions,
@@ -16,7 +18,7 @@ test("combines distributions and keeps the last record for each ID", () => {
     expect(
       createCatalogValidation({
         metadataVersion: 1,
-        validations: [input([first, rpm]), input([last]), input(undefined)],
+        validations: [input([first, rpm]), input([last])],
       }),
     ).toEqual({
       metadata_version: 1,

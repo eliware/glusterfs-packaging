@@ -1,4 +1,5 @@
 export default async function recordLaneImageResults({
+  skipPublication,
   lane,
   imageResults,
   imageJobs,
@@ -47,7 +48,7 @@ export default async function recordLaneImageResults({
           },
         },
       };
-      await saveStageCheckpoint(lane, checkpoint);
+      if (!skipPublication) await saveStageCheckpoint(lane, checkpoint);
       log(`${lane.id}: image failed`, `${distribution} ${message.split("\n", 1)[0]}`);
       continue;
     }

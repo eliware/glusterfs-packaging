@@ -61,6 +61,16 @@ test("records failed image checkpoints with provenance", async () => {
   });
 });
 
+test("does not persist failed image checkpoints when publication is disabled", async () => {
+  const input = setup({
+    skipPublication: true,
+    imageResults: [{ status: "rejected", reason: new Error("failed") }],
+  });
+  await recordLaneImageResults(input);
+  expect(input.imageFailures).toHaveLength(1);
+  expect(input.saveStageCheckpoint).not.toHaveBeenCalled();
+});
+
 test("falls back to job distribution and unknown values", async () => {
   const input = setup({
     imageResults: [{ status: "rejected", reason: new Error("failed") }],

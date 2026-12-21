@@ -6,14 +6,19 @@ export default function createCatalogValidation({ validations, metadataVersion }
         .map((distribution) => [distribution.id, distribution]),
     ).values(),
   );
-  const passed = validations.every(
-    (validation) =>
-      validation.repository_integrity?.status === "passed" &&
-      validation.provenance_verification?.status === "passed" &&
-      (validation.distributions || []).every(
-        (distribution) => distribution.package_core?.status === "passed",
-      ),
-  );
+  const passed =
+    validations.length > 0 &&
+    validations.every((validation) => {
+      try {
+        assertValidationRecord(validation, { coreField: "package_core", label: "package" });
+        return (
+          validation.repository_integrity?.status === "passed" &&
+          validation.provenance_verification?.status === "passed"
+        );
+      } catch {
+        return false;
+      }
+    });
   return {
     metadata_version: metadataVersion,
     generated: new Date().toISOString(),
@@ -29,3 +34,4 @@ export default function createCatalogValidation({ validations, metadataVersion }
     distributions,
   };
 }
+import assertValidationRecord from "../../validation-schema/assert-record.mjs";

@@ -131,6 +131,7 @@ export default async function runLaneImages({
     }),
   );
   const state = await recordLaneImageResults({
+    skipPublication,
     lane,
     imageResults,
     imageJobs: selected.imageJobs,

@@ -24,10 +24,13 @@ test("package catalog writes the package-only record and indexes", async () => {
   };
   await publishPackageCatalog(input);
   expect(calls[0]).toEqual(expect.arrayContaining(["--package-only", "1", "--suite", "bookworm"]));
-  expect(fs.rename).toHaveBeenCalledTimes(2);
+  expect(fs.cp).not.toHaveBeenCalled();
+  expect(fs.rename).toHaveBeenCalledTimes(1);
+  await publishPackageCatalog({ ...input, packageFormat: "rpm" });
+  expect(fs.rename).toHaveBeenCalledTimes(3);
   delete values.PACKAGE_SUITE;
   await publishPackageCatalog({ ...input, mode: "stable", provenanceUrl: "" });
   expect(calls[0]).toContain("--provenance");
-  expect(calls[3]).not.toContain("--suite");
-  expect(calls[3]).not.toContain("--provenance");
+  expect(calls.at(-3)).not.toContain("--suite");
+  expect(calls.at(-3)).not.toContain("--provenance");
 });

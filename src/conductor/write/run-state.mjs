@@ -23,7 +23,11 @@ export default async function writeConductorRunState({
     log("publication failures", publicationErrors.map(({ label }) => label).join(", "));
     process.exitCode = 1;
   }
-  if (!dryRun && results.every((result) => result.status === "fulfilled" && !result.value.changed))
+  if (
+    !dryRun &&
+    !publicationErrors.length &&
+    results.every((result) => result.status === "fulfilled" && !result.value.changed)
+  )
     throw new NoOpRun(runId, inputs, results);
   const checkpoints = { ...previous.checkpoints };
   for (let index = 0; index < results.length; index += 1) {

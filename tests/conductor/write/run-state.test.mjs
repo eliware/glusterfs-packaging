@@ -89,6 +89,17 @@ test("throws a no-op signal when every lane stayed current", async () => {
   ).rejects.toBeInstanceOf(NoOpRun);
 });
 
+test("records publication failures even when lanes stayed current", async () => {
+  process.exitCode = 0;
+  const input = setup({
+    runLane: async () => ({ changed: false }),
+    publicationErrors: [{ label: "lane1" }],
+  });
+  await expect(writeConductorRunState(input)).resolves.toHaveProperty("next");
+  expect(process.exitCode).toBe(1);
+  process.exitCode = 0;
+});
+
 test("starts a run history when the previous record has no run list", async () => {
   const result = await writeConductorRunState(setup({ previous: { checkpoints: {} } }));
   expect(result.next.runs).toHaveLength(1);

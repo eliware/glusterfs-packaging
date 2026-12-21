@@ -17,6 +17,8 @@ export default function selectRunLanes({
     .filter(Boolean);
   const lanes = allLanes.filter((lane) => selectedLaneIds.includes(lane.id));
   if (!lanes.length) throw new Error(`no conductor lanes selected: ${selectedLaneIds.join(",")}`);
+  const unknown = selectedLaneIds.filter((id) => !allLanes.some((lane) => lane.id === id));
+  if (unknown.length) throw new Error(`unknown conductor lanes: ${unknown.join(",")}`);
   log("lane selection", selectedLaneIds.join(","));
   return lanes;
 }

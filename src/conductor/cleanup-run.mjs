@@ -15,16 +15,19 @@ export default async function cleanupConductorRun({
   notifyFailure,
   lockDir,
 }) {
-  await cleanupConductorStatus({ conductorStatus, statusDirectory, rm });
-  await commitPublication({
-    repositoryCommitScript,
-    dryRun,
-    skipPublication,
-    completedNoOp,
-    completedSuccessfully,
-    run,
-    log,
-    notifyFailure,
-  });
-  await rm(lockDir, { recursive: true, force: true });
+  try {
+    await cleanupConductorStatus({ conductorStatus, statusDirectory, rm });
+    await commitPublication({
+      repositoryCommitScript,
+      dryRun,
+      skipPublication,
+      completedNoOp,
+      completedSuccessfully,
+      run,
+      log,
+      notifyFailure,
+    });
+  } finally {
+    await rm(lockDir, { recursive: true, force: true });
+  }
 }

@@ -9,7 +9,7 @@ const releases = [
 ];
 const commit = "a".repeat(40);
 const setup = (overrides = {}) => ({
-  env: (_name, fallback) => fallback,
+  env: (name, fallback) => (name === "CONDUCTOR_LANES" ? "debian-stable" : fallback),
   log: jest.fn(),
   retryUpstream: async (_label, operation) => operation(),
   run: async (_command, args) =>

@@ -60,7 +60,9 @@ export default async function completeConductorRun({
   }
   if (!dryRun) {
     const failed =
-      publicationValidationFailed || results.some((result) => result.status === "rejected");
+      publicationValidationFailed ||
+      process.exitCode === 1 ||
+      results.some((result) => result.status === "rejected");
     const partial = results.some(
       (result) => result.status === "fulfilled" && result.value.status === "partial",
     );

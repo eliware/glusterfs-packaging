@@ -13,7 +13,7 @@ const setup = (overrides = {}) => ({
 });
 
 test("builds lanes for the default selection", () => {
-  const input = setup();
+  const input = setup({ env: () => "debian-stable,ubuntu-stable" });
   expect(selectRunLanes(input)).toEqual([{ id: "debian-stable" }, { id: "ubuntu-stable" }]);
   expect(input.buildLanes).toHaveBeenCalledWith({
     stableTag: "v11.2",
@@ -34,5 +34,8 @@ test("uses configured lane selection and rejects empty selections", () => {
   ]);
   expect(() => selectRunLanes(setup({ env: () => "missing" }))).toThrow(
     "no conductor lanes selected: missing",
+  );
+  expect(() => selectRunLanes(setup({ env: () => "debian-stable,typo" }))).toThrow(
+    "unknown conductor lanes: typo",
   );
 });

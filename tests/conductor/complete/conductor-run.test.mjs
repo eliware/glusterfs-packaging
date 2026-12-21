@@ -36,7 +36,7 @@ test("reports rejected lanes and skips reports for dry runs", async () => {
   process.exitCode = 0;
 });
 
-test("warns about optional failures when report generation fails", async () => {
+test("reports failure when report generation fails", async () => {
   process.exitCode = 0;
   const input = setup({
     results: [
@@ -55,7 +55,21 @@ test("warns about optional failures when report generation fails", async () => {
   });
   await expect(completeConductorRun(input)).resolves.toBe(false);
   expect(input.notifyConductor).toHaveBeenCalledWith(
-    expect.objectContaining({ status: "warning", report: null }),
+    expect.objectContaining({ status: "failure", report: null }),
+  );
+  process.exitCode = 0;
+});
+
+test("warns about optional failures when report generation succeeds", async () => {
+  process.exitCode = 0;
+  const input = setup({
+    results: [
+      { status: "fulfilled", value: { status: "partial", images: {}, image_failures: [] } },
+    ],
+  });
+  await expect(completeConductorRun(input)).resolves.toBe(true);
+  expect(input.notifyConductor).toHaveBeenCalledWith(
+    expect.objectContaining({ status: "warning" }),
   );
   process.exitCode = 0;
 });

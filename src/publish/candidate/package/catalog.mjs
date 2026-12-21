@@ -16,8 +16,10 @@ export default async function publishPackageCatalog({
 }) {
   const repositoryFile = path.join(publishRoot, "glusterfs-el10.repo");
   const packageSuite = env("PACKAGE_SUITE", "");
-  await cp(path.join(repoRoot, "templates/glusterfs-el10.repo"), `${repositoryFile}.next`);
-  await rename(`${repositoryFile}.next`, repositoryFile);
+  if (packageFormat === "rpm") {
+    await cp(path.join(repoRoot, "templates/glusterfs-el10.repo"), `${repositoryFile}.next`);
+    await rename(`${repositoryFile}.next`, repositoryFile);
+  }
   await runInteractive("node", [
     path.join(repoRoot, "bin/write-catalog.mjs"),
     "--output",

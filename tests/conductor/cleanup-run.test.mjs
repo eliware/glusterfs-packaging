@@ -81,5 +81,6 @@ test("removes the lock when status cleanup fails", async () => {
     },
   });
   await expect(cleanupConductorRun(input)).rejects.toThrow("stop failed");
+  expect(input.run).toHaveBeenCalled();
   expect(input.rm).toHaveBeenCalledWith("/state/lock", { recursive: true, force: true });
 });

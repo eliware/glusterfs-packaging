@@ -102,6 +102,17 @@ test("attaches output buffers when a streamed process cannot start", async () =>
   });
 });
 
+test("closes the log when an interactive process cannot start", async () => {
+  const child = createChild();
+  const log = { end: jest.fn((finish) => finish()) };
+  spawn.mockReturnValueOnce(child);
+  createWriteStream.mockReturnValueOnce(log);
+  const result = runInteractive("missing-tool", [], { logFile: "/log" });
+  child.emit("error", new Error("spawn failed"));
+  await expect(result).rejects.toThrow("spawn failed");
+  expect(log.end).toHaveBeenCalled();
+});
+
 test("reports long stderr tails when a filtered process exits unsuccessfully", async () => {
   const child = createChild();
   spawn.mockReturnValueOnce(child);

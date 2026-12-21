@@ -29,7 +29,10 @@ export default async function run(command, args = [], options = {}) {
       child.stderr.on("data", (chunk) => {
         record(chunk, "stderr");
       });
-      child.once("error", reject);
+      child.once("error", (error) => {
+        if (logStream) logStream.end(() => reject(error));
+        else reject(error);
+      });
       child.once("exit", (code, signal) => {
         const finish = () => {
           void trace("command-end", {

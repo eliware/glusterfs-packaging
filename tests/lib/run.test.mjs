@@ -154,3 +154,14 @@ test("rejects when the streamed process cannot start", async () => {
   child.emit("error", new Error("spawn failed"));
   await expect(result).rejects.toThrow("spawn failed");
 });
+
+test("closes the log when a streamed process cannot start", async () => {
+  const child = createChild();
+  const log = { end: jest.fn((finish) => finish()) };
+  spawn.mockReturnValueOnce(child);
+  createWriteStream.mockReturnValueOnce(log);
+  const result = run("missing-tool", [], { stream: true, logFile: "/log" });
+  child.emit("error", new Error("spawn failed"));
+  await expect(result).rejects.toThrow("spawn failed");
+  expect(log.end).toHaveBeenCalled();
+});

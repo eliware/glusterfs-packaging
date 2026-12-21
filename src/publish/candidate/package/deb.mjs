@@ -15,6 +15,8 @@ export default async function publishDebCandidates({
   copyProvenance,
   copyRelease,
   debRoot,
+  distribution: expectedDistribution,
+  suite: expectedSuite,
   exists,
   mode,
   readdir,
@@ -25,11 +27,14 @@ export default async function publishDebCandidates({
 }) {
   if (!(await exists(debRoot))) return;
   for (const distribution of await readdir(debRoot)) {
+    if (expectedDistribution && distribution !== expectedDistribution) continue;
     const distributionRoot = path.posix.join(debRoot, distribution);
     if (!(await exists(distributionRoot))) continue;
     for (const suite of await listDirectory(readdir, distributionRoot)) {
+      if (expectedSuite && suite !== expectedSuite) continue;
       const suiteRoot = path.posix.join(distributionRoot, suite);
       for (const architecture of await listDirectory(readdir, suiteRoot)) {
+        if (architecture !== "amd64") continue;
         const source = path.posix.join(suiteRoot, architecture, version);
         if (!(await exists(source))) continue;
         const relative = path.posix.join(

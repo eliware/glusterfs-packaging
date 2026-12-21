@@ -40,14 +40,17 @@ export default function runInteractive(command, args = [], options = {}) {
       error.args = args;
       error.stdout = buffers.stdout;
       error.stderr = buffers.stderr;
-      void trace("command-end", {
-        command,
-        args,
-        durationMs: Date.now() - started,
-        error: error.message,
-        stdout: buffers.stdout,
-        stderr: buffers.stderr,
-      }).finally(() => reject(error));
+      const finish = () =>
+        void trace("command-end", {
+          command,
+          args,
+          durationMs: Date.now() - started,
+          error: error.message,
+          stdout: buffers.stdout,
+          stderr: buffers.stderr,
+        }).finally(() => reject(error));
+      if (logStream) logStream.end(finish);
+      else finish();
     });
     child.once("exit", (code, signal) => {
       if (filtered && !options.silent) {

@@ -15,6 +15,8 @@ export default function readCandidateOptions(argv, env) {
     image: env("IMAGE_REFERENCE", "unknown"),
     mode,
     packageFormat: env("PACKAGE_FORMAT", ""),
+    distribution: env("PACKAGE_DISTRIBUTION", ""),
+    suite: env("PACKAGE_SUITE", ""),
     packageOnly: env("PACKAGE_ONLY", "0") === "1",
     provenanceRoot: env("PROVENANCE_ROOT", ""),
     provenanceUrl: env("PROVENANCE_URL", ""),

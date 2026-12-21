@@ -39,6 +39,25 @@ test("publishes Debian preview candidates without a stable alias", async () => {
   expect(input.switchTarget).toHaveBeenCalledTimes(1);
 });
 
+test("publishes only the declared distribution, suite, and architecture", async () => {
+  const input = setup({
+    distribution: "debian",
+    suite: "bookworm",
+    readdir: async (directory) =>
+      directory === "/debs"
+        ? ["ubuntu", "debian"]
+        : directory.endsWith("debian")
+          ? ["trixie", "bookworm"]
+          : ["arm64", "amd64"],
+  });
+  await publishDebCandidates(input);
+  expect(input.copyRelease).toHaveBeenCalledTimes(1);
+  expect(input.copyRelease).toHaveBeenCalledWith(
+    "/debs/debian/bookworm/amd64/1.2",
+    "debian/bookworm/amd64/1.2",
+  );
+});
+
 test("skips missing roots, distributions, and package payloads", async () => {
   const missingRoot = setup({ exists: jest.fn(async () => false) });
   await publishDebCandidates(missingRoot);

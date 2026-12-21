@@ -22,6 +22,26 @@ test("returns no files when the repository has no distributions", async () => {
   ).resolves.toEqual([]);
 });
 
+test("ignores files among directories and propagates other errors", async () => {
+  const list = async (directory) => {
+    if (directory === "/root") return ["notes", "debian"];
+    if (directory.endsWith("notes")) throw Object.assign(new Error(), { code: "ENOTDIR" });
+    if (directory.endsWith("debian")) return ["notes", "bookworm"];
+    if (directory.endsWith("bookworm")) return [];
+    throw new Error("denied");
+  };
+  await expect(findAptReleaseFiles({ root: "/root", list })).resolves.toEqual([]);
+  await expect(
+    findAptReleaseFiles({
+      root: "/root",
+      list: async (directory) => {
+        if (directory === "/root") return ["debian"];
+        throw new Error("denied");
+      },
+    }),
+  ).rejects.toThrow("denied");
+});
+
 test("uses the default file check when a release version exists", async () => {
   await expect(
     findAptReleaseFiles({ root: "/empty", list: async () => ["distribution"] }),

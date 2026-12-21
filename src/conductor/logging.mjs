@@ -1,7 +1,7 @@
-import { readdir, readFile, rename, writeFile } from "node:fs/promises";
+import writeLocalStatus from "../conductor-status/write.mjs";
+import { readdir, readFile } from "node:fs/promises";
 import path from "node:path";
 import { default as compareStatusReports } from "../conductor-status/compare.mjs";
-import { default as createStatusDocument } from "../conductor-status/document.mjs";
 import { default as filterDisplayedStatusReports } from "../conductor-status/filter.mjs";
 import { default as formatStatusLine } from "../conductor-status/line.mjs";
 export default function createConductorStatus({ directory, runId, log }) {
@@ -33,25 +33,8 @@ export default function createConductorStatus({ directory, runId, log }) {
     console.log("====================================");
   };
   const localStatus = (key, label, stage) => {
-    const file = path.join(directory, `local-${key.replace(/[^a-zA-Z0-9_.-]+/g, "-")}.json`);
     return {
-      update: async (status) => {
-        await writeFile(
-          `${file}.tmp`,
-          `${JSON.stringify(
-            createStatusDocument({
-              label,
-              stage,
-              runId,
-              updated: new Date().toISOString(),
-              status,
-            }),
-            null,
-            2,
-          )}\n`,
-        );
-        await rename(`${file}.tmp`, file);
-      },
+      update: (status) => writeLocalStatus({ directory, key, label, stage, runId, status }),
     };
   };
   return {

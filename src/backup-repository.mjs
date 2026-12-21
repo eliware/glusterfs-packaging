@@ -1,3 +1,4 @@
+import createBackupManifest from "./backup/manifest.mjs";
 import {
   mkdir as createDirectory,
   readdir as readDirectory,
@@ -57,13 +58,11 @@ export default async function backupRepository(dependencies = {}) {
     ]);
     await write(
       path.join(staging, "BACKUP-MANIFEST.txt"),
-      [
-        "GlusterFS published repository backup",
-        `created_at=${new Date().toISOString()}`,
-        `source=${repositoryRoot}`,
-        `hostname=${environment("HOSTNAME", "unknown")}`,
-        "",
-      ].join("\n"),
+      createBackupManifest({
+        repositoryRoot,
+        hostname: environment("HOSTNAME", "unknown"),
+        createdAt: new Date().toISOString(),
+      }),
     );
     await rotateBackupGenerations({ root: backupRoot, retention, mkdir, remove, move });
     await move(staging, path.join(backupRoot, "1"));

@@ -1,11 +1,7 @@
 version: 1
 on:
   push:
-    deployments:
-      - target: dev
-        cwd: /eliware/glusterfs-packaging
-        timeoutMs: 300000
-        commands:
-          - git pull
-          - npm ci
-          - npm test
+    deployments: []
+  tags:
+    v*:
+      deployments: []

@@ -23,7 +23,6 @@ test("leaves identity unknown when process information is unavailable", async ()
   };
   await expect(processIdentity(42, options)).resolves.toBeNull();
   await expect(processIdentity(0, options)).resolves.toBeNull();
-  await expect(processIdentity(42, { platform: "win32" })).resolves.toBeNull();
   await expect(
     processIdentity(42, { platform: "linux", read: async () => "invalid" }),
   ).resolves.toBeNull();

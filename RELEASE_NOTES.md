@@ -1,5 +1,11 @@
 # Release Notes
 
+## 25.0.0 — 2026-12-25
+
+### Changed
+
+- Send Knit push and version tag events without deployment targets.
+
 ## 24.0.0 — 2026-12-21
 
 ### Changed

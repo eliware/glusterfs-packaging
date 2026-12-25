@@ -24,15 +24,15 @@ test("rejects invalid, legacy, missing, and newer metadata versions", async () =
     "metadata document uses legacy meta_version",
   );
   await expect(migrateMetadata({})).rejects.toThrow("metadata version is missing");
-  await expect(migrateMetadata({ metadata_version: "25.0.0" }, "catalog")).rejects.toThrow(
-    "catalog metadata version 25.0.0 is newer than package version 24.0.0",
+  await expect(migrateMetadata({ metadata_version: "26.0.0" }, "catalog")).rejects.toThrow(
+    "catalog metadata version 26.0.0 is newer than package version 25.0.0",
   );
 });
 
 test("filters and sorts migration names before checking their versions", async () => {
   fs.readdir.mockResolvedValueOnce([
     "notes.txt",
-    "25.0.0.mjs",
+    "26.0.0.mjs",
     "1.0.0.mjs",
     "15.2.0.mjs",
     "not-a-version.mjs",

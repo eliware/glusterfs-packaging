@@ -90,10 +90,12 @@ m_src_package_validation_mjs_test(
       format: "deb",
       distribution: "debian",
       sourceCommit: "abc123",
+      builderImage: "builder@sha256:abc",
     };
     const checkpoint = {
       status: "published",
       source_commit: "abc123",
+      builder_image: "builder@sha256:abc",
       candidate_id: "debian-stable-11.2",
       provenance: "/debian/bookworm/stable/provenance.json",
       smoke1: {
@@ -143,6 +145,12 @@ m_src_package_validation_mjs_test(
           ...checkpoint,
           provenance: undefined,
         },
+        lane,
+      ),
+    ).toBe(false);
+    m_src_package_validation_mjs_expect(
+      m_src_package_validation_mjs_packageCheckpointInputsMatch(
+        { ...checkpoint, builder_image: "builder@sha256:different" },
         lane,
       ),
     ).toBe(false);

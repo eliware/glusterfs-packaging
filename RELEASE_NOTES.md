@@ -5,6 +5,16 @@
 ### Changed
 
 - Send Knit push and version tag events without deployment targets.
+- Add a conductor container based on the shared CentOS Stream 10 Node.js 26 image.
+- Publish a versioned conductor image from the GHCR release workflow.
+- Pull the clean live checkout after pushing staged changes.
+- Store conductor state under `CONDUCTOR_STATE_ROOT`, outside the publication checkout.
+- Reject overlapping staging, live, workspace, state, log and scratch roots.
+- Build RPM and DEB package candidates with protected GitHub Actions workflows and remote BuildKit.
+- Verify candidate archive identity, contents, and hashes before extraction.
+- Hold a Kubernetes Lease during conductor runs and cancel active package workflows after Lease loss.
+- Run Smoke-1 in isolated privileged Jobs without API token mounts.
+- Keep Smoke-2 and Smoke-3 integration checks for the Kubernetes rollout checklist.
 
 ## 24.0.0 — 2026-12-21
 

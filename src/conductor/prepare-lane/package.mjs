@@ -25,13 +25,42 @@ export default async function prepareLanePackage({
   const pendingCandidate = /^[A-Za-z0-9_-]+$/.test(pendingPackage?.candidate_run_id || "")
     ? path.join(workspaceRoot, pendingPackage.candidate_run_id, lane.id)
     : null;
+  const workflowPending = pendingPackage?.status === "package-workflow-pending";
+  const pendingWorkflowCompatible =
+    workflowPending &&
+    !packageCheckpoint &&
+    !force &&
+    pendingPackage.source_commit === lane.sourceCommit &&
+    pendingPackage.candidate_dir === pendingCandidate &&
+    pendingCandidate;
+  if (
+    workflowPending &&
+    !force &&
+    pendingPackage.source_commit === lane.sourceCommit &&
+    !pendingWorkflowCompatible
+  )
+    throw new Error(`${lane.id}: pending package workflow state is incompatible with this lane`);
   const pendingPackageValid =
     !packageCheckpoint &&
     !force &&
-    ["smoke2-pending", "smoke2-passed"].includes(pendingPackage?.status) &&
+    (pendingWorkflowCompatible ||
+      ["smoke1-passed", "smoke2-pending", "smoke2-passed"].includes(pendingPackage?.status)) &&
     pendingPackage.source_commit === lane.sourceCommit &&
     pendingCandidate &&
-    (await exists(path.join(pendingCandidate, "result.json")));
+    pendingPackage.candidate_dir === pendingCandidate &&
+    (workflowPending || (await exists(path.join(pendingCandidate, "result.json"))));
+  const buildFields = (candidate, candidateRunId) => ({
+    channel: lane.channel === "preview" ? "rolling" : "stable",
+    source_ref: lane.sourceRef,
+    source_commit: lane.sourceCommit,
+    gluster_version: lane.version,
+    package_version: lane.packageVersion,
+    candidate_id: `${lane.id}-${lane.version}`,
+    workspace_dir: path.join(workspaceRoot, "workspaces", lane.id),
+    candidate_dir: candidate,
+    conductor_run_id: candidateRunId,
+    ...(lane.format === "deb" ? { target_os: lane.distribution, deb_suite: lane.suite } : {}),
+  });
   let result;
   let smoke;
   let candidate;
@@ -50,27 +79,30 @@ export default async function prepareLanePackage({
     log(`${lane.id}: package skipped`, "checkpoint valid");
   } else if (pendingPackageValid) {
     candidate = pendingCandidate;
-    result = JSON.parse(await readFile(path.join(candidate, "result.json"), "utf8"));
-    smoke = pendingPackage.validation;
-    smoke2 = pendingPackage.smoke2 || [];
-    validationFile = path.join(candidate, "validation.json");
-    log(`${lane.id}: package build skipped`, "resuming after smoke-2");
+    if (workflowPending) {
+      result = await buildLocalPackage(
+        lane,
+        buildFields(candidate, pendingPackage.candidate_run_id),
+        pendingPackage,
+      );
+      smoke = result.validation;
+      if (!smoke) throw new Error(`${lane.id}: resumed package workflow has no Smoke-1 result`);
+      assertValidationRecord(smoke, { coreField: "package_core", label: `${lane.id} package` });
+      validationFile = path.join(candidate, "validation.json");
+      await writeFile(validationFile, JSON.stringify(smoke, null, 2) + "\n");
+      log(`${lane.id}: package workflow resumed`, `request=${pendingPackage.workflow_request_id}`);
+    } else {
+      result = JSON.parse(await readFile(path.join(candidate, "result.json"), "utf8"));
+      smoke = pendingPackage.validation;
+      smoke2 = pendingPackage.smoke2 || [];
+      validationFile = path.join(candidate, "validation.json");
+      log(`${lane.id}: package build skipped`, "resuming after smoke-2");
+    }
   } else {
     if (noRebuild) throw new Error(`${lane.id}: checkpoint invalid and --no-rebuild is set`);
     log(`${lane.id}: queued`, `source=${lane.sourceRef} commit=${lane.sourceCommit.slice(0, 12)}`);
     candidate = path.join(workspaceRoot, runId, lane.id);
-    const fields = {
-      channel: lane.channel === "preview" ? "rolling" : "stable",
-      source_ref: lane.sourceRef,
-      source_commit: lane.sourceCommit,
-      gluster_version: lane.version,
-      package_version: lane.packageVersion,
-      candidate_id: `${lane.id}-${lane.version}`,
-      workspace_dir: path.join(workspaceRoot, "workspaces", lane.id),
-      candidate_dir: candidate,
-      conductor_run_id: runId,
-      ...(lane.format === "deb" ? { target_os: lane.distribution, deb_suite: lane.suite } : {}),
-    };
+    const fields = buildFields(candidate, runId);
     result = await buildLocalPackage(lane, fields);
     log(`${lane.id}: package build passed`, `candidate=${candidate}`);
     smoke = dryRun ? { dry_run: true, internal: true } : result.validation;

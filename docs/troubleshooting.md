@@ -8,21 +8,20 @@ If only one script uses Bash, the builder switches the other script to Bash and 
 
 ## Check a failed conductor run
 
-Check the systemd unit status and recent log entries:
+Read the Kubernetes Job status and conductor logs when the Kubernetes runner is available.
+Read the conductor state at `conductor-state.json` under `CONDUCTOR_STATE_ROOT`.
+Find the failed lane and stage, then inspect that lane's workspace logs.
 
-```sh
-systemctl status gluster-packaging.service
-journalctl -u gluster-packaging.service -b --no-pager
-```
-
-Read the conductor state at `metadata/conductor-state.json` under the
-publication root. Find the failed lane and stage, then inspect that lane's
-workspace logs. See the [logs guide](logs.md) for record locations.
+Check the conductor Lease when a run stops before it finishes.
+Check that the Lease holder and renewal times match the active pod.
+The repository has no Kubernetes development environment for API integration tests.
 
 ## Check a failed package build
 
-Read the lane build log under the configured workspace root. The conductor
-checks the candidate and Smoke-1 result before it starts local Smoke-2 checks.
+Read the lane build log under the configured workspace root.
+The conductor checks the candidate archive before it extracts package files.
+Smoke-1 runs in a privileged Job on a selected disposable node.
+Smoke-2 uses local Docker in the current repository implementation.
 
 ## Check a publication failure
 
@@ -65,13 +64,13 @@ If lock initialization fails, check available disk capacity and permissions befo
 
 ## Retry safely
 
-Run a dry run to check current inputs and planned work:
+Run a local dry run to check current inputs and planned work:
 
 ```sh
 node bin/conductor.mjs --dry-run
 ```
 
-Start the systemd unit to run a release. The unit performs its own dry-run
-preflight. Do not start a second release while the first run remains active.
+Do not use the packaging VM for Kubernetes migration validation.
+Do not start a second conductor while the first run remains active.
 
 Read the [pipeline guide](PIPELINE.md) for checkpoint and recovery behavior.

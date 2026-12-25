@@ -6,8 +6,9 @@ directives:
       - Use `bin/conductor.mjs` as the local release orchestrator.
       - Use `--dry-run` to verify inputs and inspect planned work without building or publishing.
       - Use `--wet-run` to build, validate, and publish release artifacts.
-      - The systemd unit runs a dry-run preflight before each live run.
-      - The systemd unit runs `bin/conductor/service.mjs`.
+      - Run `bin/conductor/service.mjs` as an unprivileged Kubernetes CronJob.
+      - Hold and refresh a Kubernetes Lease during each conductor run.
+      - Cancel active GitHub workflows when the conductor loses its Lease.
       - Send Discord messages about failed phases and completed live runs.
       - Hold a global run lock to prevent overlapping conductor runs.
       - Keep checkpoints, publication queue, and shared metadata writes under conductor control.
@@ -24,20 +25,28 @@ directives:
       - Build `debian-rolling` Debian 12 Bookworm DEB previews from `devel`.
       - Build `ubuntu-stable` Ubuntu 24.04 Noble DEBs from the stable tag.
       - Build `ubuntu-rolling` Ubuntu 24.04 Noble DEB previews from `devel`.
-      - Build RPM and Debian packages in local Docker builder containers.
-      - Create RPM repository metadata on the packaging VM.
+      - Build RPM and Debian package candidates with GitHub Actions workflows.
+      - Run package workflows on nonroot `centos10-node26` ARC runners.
+      - Build package candidates with remote TLS BuildKit workers.
+      - Check out and verify the exact workflow and conductor commits.
+      - Return complete candidate archives with build logs and SHA-256 manifests.
       - Keep each builder's workspace lane-specific and keep build logs locally.
       - Build candidates from the resolved source commits.
-      - Run Smoke-1 in local Docker and write candidate readiness metadata.
+      - Run Smoke-1 in isolated privileged Kubernetes Jobs on disposable workers.
+      - Disable API token mounts in smoke Jobs.
+      - Attach candidate packages read-only and use local scratch for FUSE data.
+      - Write Smoke-1 results under the separate smoke result root.
       - Use package work only when its source, lane, format, OS, suite, and version match.
       - Require passing Smoke-1, Smoke-2, provenance, repository metadata, and signatures.
-      - Run Smoke-2 locally in Docker for RPM and DEB package targets.
+      - Run Smoke-2 in Kubernetes Jobs for RPM and DEB package targets.
       - Write package provenance before signing and publishing the RPM or APT repository.
       - Verify repository metadata, checksums, signatures, and published paths after publication.
-      - Build matching runtime images locally with Docker after package validation.
+      - Build matching runtime images with remote BuildKit after package validation.
       - Test RPM images for CentOS Stream, Rocky, Alma, and Oracle targets.
       - Test DEB images for their matching Debian or Ubuntu release target.
-      - Run Smoke-3 checks for package state, commands, daemons, volumes, and cleanup.
+      - >-
+        Run Smoke-3 checks in isolated Kubernetes Jobs for package state, commands, daemons,
+        volumes, and cleanup.
       - Verify immutable provenance labels before publishing images to GHCR.
       - Record each published image's immutable digest and container validation results.
       - Match image checkpoints on source, base tag and digest, package provenance, and image tag.
@@ -45,13 +54,13 @@ directives:
       - Keep package and image checkpoints separate.
       - Skip completed work when its checkpoint inputs and published records remain valid.
       - Complete unchanged runs without rewriting release metadata.
-      - Serialize local Smoke-2 work with its lock.
-      - Serialize local image builds, Smoke-3, and publication with the image lock.
+      - Reserve shared BuildKit workers only while a package or image build runs.
+      - Keep Smoke-2 and Smoke-3 Jobs outside BuildKit worker reservations.
       - Serialize shared metadata updates with the publication queue and root-level lock.
       - Plan lane work and run package builders in parallel.
       - Let completed lanes publish when one lane fails.
       - Record lane and stage failures so later runs continue at the first incomplete stage.
-      - Store canonical checkpoints in `metadata/conductor-state.json` under the publication root.
+      - Store canonical checkpoints in `CONDUCTOR_STATE_ROOT` outside both repository checkouts.
       - Store lane workspaces and retained logs under the configured workspace root.
       - Store repositories and release metadata under the configured publication root.
       - Keep locks and temporary status files under the local state root.
@@ -70,8 +79,8 @@ directives:
       - Do not start package work when required input verification fails.
       - Do not publish packages or images before their required checks pass.
       - Do not mark runtime images complete from package checkpoints alone.
-      - Do not start a separate dry run before starting the systemd unit.
-      - Do not use GitHub Actions, ARC runners, or remote build workers for release package builds.
+      - Do not start package builds before required input verification passes.
+      - Do not use Docker-in-Docker or a Docker socket in the conductor or ARC runner.
       - Do not install packages from the live HTTP repository during image builds.
       - Do not store credentials or runtime coordination state in Git.
     examples:

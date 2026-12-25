@@ -1,6 +1,4 @@
-#!/usr/bin/env node
 import createConductorDependencies from "./conductor/dependencies.mjs";
-
 export default async function runConductor(overrides) {
   const dependencies = { ...createConductorDependencies(), ...overrides };
   const options = dependencies.readConductorOptions({ argv: dependencies.processObject.argv });
@@ -11,6 +9,15 @@ export default async function runConductor(overrides) {
     return;
   }
   const { repositoryCommitScript, lockDir, skipPublication, stateRoot } = options.config;
+  await dependencies.validateConductorRoots({
+    workspace: options.config.workspaceRoot,
+    state: options.config.stateRoot,
+    logs: options.config.logRoot,
+    scratch: options.config.scratchRoot,
+    smokeResults: options.config.smokeResultRoot,
+    staging: options.config.publicationRoot,
+    live: options.config.liveRoot,
+  });
   let statusDirectory = "";
   let conductorStatus;
   let completedNoOp = false;
@@ -24,9 +31,7 @@ export default async function runConductor(overrides) {
       stateRoot,
       consoleObject: dependencies.consoleObject,
     });
-  await dependencies.mkdir(stateRoot, {
-    recursive: true,
-  });
+  await dependencies.mkdir(stateRoot, { recursive: true });
   await dependencies.acquireRunLock({
     lockDir,
     mkdir: dependencies.mkdir,
@@ -39,7 +44,18 @@ export default async function runConductor(overrides) {
     pid: dependencies.processObject.pid,
     kill: dependencies.processObject.kill.bind(dependencies.processObject),
   });
+  const leaseController = new AbortController();
+  let kubernetesLease;
   try {
+    kubernetesLease = await dependencies.acquireConductorLease({
+      env: dependencies.env,
+      readFile: dependencies.readFile,
+      createKubernetesClient: dependencies.createKubernetesClient,
+      acquireKubernetesLease: dependencies.acquireKubernetesLease,
+      processId: dependencies.processObject.pid,
+      controller: leaseController,
+    });
+    const signal = leaseController.signal;
     const { runContext, resolvedInputs } = await dependencies.resolveRunContext({
       options,
       runtime: { log, retryUpstream },
@@ -51,7 +67,7 @@ export default async function runConductor(overrides) {
       options,
       runContext,
       resolvedInputs,
-      runtime: { log, notifyFailure, withLocalStageLock, NoOpRun, retryUpstream },
+      runtime: { log, notifyFailure, withLocalStageLock, NoOpRun, retryUpstream, signal },
       dependencies: {
         atomicWrite: dependencies.atomicWrite,
         env: dependencies.env,
@@ -112,19 +128,23 @@ export default async function runConductor(overrides) {
     completedNoOp = outcome.completedNoOp;
     if (outcome.unhandled) throw outcome.unhandled;
   } finally {
-    await dependencies.cleanupConductorRun({
-      conductorStatus,
-      statusDirectory,
-      rm: dependencies.rm,
-      repositoryCommitScript,
-      dryRun,
-      skipPublication,
-      completedNoOp,
-      completedSuccessfully: publicationReady,
-      run: dependencies.run,
-      log,
-      notifyFailure,
-      lockDir,
-    });
+    try {
+      await dependencies.cleanupConductorRun({
+        conductorStatus,
+        statusDirectory,
+        rm: dependencies.rm,
+        repositoryCommitScript,
+        dryRun,
+        skipPublication,
+        completedNoOp,
+        completedSuccessfully: publicationReady,
+        run: dependencies.run,
+        log,
+        notifyFailure,
+        lockDir,
+      });
+    } finally {
+      await kubernetesLease?.release();
+    }
   }
 }

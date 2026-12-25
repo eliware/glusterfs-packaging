@@ -39,7 +39,7 @@ export default function createCandidateConfig() {
     version,
   });
   const containerPackageDir = `/candidate/${path.relative(candidateDir, packageDir).split(path.sep).join("/")}`;
-  const logDirectory = path.join(workspaceDir, "logs");
+  const logDirectory = path.join(env("CONDUCTOR_LOG_ROOT", path.join(workspaceDir, "logs")), runId);
   const buildLog = path.join(logDirectory, `${env("CANDIDATE_ID", "candidate")}.log`);
   const builderImage =
     format === "rpm"

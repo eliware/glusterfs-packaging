@@ -141,11 +141,11 @@ test("waits for RPM candidate visibility and runs pending targets", async () => 
     repoRoot: "/repo",
     runId: "run-1",
   });
-  expect(exists).toHaveBeenCalledWith(expect.stringMatching(/packages.+rpm$/));
+  expect(exists).toHaveBeenCalledWith("/packages");
   expect(waitForCandidate).toHaveBeenCalledWith(
     expect.objectContaining({
       candidateDir: "/candidate",
-      packageDir: expect.stringMatching(/packages.+rpm$/),
+      packageDir: "/packages",
     }),
   );
   expect(runTarget).toHaveBeenCalledTimes(1);
@@ -174,9 +174,7 @@ test("resolves Debian candidate and non-candidate package locations", async () =
     smokeWorkspace: "/workspace",
     log,
   });
-  expect(exists).toHaveBeenLastCalledWith(
-    expect.stringMatching(/packages.+deb.+debian.+bookworm.+amd64.+12.3$/),
-  );
+  expect(exists).toHaveBeenLastCalledWith("/packages");
 });
 
 test("reruns smoke targets when a candidate has just been signed", async () => {

@@ -46,3 +46,13 @@ Pass one or more test paths to `npm test`.
 Run one test file with `npm test -- tests/path/to/example.test.mjs`.
 Run multiple test files with `npm test -- tests/path/to/first.test.mjs tests/path/to/second.test.mjs`.
 Prevent repeated full-suite runs during development.
+
+## GHCR publication
+
+Image: ghcr.io/eliware/glusterfs-packaging
+
+Pull command: docker pull ghcr.io/eliware/glusterfs-packaging:v25.0.0
+
+Supported tags: vMAJOR.MINOR.PATCH
+
+Deployment boundary: Publication does not deploy. Use an immutable version tag and record its SHA-256 digest.

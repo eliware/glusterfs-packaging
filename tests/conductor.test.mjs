@@ -14,6 +14,7 @@ const createDependencies = (overrides = {}) => {
       skipPublication: false,
       stateFile: "state.json",
       stateRoot: "state",
+      smokeResultRoot: "smoke-results",
     },
   };
   const runtime = {
@@ -83,6 +84,37 @@ test("runs the conductor workflow and cleans up after success", async () => {
   expect(dependencies.executeRunWorkflow).toHaveBeenCalledTimes(1);
   expect(dependencies.cleanupConductorRun).toHaveBeenCalledWith(
     expect.objectContaining({ completedSuccessfully: true, statusDirectory: "status" }),
+  );
+});
+
+test("holds and releases a Kubernetes Lease during a cluster run", async () => {
+  let acquiredController;
+  const lease = { release: jest.fn(async () => {}) };
+  const request = jest.fn();
+  const dependencies = createDependencies({
+    env: jest.fn((name, fallback) => (name === "KUBERNETES_SERVICE_HOST" ? "10.0.0.1" : fallback)),
+    readFile: jest.fn(async () => "service-token"),
+    createKubernetesClient: jest.fn(() => request),
+    acquireKubernetesLease: jest.fn(async ({ controller }) => {
+      acquiredController = controller;
+      return { ...lease, signal: controller.signal };
+    }),
+    validateConductorRoots: jest.fn(async () => {}),
+  });
+  await runConductor(dependencies);
+  expect(dependencies.createKubernetesClient).toHaveBeenCalledWith({
+    apiRoot: "https://10.0.0.1:443",
+    token: "service-token",
+  });
+  expect(dependencies.acquireKubernetesLease).toHaveBeenCalledWith(
+    expect.objectContaining({ request, namespace: "default", name: "gluster-packaging-conductor" }),
+  );
+  expect(dependencies.createLaneExecution.mock.calls[0][0].runtime.signal).toBe(
+    acquiredController.signal,
+  );
+  expect(lease.release).toHaveBeenCalledTimes(1);
+  expect(dependencies.validateConductorRoots).toHaveBeenCalledWith(
+    expect.objectContaining({ smokeResults: "smoke-results" }),
   );
 });
 

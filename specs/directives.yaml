@@ -6,14 +6,17 @@ directives:
       - Resolve stable and rolling GlusterFS source commits before package builds.
       - Build CentOS Stream 10 RPMs and Debian 12 or Ubuntu 24.04 DEBs.
       - Build stable packages from the latest stable tag and previews from `devel`.
-      - Validate candidates with builder Smoke-1 and local Smoke-2 checks.
+      - Validate candidates with Kubernetes Smoke-1 and Smoke-2 Jobs.
       - Sign repository metadata and verify packages before publication.
-      - Build runtime images locally from signed published repositories.
+      - Build runtime images with remote BuildKit from signed package candidates.
       - Validate container behavior and immutable labels before image publication.
       - Record source commits, candidates, validation, provenance, checkpoints, and image digests.
       - Keep package and image checkpoints separate and use valid completed stages across runs.
       - Let the release conductor own shared metadata and publication.
       - Keep credentials and runtime coordination state outside Git.
+      - Use GitHub Actions and ARC runners for package builds.
+      - Use Kubernetes Leases to serialize conductor runs.
+      - Use privileged Kubernetes Jobs only for short package and image smoke checks.
     donts:
       - Do not publish package candidates or images before required checks pass.
       - Do not use SHA pins for moving operating-system base image tags.

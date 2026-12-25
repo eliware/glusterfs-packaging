@@ -1,0 +1,38 @@
+FROM docker.io/library/docker@sha256:cc8dfc3346c62e18fef4a763004e6a4a09edbe23c2796b5a531bc416fea27439 AS docker-tools
+
+FROM ghcr.io/eliware/centos10-node26:latest
+
+ARG CONDUCTOR_SOURCE_REVISION
+ENV CONDUCTOR_SOURCE_REVISION=${CONDUCTOR_SOURCE_REVISION}
+LABEL org.opencontainers.image.revision=${CONDUCTOR_SOURCE_REVISION}
+
+USER root
+
+ENV PUPPETEER_SKIP_DOWNLOAD=true \
+    CHROME_BIN=/usr/bin/chromium
+
+RUN dnf -y install dnf-plugins-core epel-release \
+    && dnf config-manager --set-enabled crb \
+    && dnf -y install ca-certificates chromium createrepo_c curl gnupg2 git jq openssh-clients rpm-build rpm-sign skopeo \
+    && dnf clean all \
+    && rm -rf /var/cache/dnf
+
+WORKDIR /app
+COPY --from=docker-tools /usr/local/bin/docker /usr/local/bin/docker
+COPY --from=docker-tools /usr/local/libexec/docker/cli-plugins/docker-buildx /usr/local/libexec/docker/cli-plugins/docker-buildx
+COPY package.json package-lock.json ./
+RUN npm ci --omit=dev
+COPY bin/ ./bin/
+COPY src/ ./src/
+COPY config/ ./config/
+COPY docs/ ./docs/
+COPY templates/ ./templates/
+RUN mkdir -p /var/lib/gluster-packaging/conductor \
+    /var/lib/gluster-packaging/workspaces \
+    /var/lib/gluster-packaging/smoke-results \
+    /var/log/gluster-packaging \
+    /var/tmp/gluster-packaging \
+    && chown -R 10001:0 /var/lib/gluster-packaging /var/log/gluster-packaging /var/tmp/gluster-packaging
+
+USER 10001
+ENTRYPOINT ["node", "bin/conductor/container-entrypoint.mjs"]

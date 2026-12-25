@@ -119,3 +119,68 @@ test("keeps an unknown generation when metadata has no generation value", async 
   await commitPublishRepository({ log });
   expect(log).toHaveBeenCalledWith("[repo-git] committed and pushed generation unknown");
 });
+
+test("pulls the pushed staging commit into a clean live repository", async () => {
+  settings.GLUSTER_LIVE_REPOSITORY_ROOT = "/live";
+  execute.mockImplementation(async (_command, args, options) => {
+    if (args[0] === "status") return { stdout: options.cwd === "/live" ? "" : "M package.rpm\n" };
+    if (args[0] === "symbolic-ref") return { stdout: "main\n" };
+    if (args[0] === "rev-parse") return { stdout: "a".repeat(40) + "\n" };
+    return { stdout: "" };
+  });
+  await commitPublishRepository({ log: jest.fn(), root: "/staging" });
+  expect(execute).toHaveBeenCalledWith("git", ["pull", "--ff-only", "origin", "main"], {
+    cwd: "/live",
+    capture: true,
+  });
+  expect(execute).toHaveBeenCalledWith("git", ["rev-parse", "HEAD"], {
+    cwd: "/live",
+    capture: true,
+  });
+});
+
+test("does not pull when the live repository has local changes", async () => {
+  settings.GLUSTER_LIVE_REPOSITORY_ROOT = "/live";
+  execute.mockImplementation(async (_command, args, options) => {
+    if (args[0] === "status")
+      return { stdout: options.cwd === "/live" ? "M local-file\n" : "M package.rpm\n" };
+    if (args[0] === "symbolic-ref") return { stdout: "main\n" };
+    if (args[0] === "rev-parse") return { stdout: "a".repeat(40) + "\n" };
+    return { stdout: "" };
+  });
+  await expect(commitPublishRepository({ log: jest.fn(), root: "/staging" })).rejects.toThrow(
+    "live repository has local changes",
+  );
+  expect(execute).not.toHaveBeenCalledWith(
+    "git",
+    ["pull", "--ff-only", "origin", "main"],
+    expect.any(Object),
+  );
+});
+
+test("rejects when the live checkout does not reach the pushed staging commit", async () => {
+  settings.GLUSTER_LIVE_REPOSITORY_ROOT = "/live";
+  execute.mockImplementation(async (_command, args, options) => {
+    if (args[0] === "status") return { stdout: options.cwd === "/live" ? "" : "M package.rpm\n" };
+    if (args[0] === "symbolic-ref") return { stdout: "main\n" };
+    if (args[0] === "rev-parse")
+      return { stdout: options.cwd === "/live" ? "b".repeat(40) : "a".repeat(40) };
+    return { stdout: "" };
+  });
+  await expect(commitPublishRepository({ log: jest.fn(), root: "/staging" })).rejects.toThrow(
+    "does not match staging commit",
+  );
+});
+
+test("rejects an empty staging commit identity", async () => {
+  settings.GLUSTER_LIVE_REPOSITORY_ROOT = "/live";
+  execute.mockImplementation(async (_command, args, options) => {
+    if (args[0] === "status") return { stdout: options.cwd === "/live" ? "" : "M package.rpm\n" };
+    if (args[0] === "symbolic-ref") return { stdout: "main\n" };
+    if (args[0] === "rev-parse") return { stdout: "" };
+    return { stdout: "" };
+  });
+  await expect(commitPublishRepository({ log: jest.fn(), root: "/staging" })).rejects.toThrow(
+    "does not match staging commit",
+  );
+});

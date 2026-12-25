@@ -24,7 +24,6 @@ test("selects Ubuntu builder and rejects missing inputs", () => {
   expect(() => createCandidateConfig()).toThrow("SOURCE_COMMIT is required");
   values.SOURCE_COMMIT = "abc";
 });
-
 test("validates format, suite, cache family, and channel", () => {
   values.PACKAGE_FORMAT = "other";
   expect(() => createCandidateConfig()).toThrow("PACKAGE_FORMAT");

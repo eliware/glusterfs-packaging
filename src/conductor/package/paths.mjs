@@ -1,6 +1,6 @@
 import path from "node:path";
-import packagePublicationRelativePath from "../publication/paths/package-relative.mjs";
-import catalogRepositoryLinks from "../catalog-repositories.mjs";
+import packagePublicationRelativePath from "../../publication/paths/package-relative.mjs";
+import catalogRepositoryLinks from "../../catalog-repositories.mjs";
 
 export default function createPackagePaths(env) {
   const candidateFor = (lane) => `${lane.id}-${lane.version}`;

@@ -12,8 +12,14 @@ export default async function notifyConductor({
   fields = [],
   report = null,
 }) {
-  const webhookUrl = env("CONDUCTOR_DISCORD_WEBHOOK", env("DISCORD_WEBHOOK", ""));
-  if (!webhookUrl) return false;
+  const webhookUrls = [
+    { name: "Discord", url: env("CONDUCTOR_DISCORD_WEBHOOK", env("DISCORD_WEBHOOK", "")) },
+    { name: "updater", url: env("CONDUCTOR_UPDATER_WEBHOOK", "") },
+  ].filter(
+    ({ url }, index, destinations) =>
+      url && destinations.findIndex((item) => item.url === url) === index,
+  );
+  if (webhookUrls.length === 0) return false;
   try {
     const embedTitle = truncateDiscord(title, 256);
     const embedDescription = truncateDiscord(description, 4096);
@@ -23,30 +29,37 @@ export default async function notifyConductor({
       [...fields, ...(report?.fields || [])],
       embedTitle.length + embedDescription.length + authorName.length + footerText.length,
     );
-    const response = await sendMessage({
-      url: webhookUrl,
-      timeoutMs: 10_000,
-      body: {
-        username: "GlusterFS Conductor",
-        avatar_url: avatarUrl,
-        embeds: [
-          {
-            title: embedTitle,
-            description: embedDescription,
-            color: colors[status] || colors.info,
-            fields: embedFields,
-            ...(report?.cardUrl
-              ? { image: { url: report.cardUrl }, thumbnail: { url: thumbnailUrl } }
-              : {}),
-            author: { name: authorName },
-            footer: { text: footerText },
-            timestamp: new Date().toISOString(),
-          },
-        ],
-      },
-    });
-    if (!response.ok) throw new Error(`Discord webhook returned HTTP ${response.status}`);
-    return true;
+    const body = {
+      username: "GlusterFS Conductor",
+      avatar_url: avatarUrl,
+      embeds: [
+        {
+          title: embedTitle,
+          description: embedDescription,
+          color: colors[status] || colors.info,
+          fields: embedFields,
+          ...(report?.cardUrl
+            ? { image: { url: report.cardUrl }, thumbnail: { url: thumbnailUrl } }
+            : {}),
+          author: { name: authorName },
+          footer: { text: footerText },
+          timestamp: new Date().toISOString(),
+        },
+      ],
+    };
+    const results = await Promise.all(
+      webhookUrls.map(async ({ name, url }) => {
+        try {
+          const response = await sendMessage({ url, timeoutMs: 10_000, body });
+          if (!response.ok) throw new Error(`webhook returned HTTP ${response.status}`);
+          return true;
+        } catch (error) {
+          console.warn(`[conductor] ${name} webhook notification failed: ${error.message}`);
+          return false;
+        }
+      }),
+    );
+    return results.some(Boolean);
   } catch (error) {
     console.warn(`[conductor] webhook notification failed: ${error.message}`);
     return false;

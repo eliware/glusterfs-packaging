@@ -24,9 +24,13 @@ import createStageCheckpoints from "./stage/checkpoints.mjs";
 import createPublicationQueue from "./publication-queue.mjs";
 import runConductorLane from "./run/lane.mjs";
 import runLanePackage from "./run/lane/package.mjs";
-import createPackagePaths from "./package-paths.mjs";
+import createPackagePaths from "./package/paths.mjs";
 import createLaneProvenanceWriters from "./provenance-writers.mjs";
 import { default as imageTargetsForLane } from "../lane-config/image-targets.mjs";
+import createActionsClient from "./github/actions-client.mjs";
+import runPackageWorkflow from "./run/package-workflow.mjs";
+import createKubernetesClient from "./kubernetes/client.mjs";
+import runKubernetesSmokeJob from "./kubernetes/run-smoke-job.mjs";
 
 export default function createLaneServices() {
   return {
@@ -59,5 +63,9 @@ export default function createLaneServices() {
     createPackagePaths,
     createLaneProvenanceWriters,
     imageTargetsForLane,
+    createActionsClient,
+    runPackageWorkflow,
+    createKubernetesClient,
+    runKubernetesSmokeJob,
   };
 }

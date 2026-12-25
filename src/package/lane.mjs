@@ -36,7 +36,7 @@ export default async function runPackageSmoke2({
         ],
       },
     }));
-  const packageDir = packageSmoke2Directory({ lane, packageRoot, candidateRoot });
+  const packageDir = packageSmoke2Directory({ packageRoot });
   if (!(await exists(packageDir)))
     throw new Error(`${lane.id}: package directory for smoke-2 is missing: ${packageDir}`);
   if (candidateRoot) {

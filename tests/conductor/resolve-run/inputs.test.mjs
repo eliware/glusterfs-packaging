@@ -94,3 +94,42 @@ test("applies forced checkpoint validation inputs", async () => {
     expect.objectContaining({ force: true, baseImage: "repo:tag" }),
   );
 });
+
+test("binds each lane to its configured builder image", async () => {
+  const builders = {
+    RPM_BUILDER_IMAGE: "rpm@sha256:rpm",
+    DEBIAN_BUILDER_IMAGE: "debian@sha256:debian",
+    UBUNTU_BUILDER_IMAGE: "ubuntu@sha256:ubuntu",
+  };
+  const lanes = [
+    { id: "epel10-stable", format: "rpm", baseKey: "base", version: "11.2" },
+    {
+      id: "debian-stable",
+      format: "deb",
+      distribution: "debian",
+      baseKey: "base",
+      version: "11.2",
+    },
+    {
+      id: "ubuntu-stable",
+      format: "deb",
+      distribution: "ubuntu",
+      baseKey: "base",
+      version: "11.2",
+    },
+  ];
+  const output = await resolveConductorRunInputs(
+    setup({
+      env: (name, fallback) =>
+        name === "CONDUCTOR_LANES"
+          ? lanes.map(({ id }) => id).join(",")
+          : builders[name] || fallback,
+      buildLanes: () => lanes,
+    }),
+  );
+  expect(output.lanes.map(({ builderImage }) => builderImage)).toEqual([
+    builders.RPM_BUILDER_IMAGE,
+    builders.DEBIAN_BUILDER_IMAGE,
+    builders.UBUNTU_BUILDER_IMAGE,
+  ]);
+});

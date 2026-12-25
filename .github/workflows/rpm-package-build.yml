@@ -1,0 +1,120 @@
+name: Build RPM package candidate
+run-name: Build RPM package candidate ${{ inputs.request_id }}
+
+on:
+  workflow_dispatch:
+    inputs:
+      request_id:
+        required: true
+        type: string
+      workflow_revision:
+        required: true
+        type: string
+      conductor_revision:
+        required: true
+        type: string
+      lane:
+        required: true
+        type: choice
+        options: [epel10-stable, epel10-rolling]
+      channel:
+        required: true
+        type: choice
+        options: [stable, rolling]
+      source_ref:
+        required: true
+        type: string
+      source_commit:
+        required: true
+        type: string
+      gluster_version:
+        required: true
+        type: string
+      package_version:
+        required: true
+        type: string
+      target_os:
+        required: true
+        type: string
+      deb_suite:
+        required: true
+        type: string
+      builder_image:
+        required: true
+        type: string
+
+permissions:
+  contents: read
+
+jobs:
+  build:
+    runs-on: [self-hosted, linux, centos10-node26]
+    timeout-minutes: 120
+    concurrency:
+      group: gluster-package-buildkit-shared
+      cancel-in-progress: false
+    steps:
+      - uses: actions/checkout@v6
+        with:
+          ref: ${{ inputs.workflow_revision }}
+          path: workflow
+          fetch-depth: 0
+
+      - name: Check runner identity
+        run: |
+          set -eu
+          test "$(id -u)" -ne 0
+          docker buildx version
+
+      - name: Check workflow and source revisions
+        env:
+          REQUESTED_WORKFLOW_REVISION: ${{ inputs.workflow_revision }}
+          CONDUCTOR_REVISION: ${{ inputs.conductor_revision }}
+        run: |
+          set -eu
+          test "$GITHUB_SHA" = "$REQUESTED_WORKFLOW_REVISION"
+          git -C workflow fetch origin main
+          git -C workflow merge-base --is-ancestor "$CONDUCTOR_REVISION" "$GITHUB_SHA"
+
+      - uses: actions/checkout@v6
+        with:
+          ref: ${{ inputs.conductor_revision }}
+          path: source
+          fetch-depth: 1
+
+      - name: Verify conductor checkout
+        env:
+          CONDUCTOR_REVISION: ${{ inputs.conductor_revision }}
+        run: test "$(git -C source rev-parse HEAD)" = "$CONDUCTOR_REVISION"
+
+      - name: Build RPM candidate with remote BuildKit
+        env:
+          WORKFLOW_SOURCE_ROOT: ${{ github.workspace }}/source
+          WORKFLOW_OUTPUT_DIR: >-
+            ${{ runner.temp }}/candidate-${{ github.run_id }}-${{ github.run_attempt }}
+          REQUEST_ID: ${{ inputs.request_id }}
+          CONDUCTOR_REVISION: ${{ inputs.conductor_revision }}
+          LANE: ${{ inputs.lane }}
+          PACKAGE_FORMAT: rpm
+          CHANNEL: ${{ inputs.channel }}
+          SOURCE_REF: ${{ inputs.source_ref }}
+          SOURCE_COMMIT: ${{ inputs.source_commit }}
+          GLUSTER_VERSION: ${{ inputs.gluster_version }}
+          PACKAGE_VERSION: ${{ inputs.package_version }}
+          TARGET_OS: ${{ inputs.target_os }}
+          DEB_SUITE: none
+          BUILDER_IMAGE: ${{ inputs.builder_image }}
+          BUILDKIT_HOST: ${{ vars.BUILDKIT_HOST }}
+          BUILDKIT_TLS_CA: ${{ vars.BUILDKIT_TLS_CA_PATH }}
+          BUILDKIT_TLS_CERT: ${{ vars.BUILDKIT_TLS_CERT_PATH }}
+          BUILDKIT_TLS_KEY: ${{ vars.BUILDKIT_TLS_KEY_PATH }}
+          BUILDKIT_TLS_SERVER_NAME: ${{ vars.BUILDKIT_TLS_SERVER_NAME }}
+        run: node source/bin/build-package-workflow.mjs
+
+      - uses: actions/upload-artifact@v4
+        with:
+          name: package-candidate-${{ inputs.request_id }}
+          path: ${{ runner.temp }}/candidate-${{ github.run_id }}-${{ github.run_attempt }}/
+          if-no-files-found: error
+          include-hidden-files: true
+          retention-days: 7

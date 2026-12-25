@@ -17,6 +17,7 @@ export default async function createPackageRecord({
     base_image_digest: baseDigest(lane),
     version: lane.version,
     package_version: lane.packageVersion,
+    builder_image: result.builder_image,
     candidate_id: `${lane.id}-${lane.version}`,
     provenance: `${packageRepositoryUrl(lane)}provenance.json`,
     validation: smoke,

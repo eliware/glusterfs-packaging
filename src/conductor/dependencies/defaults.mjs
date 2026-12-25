@@ -35,6 +35,11 @@ import retryUpstreamOperation from "../retry-upstream.mjs";
 import validatePublicationStages from "../validate-publication-stages.mjs";
 import createConductorRuntime from "../runtime.mjs";
 import readConductorOptions from "../options.mjs";
+import validateConductorRoots from "../validate/roots.mjs";
+import createActionsClient from "../github/actions-client.mjs";
+import createKubernetesClient from "../kubernetes/client.mjs";
+import acquireKubernetesLease from "../kubernetes/lease.mjs";
+import acquireConductorLease from "../kubernetes/acquire-conductor-lease.mjs";
 
 export default function createConductorDefaults() {
   return {
@@ -82,5 +87,10 @@ export default function createConductorDefaults() {
     validatePublicationStages,
     createConductorRuntime,
     readConductorOptions,
+    validateConductorRoots,
+    createActionsClient,
+    createKubernetesClient,
+    acquireKubernetesLease,
+    acquireConductorLease,
   };
 }

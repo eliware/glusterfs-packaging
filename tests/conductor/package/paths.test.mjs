@@ -1,5 +1,5 @@
 import { test, expect } from "@jest/globals";
-import createPackagePaths from "../../src/conductor/package-paths.mjs";
+import createPackagePaths from "../../../src/conductor/package/paths.mjs";
 
 const paths = () => createPackagePaths((_name, fallback) => fallback);
 

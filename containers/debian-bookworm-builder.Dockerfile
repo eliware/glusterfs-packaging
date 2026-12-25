@@ -1,4 +1,6 @@
 ARG BASE_IMAGE=debian:12-slim
+FROM ghcr.io/eliware/centos10-node26:latest AS node-runtime
+
 FROM ${BASE_IMAGE}
 
 ENV DEBIAN_FRONTEND=noninteractive
@@ -13,3 +15,11 @@ RUN apt-get update \
     && rm -rf /var/lib/apt/lists/*
 
 WORKDIR /packaging
+COPY --from=node-runtime /opt/nodejs/26 /opt/nodejs/26
+ENV PATH=/opt/nodejs/26/current/bin:$PATH
+COPY bin/smoke-installed-package.mjs /usr/local/lib/gluster-packaging/bin/smoke-installed-package.mjs
+COPY src/lib/ /usr/local/lib/gluster-packaging/src/lib/
+COPY src/package/ /usr/local/lib/gluster-packaging/src/package/
+COPY src/package/smoke/ /usr/local/lib/gluster-packaging/src/package/smoke/
+COPY src/metadata/ /usr/local/lib/gluster-packaging/src/metadata/
+COPY src/schema-version.mjs /usr/local/lib/gluster-packaging/src/schema-version.mjs

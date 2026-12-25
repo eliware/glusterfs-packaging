@@ -1,5 +1,9 @@
 FROM quay.io/centos/centos:stream10
 
+FROM ghcr.io/eliware/centos10-node26:latest AS node-runtime
+
+FROM quay.io/centos/centos:stream10
+
 RUN dnf -y install dnf-plugins-core epel-release \
     && dnf config-manager --set-enabled crb \
     && dnf -y install \
@@ -16,6 +20,8 @@ RUN dnf -y install dnf-plugins-core epel-release \
     && rm -rf /var/cache/dnf
 
 WORKDIR /work
+COPY --from=node-runtime /opt/nodejs/26 /opt/nodejs/26
+ENV PATH=/opt/nodejs/26/current/bin:$PATH
 COPY bin/ /usr/local/lib/gluster-packaging/bin/
 COPY src/ /usr/local/lib/gluster-packaging/src/
 COPY config/ /usr/local/lib/gluster-packaging/config/

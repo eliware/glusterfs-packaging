@@ -9,6 +9,7 @@ test("builds lane services and invokes local package and lane stages", async () 
   const runConductorLane = jest.fn(async () => "lane result");
   const writeImageProvenance = jest.fn();
   const writeImageFailureProvenance = jest.fn();
+  const actionsClient = { token: "test" };
   const services = {
     createStageCheckpoints: jest.fn(() => ({ stageCheckpoints, saveStageCheckpoint })),
     createPublicationQueue: jest.fn(() => ({
@@ -27,9 +28,9 @@ test("builds lane services and invokes local package and lane stages", async () 
       writeImageFailureProvenance,
     })),
     runConductorLane,
-    env: jest.fn(),
+    env: jest.fn((name, fallback) => fallback),
     exists: jest.fn(),
-    readFile: jest.fn(),
+    readFile: jest.fn(async () => "service-token"),
     readdir: jest.fn(),
     repoRoot: "/repo",
     run: jest.fn(),
@@ -38,11 +39,31 @@ test("builds lane services and invokes local package and lane stages", async () 
     runInteractive: jest.fn(),
     rm: jest.fn(),
     atomicWrite: jest.fn(),
+    createActionsClient: jest.fn(() => actionsClient),
+    createKubernetesClient: jest.fn(() => jest.fn()),
+    runKubernetesSmokeJob: jest.fn(async () => ({ smoke: true })),
+    runPackageWorkflow: jest.fn(async (input) => {
+      const validation = await input.runSmokePackage({
+        lane: { id: "lane", format: "deb", distribution: "debian", suite: "bookworm" },
+        runId: "run-1",
+        requestId: "12345678-1234-1234-1234-123456789abc",
+        candidateDigest: `sha256:${"a".repeat(64)}`,
+        candidateDir: "/work/run-1/candidate",
+        builderImage: `ghcr.io/eliware/builder@sha256:${"b".repeat(64)}`,
+      });
+      expect(validation).toEqual({ smoke: true });
+      return { built: true };
+    }),
   };
   const options = {
     dryRun: false,
     force: true,
-    config: { stateFile: "state", skipPublication: true },
+    config: {
+      stateFile: "state",
+      skipPublication: true,
+      workspaceRoot: "/work",
+      smokeResultRoot: "/state/smoke",
+    },
   };
   const runContext = {
     runId: "run-1",
@@ -71,7 +92,6 @@ test("builds lane services and invokes local package and lane stages", async () 
   });
 
   await expect(execution.laneContext.publishedPackage("lane", {})).resolves.toBe("package");
-  services.readFile.mockResolvedValue('{"built":true}');
   const packageFields = {
     channel: "stable",
     candidate_id: "debian-stable-1",
@@ -116,18 +136,25 @@ test("builds lane services and invokes local package and lane stages", async () 
   await expect(dryExecution.laneContext.buildLocalPackage({}, {})).resolves.toEqual({
     dry_run: true,
   });
-  expect(services.run).toHaveBeenCalledTimes(2);
-  expect(runtime.withLocalStageLock).toHaveBeenCalledTimes(2);
-  expect(runtime.withLocalStageLock).toHaveBeenNthCalledWith(
-    1,
-    "package-build",
-    expect.any(Function),
+  expect(services.runPackageWorkflow).toHaveBeenCalledTimes(2);
+  expect(services.createActionsClient).toHaveBeenCalledWith({
+    token: "",
+    repository: "eliware/glusterfs-packaging",
+  });
+  expect(services.createActionsClient).toHaveBeenCalledTimes(2);
+  expect(services.createKubernetesClient).toHaveBeenCalledWith({
+    apiRoot: "https://kubernetes.default.svc:443",
+    token: "service-token",
+  });
+  expect(services.runKubernetesSmokeJob).toHaveBeenCalledWith(
+    expect.objectContaining({
+      runId: "run-1",
+      candidateDir: "/work/run-1/candidate",
+      workspaceRoot: "/work",
+      smokeResultRoot: "/state/smoke",
+    }),
   );
-  expect(runtime.withLocalStageLock).toHaveBeenNthCalledWith(
-    2,
-    "package-build",
-    expect.any(Function),
-  );
+  expect(runtime.withLocalStageLock).not.toHaveBeenCalled();
   await expect(execution.runLane("lane")).resolves.toBe("lane result");
   await expect(execution.publicationQueue()).resolves.toBe("queued");
   expect(execution).toMatchObject({ stageCheckpoints, publicationErrors });

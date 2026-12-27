@@ -96,3 +96,9 @@ test("ignores directory entries", () => {
   });
   expect(entries.map(({ name }) => name)).toEqual(["folder/file"]);
 });
+
+test("rejects a local ZIP name that differs from its central directory name", () => {
+  const archive = makeZip([["package.rpm", "x"]]);
+  archive.write("other.rpm", 30);
+  expect(() => readZipEntries({ bytes: archive })).toThrow("names do not match");
+});

@@ -54,3 +54,22 @@ test("rejects output that exceeds the archive reader limit", async () => {
     }),
   ).rejects.toThrow("size limit");
 });
+
+test("limits candidate depth and entry count", async () => {
+  await expect(
+    listCandidateFiles({
+      root: "/candidate",
+      maximumDepth: 0,
+      readdir: async () => [entry("nested", "directory")],
+      readFile: jest.fn(),
+    }),
+  ).rejects.toThrow("directory depth limit");
+  await expect(
+    listCandidateFiles({
+      root: "/candidate",
+      maximumEntries: 1,
+      readdir: async () => [entry("one", "file"), entry("two", "file")],
+      readFile: async () => Buffer.from("x"),
+    }),
+  ).rejects.toThrow("file count limit");
+});

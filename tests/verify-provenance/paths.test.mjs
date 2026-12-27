@@ -17,11 +17,17 @@ test("resolves payload and asset paths against their owning roots", () => {
   });
 });
 
-test.each(["", ".", "../outside", "folder/../../outside", "folder\\file", "/absolute/file"])(
-  "rejects invalid relative paths: %s",
-  (value) => {
-    expect(() =>
-      resolveProvenancePath(value, { directory: "/proof", treeRoot: "/payload" }),
-    ).toThrow("invalid provenance path");
-  },
-);
+test.each([
+  "",
+  ".",
+  "../outside",
+  "folder/../../outside",
+  "folder/../payload.rpm",
+  "folder/./payload.rpm",
+  "folder\\file",
+  "/absolute/file",
+])("rejects invalid relative paths: %s", (value) => {
+  expect(() => resolveProvenancePath(value, { directory: "/proof", treeRoot: "/payload" })).toThrow(
+    "invalid provenance path",
+  );
+});

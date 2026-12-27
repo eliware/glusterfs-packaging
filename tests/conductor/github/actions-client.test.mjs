@@ -146,3 +146,25 @@ test("resolves a protected workflow ref to one full commit SHA", async () => {
   const failed = setup(jest.fn(async () => jsonResponse({}, 403)));
   await expect(failed.resolveWorkflowRevision("main")).rejects.toThrow("HTTP 403");
 });
+
+test("restores API authorization after a redirect returns to GitHub", async () => {
+  const fetchObject = jest
+    .fn()
+    .mockResolvedValueOnce({
+      ok: false,
+      status: 302,
+      headers: { get: (name) => (name === "location" ? "https://assets.example/file" : null) },
+    })
+    .mockResolvedValueOnce({
+      ok: false,
+      status: 302,
+      headers: { get: (name) => (name === "location" ? "https://api.github.com/final" : null) },
+    })
+    .mockResolvedValueOnce(jsonResponse({ sha: workflowRevision }));
+  await expect(setup(fetchObject).resolveWorkflowRevision("main")).resolves.toBe(workflowRevision);
+  expect(fetchObject.mock.calls.map(([, options]) => options.headers.Authorization)).toEqual([
+    "Bearer test-token",
+    undefined,
+    "Bearer test-token",
+  ]);
+});

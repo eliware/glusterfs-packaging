@@ -57,7 +57,7 @@ The conductor holds a Kubernetes Lease and cancels an active package workflow wh
 Smoke-1 uses short-lived privileged Kubernetes Jobs on nodes selected for disposable smoke work.
 The Smoke-1 Jobs disable API token mounts and attach candidate files read-only.
 
-Smoke-2, runtime image builds, Smoke-3, and BuildKit reservation integration continue to use local Docker.
+Smoke-2 runs in Kubernetes Jobs for RPM and DEB packages. Runtime image builds and Smoke-3 continue to use local Docker.
 Local checks cover the same-image offline operation and the unchanged default startup path.
 No Kubernetes development environment exists, so local tests cannot prove Kubernetes API behavior.
 

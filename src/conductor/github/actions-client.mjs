@@ -24,9 +24,11 @@ export default function createActionsClient({
     let target = new URL(url);
     let response;
     for (let redirects = 0; redirects <= 5; redirects += 1) {
+      const requestHeaders = { ...headers };
+      if (target.origin !== apiOrigin) delete requestHeaders.Authorization;
       response = await fetchObject(target.toString(), {
         ...options,
-        headers: { ...headers },
+        headers: requestHeaders,
         redirect: "manual",
       });
       if (![301, 302, 303, 307, 308].includes(response.status)) break;
@@ -34,7 +36,6 @@ export default function createActionsClient({
       if (!location || redirects === 5)
         throw new Error("GitHub Actions request returned an invalid redirect");
       target = new URL(location, target);
-      if (target.origin !== apiOrigin) delete headers.Authorization;
     }
     if (!response.ok) {
       const error = new Error(`GitHub Actions request failed with HTTP ${response.status}`);

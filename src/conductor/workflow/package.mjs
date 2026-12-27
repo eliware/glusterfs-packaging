@@ -36,6 +36,12 @@ export default async function buildPackageWorkflow(overrides = {}) {
     throw new Error("GITHUB_RUN_ATTEMPT must be a positive integer");
   if (!/^[a-f0-9]{40}$/.test(workflowRevision) || !/^[a-f0-9]{40}$/.test(conductorRevision))
     throw new Error("workflow and conductor revisions must be full commit SHAs");
+  if (environment.PACKAGE_FORMAT === "rpm" && environment.TARGET_OS !== "el10")
+    throw new Error("RPM builds require TARGET_OS=el10");
+  if (environment.PACKAGE_FORMAT === "deb" && !["debian", "ubuntu"].includes(environment.TARGET_OS))
+    throw new Error("DEB builds require TARGET_OS=debian or TARGET_OS=ubuntu");
+  if (!["rpm", "deb"].includes(environment.PACKAGE_FORMAT))
+    throw new Error("PACKAGE_FORMAT must be rpm or deb");
   const expectedBuilder =
     environment.PACKAGE_FORMAT === "rpm"
       ? "ghcr.io/eliware/glusterfs-el10-package-builder@sha256:"
@@ -100,7 +106,6 @@ export default async function buildPackageWorkflow(overrides = {}) {
       path.join(outputRoot, "result.json"),
       `${JSON.stringify(packageResult, null, 2)}\n`,
     );
-    await writeManifest({ candidateDir: outputRoot, packageDir: outputRoot });
     const files = await listCandidateFiles({
       root: outputRoot,
       readdir: list,
@@ -118,6 +123,7 @@ export default async function buildPackageWorkflow(overrides = {}) {
       files: files.map(({ name, sha256 }) => ({ name, sha256 })),
     };
     await write(path.join(outputRoot, "bundle.json"), `${JSON.stringify(manifest, null, 2)}\n`);
+    await writeManifest({ candidateDir: outputRoot, packageDir: outputRoot });
     result = { outputRoot, builderName, manifest };
   } catch (error) {
     failure = error;

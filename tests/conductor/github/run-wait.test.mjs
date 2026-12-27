@@ -190,3 +190,86 @@ test("uses the default polling delay", async () => {
     globalThis.setTimeout = originalTimeout;
   }
 });
+
+test("checks the timeout while walking full run pages", async () => {
+  const now = jest
+    .spyOn(Date, "now")
+    .mockReturnValueOnce(0)
+    .mockReturnValueOnce(0)
+    .mockReturnValue(5);
+  try {
+    await expect(
+      setup(jest.fn(async () => response({ workflow_runs: Array(100).fill({}) })))({
+        workflow: "rpm-package-build.yml",
+        requestId: "missing",
+        workflowRevision: revision,
+        timeoutMs: 1,
+      }),
+    ).rejects.toThrow("timed out");
+  } finally {
+    now.mockRestore();
+  }
+});
+
+test("checks cancellation while traversing paginated runs", async () => {
+  const controller = new AbortController();
+  const request = jest.fn(async () => {
+    controller.abort(new Error("lease lost"));
+    return response({ workflow_runs: Array(100).fill({}) });
+  });
+  await expect(
+    setup(request)({
+      workflow: "rpm-package-build.yml",
+      requestId: "missing",
+      workflowRevision: revision,
+      signal: controller.signal,
+    }),
+  ).rejects.toThrow("lease lost");
+  expect(request).toHaveBeenCalledTimes(1);
+});
+
+test("handles paginated responses without a workflow run list", async () => {
+  const request = jest
+    .fn()
+    .mockResolvedValueOnce(response({ workflow_runs: Array(100).fill({}) }))
+    .mockResolvedValueOnce(response({}));
+  await expect(
+    setup(request)({
+      workflow: "rpm-package-build.yml",
+      requestId: "missing",
+      workflowRevision: revision,
+      timeoutMs: 0,
+    }),
+  ).rejects.toThrow("timed out");
+});
+
+test("handles cancellation without a reason inside the page loop", async () => {
+  const signal = { aborted: false, addEventListener: jest.fn(), removeEventListener: jest.fn() };
+  const request = jest.fn(async () => {
+    signal.aborted = true;
+    return response({ workflow_runs: Array(100).fill({}) });
+  });
+  await expect(
+    setup(request, async () => {})({
+      workflow: "rpm-package-build.yml",
+      requestId: "missing",
+      workflowRevision: revision,
+      signal,
+    }),
+  ).rejects.toThrow("GitHub Actions wait was cancelled");
+});
+
+test("handles a page response without a workflow_runs field", async () => {
+  const controller = new AbortController();
+  await expect(
+    setup(
+      jest.fn(async () => response({})),
+      async () => controller.abort(new Error("done")),
+    )({
+      workflow: "rpm-package-build.yml",
+      requestId: "missing",
+      workflowRevision: revision,
+      signal: controller.signal,
+    }),
+  ).rejects.toThrow("done");
+});

@@ -17,9 +17,23 @@ test("validates the remote endpoint and readable TLS files", async () => {
   expect(read).toHaveBeenCalledTimes(3);
 });
 
+test("normalizes bare TCP endpoints and rejects unsafe TLS option paths", async () => {
+  await expect(
+    readBuildkitSettings({ ...environment, BUILDKIT_HOST: "buildkit.internal:1234" }, jest.fn()),
+  ).resolves.toMatchObject({ endpoint: "tcp://buildkit.internal:1234" });
+  await expect(
+    readBuildkitSettings({ ...environment, BUILDKIT_TLS_KEY: "/certs/key,other.pem" }, jest.fn()),
+  ).rejects.toThrow("must not contain commas");
+});
+
 test("rejects missing or nonremote endpoints", async () => {
   await expect(readBuildkitSettings({}, jest.fn())).rejects.toThrow("BUILDKIT_HOST is required");
-  for (const endpoint of ["invalid", "unix:///run/buildkit.sock", "tcp://buildkit.internal"]) {
+  for (const endpoint of [
+    "invalid",
+    "tcp://[",
+    "unix:///run/buildkit.sock",
+    "tcp://buildkit.internal",
+  ]) {
     await expect(
       readBuildkitSettings({ ...environment, BUILDKIT_HOST: endpoint }, jest.fn()),
     ).rejects.toThrow("remote TCP endpoint");

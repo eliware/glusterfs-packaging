@@ -28,3 +28,19 @@ test("merges package records by identity and keeps the newest record", () => {
 test("returns no package records when all inputs omit package data", () => {
   expect(mergePackageRecords({ stableRecords: [{}], previewRecords: [{}] })).toEqual([]);
 });
+
+test("keeps package suites and package versions as separate records", () => {
+  const bookworm = {
+    channel: "stable",
+    package: { format: "deb", distribution: "debian", suite: "bookworm", version: "11.2-1" },
+    version: "11.2",
+    built: "2026-01-02",
+  };
+  const trixie = {
+    ...bookworm,
+    package: { ...bookworm.package, suite: "trixie" },
+  };
+  expect(
+    mergePackageRecords({ stableRecords: [bookworm, trixie], previewRecords: [] }),
+  ).toHaveLength(2);
+});

@@ -116,6 +116,10 @@ test("builds and records a digest-bound RPM candidate with TLS BuildKit", async 
     candidateDir: "/runner/tmp/candidate",
     packageDir: "/runner/tmp/candidate",
   });
+  const bundleWrite = state.write.mock.calls.findIndex(([file]) => file.endsWith("bundle.json"));
+  expect(state.write.mock.invocationCallOrder[bundleWrite]).toBeLessThan(
+    state.writeManifest.mock.invocationCallOrder[0],
+  );
   expect(state.execute.mock.calls.at(-1)).toEqual(["docker", ["buildx", "rm", "package-42-2"]]);
 });
 
@@ -151,7 +155,13 @@ test("rejects missing inputs, unsafe identities, and revision mismatches", async
     [{ BUILDKIT_TLS_CERT: "" }, "BUILDKIT_TLS_CERT is required"],
     [{ BUILDKIT_TLS_KEY: "" }, "BUILDKIT_TLS_KEY is required"],
     [{ BUILDKIT_HOST: "" }, "BUILDKIT_HOST is required"],
-    [{ BUILDKIT_HOST: "buildkit.internal" }, "remote TCP endpoint"],
+    [{ BUILDKIT_HOST: "unix:///run/buildkit.sock" }, "remote TCP endpoint"],
+    [{ PACKAGE_FORMAT: "unknown" }, "PACKAGE_FORMAT must be rpm or deb"],
+    [{ PACKAGE_FORMAT: "rpm", TARGET_OS: "ubuntu" }, "RPM builds require TARGET_OS=el10"],
+    [
+      { PACKAGE_FORMAT: "deb", TARGET_OS: "el10" },
+      "DEB builds require TARGET_OS=debian or TARGET_OS=ubuntu",
+    ],
   ];
   for (const [changed, message] of cases) {
     const state = setup({ environment: changed });

@@ -7,10 +7,17 @@ export default async function listCandidateFiles({
   files = [],
   state = { totalBytes: 0 },
   maximumBytes = 1024 ** 3,
+  maximumEntries = 10_000,
+  maximumDepth = 32,
+  depth = 0,
   readdir,
   readFile,
 }) {
+  if (depth > maximumDepth) throw new Error("candidate output exceeds the directory depth limit");
   for (const entry of await readdir(current, { withFileTypes: true })) {
+    state.totalEntries = (state.totalEntries || 0) + 1;
+    if (state.totalEntries > maximumEntries)
+      throw new Error("candidate output exceeds the file count limit");
     const fullPath = path.join(current, entry.name);
     if (entry.isSymbolicLink())
       throw new Error(`candidate contains a symbolic link: ${entry.name}`);
@@ -21,6 +28,9 @@ export default async function listCandidateFiles({
         files,
         state,
         maximumBytes,
+        maximumEntries,
+        maximumDepth,
+        depth: depth + 1,
         readdir,
         readFile,
       });

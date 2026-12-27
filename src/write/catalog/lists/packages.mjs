@@ -4,7 +4,14 @@ export default function mergePackageRecords({
   previewRecords,
 }) {
   const packageKey = (item) =>
-    [item.channel, item.package?.format, item.package?.distribution, item.version]
+    [
+      item.channel,
+      item.package?.format,
+      item.package?.distribution,
+      item.package?.suite,
+      item.package?.version,
+      item.version,
+    ]
       .filter(Boolean)
       .join(":");
   return Array.from(

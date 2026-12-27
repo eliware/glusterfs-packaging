@@ -45,6 +45,13 @@
 - Require a Debian changelog version header before package builds.
 - Keep image publication working with registry ports.
 - Keep existing backup generations when a backup update fails.
+- Reject package workflow format and target combinations that have no supported builder.
+- Include the final candidate bundle in the readiness manifest.
+- Check candidate archive names, depth, and entry count before extraction.
+- Preserve GitHub authorization only for GitHub API requests after redirects.
+- Stop workflow run pagination when its timeout or cancellation signal fires.
+- Keep package catalog entries separate by suite and package version.
+- Describe Smoke-2 as a Kubernetes Job in the pipeline guides.
 
 ## 24.0.0 — 2026-12-21
 

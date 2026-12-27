@@ -31,7 +31,8 @@ export default function readZipEntries({ bytes, maximumBytes = 1024 ** 3 }) {
     const commentLength = bytes.readUInt16LE(offset + 32);
     const externalAttributes = bytes.readUInt32LE(offset + 38);
     const localOffset = bytes.readUInt32LE(offset + 42);
-    const name = bytes.subarray(offset + 46, offset + 46 + nameLength).toString("utf8");
+    const centralName = bytes.subarray(offset + 46, offset + 46 + nameLength);
+    const name = centralName.toString("utf8");
     offset += 46 + nameLength + extraLength + commentLength;
     if ((flags & 1) !== 0) throw new Error("candidate archive contains encrypted data");
     if (name.endsWith("/")) continue;
@@ -43,6 +44,9 @@ export default function readZipEntries({ bytes, maximumBytes = 1024 ** 3 }) {
       throw new Error("candidate archive has an invalid local ZIP entry");
     const localNameLength = bytes.readUInt16LE(localOffset + 26);
     const localExtraLength = bytes.readUInt16LE(localOffset + 28);
+    const localName = bytes.subarray(localOffset + 30, localOffset + 30 + localNameLength);
+    if (!localName.equals(centralName))
+      throw new Error("candidate archive local and central names do not match");
     const dataOffset = localOffset + 30 + localNameLength + localExtraLength;
     const { data, sha256 } = readZipEntry({
       name,

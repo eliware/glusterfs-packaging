@@ -37,6 +37,12 @@ export default function createRunWait({
         let page = 1;
         let run;
         while (!run) {
+          if (signal?.aborted)
+            throw signal.reason || new Error("GitHub Actions wait was cancelled");
+          if (Date.now() - started >= timeoutMs) {
+            cancelActiveRun();
+            throw new Error("GitHub Actions workflow timed out");
+          }
           const response = await request(`${url}&page=${page}`, { signal });
           const payload = await response.json();
           const runs = payload.workflow_runs || [];

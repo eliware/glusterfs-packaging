@@ -21,7 +21,7 @@ The repository has no Kubernetes development environment for API integration tes
 Read the lane build log under the configured workspace root.
 The conductor checks the candidate archive before it extracts package files.
 Smoke-1 runs in a privileged Job on a selected disposable node.
-Smoke-2 uses local Docker in the current repository implementation.
+Smoke-2 runs in a Kubernetes Job for each RPM and DEB package target.
 
 ## Check a publication failure
 

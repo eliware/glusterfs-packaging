@@ -152,9 +152,7 @@ await writePackageSmokeValidation({
       {
         id: distribution,
         label: distribution,
-        ...(format === "rpm"
-          ? { package_core: { status: "passed" } }
-          : { package_core: { status: "passed" } }),
+        package_core: { status: "passed" },
       },
     ],
   },

@@ -48,7 +48,7 @@ export default async function acquireKubernetesLease({
     }
     const takeover = {
       metadata: { resourceVersion: lease.metadata.resourceVersion },
-      spec: leaseSpec(identity, durationSeconds, timestamp, {
+      spec: leaseSpec(identity, durationSeconds, kubernetesTimestamp(currentTime()), {
         ...lease.spec,
         leaseTransitions: Number(lease.spec?.leaseTransitions || 0) + 1,
       }),

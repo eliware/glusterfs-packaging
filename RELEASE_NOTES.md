@@ -62,7 +62,9 @@
 - Reject candidate archives with invalid data boundaries.
 - Add Rocky, Alma, and Oracle to the supported platform keywords.
 - Preserve package versions and candidate IDs during catalog rebuilds.
-- Bound Kubernetes API requests during smoke Jobs.
+- Bound Kubernetes API requests during smoke Jobs and Lease renewals.
+- Refresh Lease timestamps before a takeover.
+- Reject workflow redirects with request bodies to other origins.
 - Describe Smoke-2 as a Kubernetes Job in the pipeline guides.
 
 ## 24.0.0 — 2026-12-21

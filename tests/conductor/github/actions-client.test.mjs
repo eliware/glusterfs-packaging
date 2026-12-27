@@ -180,3 +180,19 @@ test("rejects redirects that downgrade to HTTP", async () => {
   );
   expect(fetchObject).toHaveBeenCalledTimes(1);
 });
+
+test("rejects a cross-origin redirect for a workflow dispatch body", async () => {
+  const fetchObject = jest.fn(async () => ({
+    ok: false,
+    status: 302,
+    headers: { get: (name) => (name === "location" ? "https://relay.example/dispatch" : null) },
+  }));
+  await expect(
+    setup(fetchObject).dispatch({
+      workflow: "rpm-package-build.yml",
+      ref: "main",
+      inputs: { request_id: "request-1", workflow_revision: workflowRevision },
+    }),
+  ).rejects.toThrow("cannot redirect outside the API");
+  expect(fetchObject).toHaveBeenCalledTimes(1);
+});

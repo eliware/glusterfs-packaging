@@ -79,3 +79,26 @@ test("tracks API server time from response headers", async () => {
   await request("/leases/example");
   expect(request.serverNow()).toBeGreaterThanOrEqual(Date.parse("Sun, 27 Dec 2026 12:00:00 GMT"));
 });
+
+test("bounds Kubernetes API requests and preserves Lease cancellation", async () => {
+  const controller = new AbortController();
+  let receivedSignal;
+  const fetchObject = jest.fn(async (_url, options) => {
+    receivedSignal = options.signal;
+    return {
+      ok: true,
+      status: 200,
+      headers: { get: () => "application/json" },
+      json: async () => ({}),
+    };
+  });
+  const request = createKubernetesClient({
+    apiRoot: "https://kube",
+    token: "token",
+    fetchObject,
+    requestTimeoutMs: 10_000,
+  });
+  await request("/leases/example", { signal: controller.signal });
+  controller.abort(new Error("lease lost"));
+  expect(receivedSignal.aborted).toBe(true);
+});

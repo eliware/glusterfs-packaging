@@ -36,6 +36,11 @@ export default function createActionsClient({
         throw new Error("GitHub Actions request returned an invalid redirect");
       target = new URL(location, target);
       if (target.protocol !== "https:") throw new Error("GitHub Actions redirects must use HTTPS");
+      if (
+        target.origin !== apiOrigin &&
+        !["GET", "HEAD"].includes(String(options.method || "GET").toUpperCase())
+      )
+        throw new Error("GitHub Actions requests with a body cannot redirect outside the API");
     }
     if (!response.ok) {
       const error = new Error(`GitHub Actions request failed with HTTP ${response.status}`);

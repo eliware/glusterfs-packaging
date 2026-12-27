@@ -235,3 +235,26 @@ test("does not take over another Lease without API server time", async () => {
     expect.objectContaining({ method: "PATCH" }),
   );
 });
+
+test("timestamps a Lease takeover when the API returns the expired Lease", async () => {
+  const expired = base();
+  expired.seed({
+    metadata: { resourceVersion: "9" },
+    spec: {
+      holderIdentity: "pod-b",
+      leaseDurationSeconds: 90,
+      renewTime: "2026-12-24T23:57:00.000Z",
+    },
+  });
+  let time = Date.parse("2026-12-25T00:00:00.000Z");
+  const request = Object.assign(
+    jest.fn(async (url, options = {}) => {
+      const result = await expired.request(url, options);
+      if (!options.method && url.includes("/leases/")) time += 5_000;
+      return result;
+    }),
+    { serverNow: () => time },
+  );
+  await acquireKubernetesLease(input({ ...expired, request }));
+  expect(expired.current().spec.renewTime).toBe("2026-12-25T00:00:05.000000Z");
+});

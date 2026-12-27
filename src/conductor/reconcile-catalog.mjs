@@ -1,5 +1,6 @@
 import path from "node:path";
 import createCatalogValidation from "./reconcile-catalog/validation.mjs";
+import catalogNeedsRepair from "./reconcile-catalog/needs-repair.mjs";
 
 export default async function reconcileCatalog({
   publicationRoot,
@@ -27,18 +28,7 @@ export default async function reconcileCatalog({
   const stablePath = path.join(publicationRoot, "metadata/stable.json");
   const catalog = JSON.parse(await readFile(catalogPath, "utf8"));
   const stable = JSON.parse(await readFile(stablePath, "utf8"));
-  const withoutGenerated = (value) => {
-    if (!value) return null;
-    const copy = JSON.parse(JSON.stringify(value));
-    delete copy.generated;
-    return copy;
-  };
-  if (
-    JSON.stringify(withoutGenerated(stable.validation)) ===
-      JSON.stringify(withoutGenerated(validation)) &&
-    JSON.stringify(withoutGenerated(catalog.stable?.validation)) ===
-      JSON.stringify(withoutGenerated(validation))
-  ) {
+  if (!catalogNeedsRepair({ catalog, stable, validation })) {
     log("catalog validation current");
     return false;
   }

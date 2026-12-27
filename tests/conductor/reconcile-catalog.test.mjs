@@ -64,15 +64,19 @@ test("defers reconciliation when an input validation is missing", async () => {
 });
 
 test("leaves a current catalog unchanged", async () => {
+  const atomicWrite = jest.fn();
+  const log = jest.fn();
   await expect(
     reconcileCatalog({
       publicationRoot: root,
       metadataVersion: 1,
       readFile: makeRead({ matches: true }),
-      atomicWrite: jest.fn(),
-      log: jest.fn(),
+      atomicWrite,
+      log,
     }),
   ).resolves.toBe(false);
+  expect(atomicWrite).not.toHaveBeenCalled();
+  expect(log).toHaveBeenCalledWith("catalog validation current");
 });
 
 test("repairs catalog validation and marks failed inputs", async () => {

@@ -2,6 +2,7 @@ import path from "node:path";
 import { copyFile, mkdir, readdir, rm, writeFile } from "node:fs/promises";
 import { default as run } from "../../lib/run.mjs";
 import compressAptPackageIndex from "./compress-index.mjs";
+import stageAptPackagePool from "./package-pool.mjs";
 
 export default async function buildAptPackageIndex({
   repository,
@@ -14,15 +15,9 @@ export default async function buildAptPackageIndex({
   execute = run,
   write = writeFile,
 }) {
-  const pool = path.join(repository, "pool/main/g/glusterfs");
   const binary = path.join(repository, "dists", suite, "main", `binary-${architecture}`);
-  await createDirectory(pool, { recursive: true });
+  await stageAptPackagePool({ repository, copy, createDirectory, list, removePath });
   await createDirectory(binary, { recursive: true });
-  for (const file of await list(repository)) {
-    if (!file.endsWith(".deb")) continue;
-    await copy(path.join(repository, file), path.join(pool, file));
-    await removePath(path.join(repository, file));
-  }
   const packages = (
     await execute("dpkg-scanpackages", ["pool", "/dev/null"], {
       cwd: repository,

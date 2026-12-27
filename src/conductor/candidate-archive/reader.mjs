@@ -1,14 +1,4 @@
-import { inflateRawSync } from "node:zlib";
-import { createHash } from "node:crypto";
-
-function crc32(buffer) {
-  let value = 0xffffffff;
-  for (const byte of buffer) {
-    value ^= byte;
-    for (let bit = 0; bit < 8; bit += 1) value = (value >>> 1) ^ (0xedb88320 & -(value & 1));
-  }
-  return (value ^ 0xffffffff) >>> 0;
-}
+import readZipEntry from "./entry-reader.mjs";
 
 function findCentralDirectory(archive) {
   const start = Math.max(0, archive.length - 65_557);
@@ -54,23 +44,21 @@ export default function readZipEntries({ bytes, maximumBytes = 1024 ** 3 }) {
     const localNameLength = bytes.readUInt16LE(localOffset + 26);
     const localExtraLength = bytes.readUInt16LE(localOffset + 28);
     const dataOffset = localOffset + 30 + localNameLength + localExtraLength;
-    const compressed = bytes.subarray(dataOffset, dataOffset + compressedSize);
-    let data;
-    if (method === 0) data = Buffer.from(compressed);
-    else if (method === 8)
-      data = inflateRawSync(compressed, {
-        maxOutputLength: Math.max(1, maximumBytes - totalBytes),
-      });
-    else throw new Error("candidate archive uses an unsupported compression method");
-    if (data.length !== uncompressedSize || crc32(data) !== checksum)
-      throw new Error(`candidate archive entry is corrupt: ${name}`);
+    const { data, sha256 } = readZipEntry({
+      name,
+      method,
+      checksum,
+      compressed: bytes.subarray(dataOffset, dataOffset + compressedSize),
+      uncompressedSize,
+      remainingBytes: maximumBytes - totalBytes,
+    });
     totalBytes += data.length;
     if (totalBytes > maximumBytes) throw new Error("candidate archive exceeds the size limit");
     entries.push({
       name,
       type: "file",
       data,
-      sha256: createHash("sha256").update(data).digest("hex"),
+      sha256,
     });
   }
   return entries;

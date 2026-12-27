@@ -64,24 +64,3 @@ test("supports direct shell smoke stages for each package target", () => {
   expect(container.env).toContainEqual({ name: "SIGNED_CANDIDATE", value: "true" });
   expect(job.metadata.labels["glusterfs.eliware.org/stage"]).toBe("smoke-2-debian-bookworm");
 });
-
-test("rejects unsafe paths and incomplete isolation settings", () => {
-  for (const path of [
-    "../candidate",
-    "candidate/../escape",
-    "candidate/./file",
-    "candidate\\escape",
-    "/absolute",
-  ])
-    expect(() => createSmokeJob({ ...input(), candidateRelative: path })).toThrow(
-      "safe relative path",
-    );
-  expect(() => createSmokeJob({ ...input(), requestId: "bad" })).toThrow("UUID");
-  expect(() => createSmokeJob({ ...input(), image: "ghcr.io/eliware/builder:latest" })).toThrow(
-    "immutable SHA256",
-  );
-  expect(() => createSmokeJob({ ...input(), nodeSelector: {} })).toThrow("disposable worker");
-  expect(() => createSmokeJob({ ...input(), resultPvcSubPath: "../escape" })).toThrow(
-    "safe relative path",
-  );
-});

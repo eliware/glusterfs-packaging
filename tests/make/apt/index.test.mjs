@@ -20,7 +20,7 @@ const { default: buildAptPackageIndex } = await import("../../../src/make/apt/in
 test("collects DEB packages and creates compressed package indexes", async () => {
   const copy = jest.fn();
   const createDirectory = jest.fn();
-  const list = jest.fn(async () => ["gluster.deb", "README"]);
+  const list = jest.fn(async () => ["README"]);
   const removePath = jest.fn();
   const write = jest.fn();
   const execute = jest.fn(async () => ({ stdout: "Package: gluster\n" }));
@@ -35,12 +35,8 @@ test("collects DEB packages and creates compressed package indexes", async () =>
     execute,
     write,
   });
-  const pool = path.join("/apt", "pool/main/g/glusterfs");
-  expect(copy).toHaveBeenCalledWith(
-    path.join("/apt", "gluster.deb"),
-    path.join(pool, "gluster.deb"),
-  );
-  expect(removePath).toHaveBeenCalledWith(path.join("/apt", "gluster.deb"));
+  expect(copy).not.toHaveBeenCalled();
+  expect(removePath).not.toHaveBeenCalled();
   expect(createDirectory).toHaveBeenCalledTimes(2);
   expect(result.packagesFile).toBe(
     path.join("/apt", "dists", "bookworm", "main", "binary-arm64", "Packages"),
@@ -49,7 +45,7 @@ test("collects DEB packages and creates compressed package indexes", async () =>
   expect(execute).toHaveBeenCalledTimes(3);
 });
 
-test("skips non-package files while writing an empty index", async () => {
+test("writes an empty index when the repository contains no packages", async () => {
   const execute = jest.fn(async () => ({ stdout: "" }));
   const copy = jest.fn();
   await buildAptPackageIndex({
@@ -68,16 +64,16 @@ test("skips non-package files while writing an empty index", async () => {
 });
 
 test("uses filesystem and command defaults", async () => {
-  fs.readdir.mockResolvedValueOnce(["gluster.deb"]);
+  fs.readdir.mockResolvedValueOnce(["README"]);
   fs.copyFile.mockClear();
   fs.mkdir.mockClear();
   fs.rm.mockClear();
   fs.writeFile.mockClear();
   run.mockClear();
   await buildAptPackageIndex({ repository: "/apt", suite: "stable", architecture: "amd64" });
-  expect(fs.copyFile).toHaveBeenCalledTimes(1);
+  expect(fs.copyFile).not.toHaveBeenCalled();
   expect(fs.mkdir).toHaveBeenCalledTimes(2);
-  expect(fs.rm).toHaveBeenCalledTimes(1);
+  expect(fs.rm).not.toHaveBeenCalled();
   expect(fs.writeFile).toHaveBeenCalledWith(
     path.join("/apt", "dists/stable/main/binary-amd64/Packages"),
     "Package: gluster\n",

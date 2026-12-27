@@ -3,7 +3,8 @@ import path from "node:path";
 import { default as run } from "../../lib/run.mjs";
 import { default as runInteractive } from "../../lib/run-interactive.mjs";
 import { default as writeCandidateManifest } from "../../candidate-readiness/write.mjs";
-import createPackageBuildArguments from "./arguments.mjs";
+import createPackageBuildArguments from "./build-arguments.mjs";
+import createPackageBuildResult from "./result.mjs";
 import listCandidateFiles from "./list-candidate-files.mjs";
 
 function required(environment, name) {
@@ -92,21 +93,11 @@ export default async function buildPackageWorkflow(overrides = {}) {
       { cwd: sourceRoot, logFile: logPath },
     );
     await write(path.join(outputRoot, "build.log"), await read(logPath));
-    const packageFormat = required(environment, "PACKAGE_FORMAT");
-    const channel = required(environment, "CHANNEL");
-    const result = {
-      package_format: packageFormat,
-      channel,
-      distribution: required(environment, "TARGET_OS"),
-      suite: environment.DEB_SUITE || "",
-      source_ref: required(environment, "SOURCE_REF"),
-      source_commit: upstreamCommit,
-      version: required(environment, "GLUSTER_VERSION"),
-      package_version: required(environment, "PACKAGE_VERSION"),
-      builder_image: builderImage,
-      build_log: "build.log",
-      smoke_stage: "pending",
-    };
+    const result = createPackageBuildResult({
+      environment,
+      builderImage,
+      sourceCommit: upstreamCommit,
+    });
     await write(path.join(outputRoot, "result.json"), `${JSON.stringify(result, null, 2)}\n`);
     await writeManifest({ candidateDir: outputRoot, packageDir: outputRoot });
     const files = await listCandidateFiles({

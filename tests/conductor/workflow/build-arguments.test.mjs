@@ -1,5 +1,5 @@
 import { test, expect } from "@jest/globals";
-import createPackageBuildArguments from "../../../src/conductor/workflow/arguments.mjs";
+import createPackageBuildArguments from "../../../src/conductor/workflow/build-arguments.mjs";
 
 const environment = {
   PACKAGE_FORMAT: "rpm",

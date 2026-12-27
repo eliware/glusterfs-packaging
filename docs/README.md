@@ -3,6 +3,7 @@
 Use these guides to operate the release conductor and inspect its output.
 
 - [Usage](usage.md) explains conductor modes and options.
+- [Support and project links](support.md) lists help channels and repository resources.
 - [Pipeline](PIPELINE.md) describes package and image release stages.
 - [Requirements](requirements.md) lists operator and development needs.
 - [Troubleshooting](troubleshooting.md) explains failure checks and safe retries.

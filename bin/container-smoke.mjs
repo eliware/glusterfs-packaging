@@ -2,6 +2,7 @@
 import { spawn } from "node:child_process";
 import { writeFile } from "node:fs/promises";
 import recordContainerSmokeRun from "../src/package/smoke/container/runner.mjs";
+import recordContainerSmokeResult from "../src/package/smoke/container/record.mjs";
 
 const smokeMount = "/" + ["tmp", "gluster-smoke"].join("/");
 const smokeBrick = "/" + ["var", "lib", "gluster", "smoke-brick"].join("/");
@@ -76,7 +77,7 @@ await recordContainerSmokeRun({
   label,
   repositoryDetail: "verified by the conductor against the package repository",
   provenanceDetail: "generated and verified by the conductor after image publication",
-  write: writeFile,
+  record: (input) => recordContainerSmokeResult({ ...input, write: writeFile }),
   log: console.log,
   setExitCode: (code) => {
     process.exitCode = code;

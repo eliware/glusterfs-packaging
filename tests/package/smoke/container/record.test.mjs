@@ -1,9 +1,9 @@
 import { expect, jest, test } from "@jest/globals";
-import writeContainerSmokeResult from "../../../../src/package/smoke/container/result.mjs";
+import recordContainerSmokeResult from "../../../../src/package/smoke/container/record.mjs";
 
 test("writes a container lifecycle result with shared check statuses", async () => {
   const write = jest.fn(async () => {});
-  const validation = await writeContainerSmokeResult({
+  const validation = await recordContainerSmokeResult({
     runId: "run-1",
     resultFile: "/result.json",
     distribution: "centos-stream-10",

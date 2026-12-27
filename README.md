@@ -21,7 +21,7 @@ Builds and validates GlusterFS packages and images, then records signed reposito
 
 ## Features
 
-Build and validate GlusterFS packages for RPM and DEB repositories. Sign package repositories and record package provenance. Build runtime images and record validation results. The release conductor coordinates these steps.
+Build and validate GlusterFS packages for RPM and DEB repositories. Sign package repositories and record provenance. Build runtime images and record validation results. The release conductor coordinates these steps.
 
 **Keywords:** `build-pipeline`, `centos-stream`, `container-images`, `deb`, `debian`, `glusterfs`, `packaging`, `provenance`, `repository-signing`, `rpm`, `ubuntu`.
 
@@ -31,11 +31,11 @@ Use Node.js 26 or later and npm. Use Docker Engine for local image builds and co
 
 ## Setup
 
-Run `npm ci` from the repository root. Package builds read configuration files under `config/` and allow process environment values to override them.
+Follow the [operator host setup](docs/usage.md#prepare-the-operator-host) to install production dependencies and prepare the conductor.
 
 ## Usage
 
-Read the [conductor guide](docs/usage.md) for dry runs, live runs, and supported options. Browse published packages and release records at [glusterfs.eliware.org](https://glusterfs.eliware.org/). Read the [release notes](RELEASE_NOTES.md) for release history.
+Read the [conductor usage guide](docs/usage.md) for release checks, operation, and supported options. Browse published packages and release records at [glusterfs.eliware.org](https://glusterfs.eliware.org/). Read the [release notes](RELEASE_NOTES.md) for release history.
 
 ## Development
 
@@ -47,16 +47,15 @@ Run `npm test` for aggregate validation. Read AGENTS.md for focused test command
 
 ## Troubleshooting
 
-Read the [troubleshooting guide](docs/troubleshooting.md) when a build or release check fails. Check the conductor state and lane logs before you retry a failed stage.
+Read the [troubleshooting guide](docs/troubleshooting.md) when a build or release check fails.
 
 ## Security
 
-Keep signing keys, webhook secrets, registry credentials, and deployment settings outside Git. Use operator-managed secret stores for credentials.
+Keep signing keys, webhook secrets, registry credentials, and deployment settings outside Git. Follow the [operator guide](docs/usage.md#prepare-the-operator-host).
 
 ## Configuration
 
-Set conductor options through the process environment. Package builds read `config/` environment files and apply process environment values afterward. The project does not load a local `.env` file automatically.
-Run `npm run conductor -- --help` to see conductor options and use `--dry-run` to inspect a release plan. The systemd unit runs its own dry-run preflight before a live release. Read the [pipeline guide](docs/PIPELINE.md) before you operate the conductor.
+Read `.env.example` for documented environment variables and defaults. Read the [operator guide](docs/usage.md#prepare-the-operator-host) for configuration behavior.
 
 ## Support
 

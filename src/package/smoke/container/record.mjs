@@ -1,6 +1,6 @@
 import writePackageSmokeValidation from "../../smoke-validation.mjs";
 
-export default async function writeContainerSmokeResult({
+export default async function recordContainerSmokeResult({
   runId,
   resultFile,
   distribution,
@@ -12,7 +12,7 @@ export default async function writeContainerSmokeResult({
   generated,
   write,
 }) {
-  const validation = await writePackageSmokeValidation({
+  return writePackageSmokeValidation({
     resultFile,
     write,
     record: {
@@ -33,5 +33,4 @@ export default async function writeContainerSmokeResult({
       distributions: [{ id: distribution, label, container_core: { status, detail } }],
     },
   });
-  return validation;
 }

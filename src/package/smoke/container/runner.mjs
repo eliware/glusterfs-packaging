@@ -1,5 +1,3 @@
-import writeContainerSmokeResult from "./result.mjs";
-
 export default async function recordContainerSmokeRun({
   code,
   stdout,
@@ -10,7 +8,7 @@ export default async function recordContainerSmokeRun({
   label,
   repositoryDetail,
   provenanceDetail,
-  write,
+  record,
   log,
   setExitCode,
   now = () => new Date(),
@@ -18,7 +16,7 @@ export default async function recordContainerSmokeRun({
   const exitCode = code ?? 1;
   const status = exitCode === 0 ? "passed" : "failed";
   const detail = `${stdout}${stderr}`.trim().split(/\r?\n/).slice(-3).join("; ") || "no detail";
-  const validation = await writeContainerSmokeResult({
+  const validation = await record({
     runId,
     resultFile,
     distribution,
@@ -30,7 +28,6 @@ export default async function recordContainerSmokeRun({
     generated: now()
       .toISOString()
       .replace(/\.\d{3}Z$/, "Z"),
-    write,
   });
   log(JSON.stringify(validation, null, 2));
   if (exitCode !== 0) setExitCode(exitCode);

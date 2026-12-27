@@ -13,6 +13,7 @@ import updateDebChangelog from "./debs/changelog.mjs";
 import collectDebArtifacts from "./debs/artifacts.mjs";
 import resolveDebBuildConfig from "./debs/config.mjs";
 import preflightDebTools from "./debs/preflight.mjs";
+import createDebBuildEnvironment from "./debs/build-environment.mjs";
 export default async function buildDebs(options = {}) {
   const {
     environment = process.env,
@@ -63,17 +64,8 @@ export default async function buildDebs(options = {}) {
       cwd: sourceDir,
     },
   );
-  await executeInteractive("dpkg-buildpackage", ["-us", "-uc", "-b", "-j" + jobs], {
-    cwd: sourceDir,
-    env: {
-      ...environment,
-      CCACHE_BASEDIR: sourceDir,
-      CCACHE_COMPILERCHECK: "content",
-      CCACHE_NOHASHDIR: "1",
-      DEB_BUILD_OPTIONS: "parallel=" + jobs,
-      PATH: `/usr/lib/ccache:${environment.PATH || ""}`,
-    },
-  });
+  const build = createDebBuildEnvironment({ environment, sourceDir, jobs });
+  await executeInteractive("dpkg-buildpackage", build.args, build.options);
   const packages = await collectDebArtifacts({ sourceDir, outputDir, list, copy });
   log("Built " + packages.length + " " + target + "/" + suite + " DEB packages into " + outputDir);
 }

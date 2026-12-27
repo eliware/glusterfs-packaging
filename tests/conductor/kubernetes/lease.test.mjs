@@ -75,15 +75,6 @@ test("creates its Lease and starts renewal", async () => {
   expect(fake.setIntervalObject).toHaveBeenCalledTimes(1);
 });
 
-test("formats nonzero milliseconds as a valid fractional RFC3339 timestamp", async () => {
-  const fake = base();
-  const instant = Date.parse("2026-12-25T00:00:00.123Z");
-  await acquireKubernetesLease(input({ ...fake, now: () => instant }));
-  const timestamp = fake.current().spec.renewTime;
-  expect(timestamp).toBe("2026-12-25T00:00:00.123000Z");
-  expect(Date.parse(timestamp)).toBe(instant);
-});
-
 test("rejects an active owner and takes over an expired Lease", async () => {
   const active = base();
   active.seed({

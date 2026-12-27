@@ -1,8 +1,8 @@
-import { readFile } from "node:fs/promises";
 import { default as env } from "../lib/env.mjs";
 import { default as required } from "../lib/required.mjs";
 import { default as run } from "../lib/run.mjs";
 import { default as runInteractive } from "../lib/run-interactive.mjs";
+import readImagePublicationCredentials from "./image/credentials.mjs";
 
 export default async function publishImage(image = process.argv[2]) {
   image = required(image, "usage: publish-image.mjs IMAGE");
@@ -10,15 +10,7 @@ export default async function publishImage(image = process.argv[2]) {
   const runtime = env("CONTAINER_RUNTIME", "docker");
   if (!image.startsWith(`${registry}/`))
     throw new Error(`image must be hosted at ${registry}: ${image}`);
-  let user = env("GHCR_USER");
-  let token;
-  if (env("GHCR_TOKEN_FILE")) {
-    token = (await readFile(env("GHCR_TOKEN_FILE"), "utf8")).trim();
-    user ||= "eliware";
-  } else {
-    user ||= (await run("gh", ["api", "user", "--jq", ".login"], { capture: true })).stdout.trim();
-    token = (await run("gh", ["auth", "token"], { capture: true, sensitive: true })).stdout.trim();
-  }
+  const { user, token } = await readImagePublicationCredentials({ env, run });
   await runInteractive(runtime, ["login", registry, "--username", user, "--password-stdin"], {
     input: token,
   });

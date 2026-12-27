@@ -1,7 +1,10 @@
 import { afterEach, test, expect, jest } from "@jest/globals";
 
 const settings = {};
-const fs = { readFile: jest.fn(async () => "token\n") };
+const readImagePublicationCredentials = jest.fn(async () => ({
+  user: "release-bot",
+  token: "gh-token",
+}));
 const env = jest.fn((name, fallback) => settings[name] ?? fallback);
 const required = jest.fn((value, label) => {
   if (!value) throw new Error(`${label} is required`);
@@ -13,7 +16,6 @@ const run = jest.fn(async (_command, args) => {
   return { stdout: "ghcr.io/eliware/gluster@sha256:published\n" };
 });
 const runInteractive = jest.fn(async () => {});
-jest.unstable_mockModule("node:fs/promises", () => fs);
 jest.unstable_mockModule("../../src/lib/env.mjs", () => ({
   default: (() => ({ env, required, run, runInteractive }))()["env"],
 }));
@@ -26,12 +28,17 @@ jest.unstable_mockModule("../../src/lib/run.mjs", () => ({
 jest.unstable_mockModule("../../src/lib/run-interactive.mjs", () => ({
   default: (() => ({ env, required, run, runInteractive }))()["runInteractive"],
 }));
+jest.unstable_mockModule("../../src/publish/image/credentials.mjs", () => ({
+  default: readImagePublicationCredentials,
+}));
 const { default: publishImage } = await import("../../src/publish/image.mjs");
 const originalArgument = process.argv[2];
 
 afterEach(() => {
   for (const key of Object.keys(settings)) delete settings[key];
-  fs.readFile.mockReset().mockResolvedValue("token\n");
+  readImagePublicationCredentials
+    .mockReset()
+    .mockResolvedValue({ user: "release-bot", token: "gh-token" });
   env.mockClear();
   required.mockClear();
   run.mockReset().mockImplementation(async (_command, args) => {
@@ -45,12 +52,12 @@ afterEach(() => {
   jest.restoreAllMocks();
 });
 
-test("reads a token file, logs into the registry, and pushes the image", async () => {
+test("logs into the registry with supplied credentials and pushes the image", async () => {
   process.argv[2] = "ghcr.io/eliware/gluster:11.2";
-  settings.GHCR_TOKEN_FILE = "/secrets/registry-token";
+  readImagePublicationCredentials.mockResolvedValueOnce({ user: "eliware", token: "token" });
   const output = jest.spyOn(console, "log").mockImplementation(() => {});
   await publishImage();
-  expect(fs.readFile).toHaveBeenCalledWith("/secrets/registry-token", "utf8");
+  expect(readImagePublicationCredentials).toHaveBeenCalledWith({ env, run });
   expect(runInteractive).toHaveBeenNthCalledWith(
     1,
     "docker",
@@ -64,12 +71,16 @@ test("reads a token file, logs into the registry, and pushes the image", async (
   expect(output).toHaveBeenCalledWith("sha256:published");
 });
 
-test("uses GitHub credentials and an explicitly configured registry user", async () => {
-  settings.GHCR_USER = "custom-bot";
+test("uses supplied credentials with the configured runtime", async () => {
+  readImagePublicationCredentials.mockResolvedValueOnce({ user: "custom-bot", token: "gh-token" });
   settings.CONTAINER_RUNTIME = "podman";
   const output = jest.spyOn(console, "log").mockImplementation(() => {});
   await publishImage("ghcr.io/eliware/gluster:11.2");
-  expect(run).toHaveBeenCalledWith("gh", ["auth", "token"], { capture: true, sensitive: true });
+  expect(run).toHaveBeenCalledWith(
+    "podman",
+    ["image", "inspect", "ghcr.io/eliware/gluster:11.2", "--format", expect.any(String)],
+    { capture: true },
+  );
   expect(runInteractive).toHaveBeenCalledWith(
     "podman",
     ["login", "ghcr.io", "--username", "custom-bot", "--password-stdin"],

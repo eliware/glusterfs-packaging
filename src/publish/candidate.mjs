@@ -15,10 +15,9 @@ import removeExpiredPreviewGenerationsFromRoot from "./candidate/retention/expir
 import createPublicationContext from "./candidate/context.mjs";
 import publishFullCandidateCatalog from "./candidate/full-catalog.mjs";
 import publishPackageCatalog from "./candidate/package/catalog.mjs";
-import readCandidateOptions from "./candidate/options.mjs";
 import publishCandidatePackages from "./candidate/package/artifacts.mjs";
 import withCandidatePublicationLock from "./candidate/lock.mjs";
-export default async function publishCandidate() {
+export default async function publishCandidate(options) {
   const {
     candidate,
     debRoot,
@@ -35,7 +34,7 @@ export default async function publishCandidate() {
     rpmOnly,
     version,
     publishRoot,
-  } = readCandidateOptions(process.argv, env);
+  } = options;
   const { generation, generationRoot, releaseTarget } = await createPublicationContext({
     publishRoot,
     exists,

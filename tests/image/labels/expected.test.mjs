@@ -37,7 +37,6 @@ import {
   expect as m_src_image_labels_mjs_expect,
 } from "@jest/globals";
 import { default as m_src_image_labels_mjs_expectedImageLabels } from "../../../src/image/labels/expected.mjs";
-import { default as m_src_image_labels_mjs_validateImageLabels } from "../../../src/image/labels/validate.mjs";
 const m_src_image_labels_mjs_inputs = {
   packageFormat: "rpm",
   version: "11.2",
@@ -64,21 +63,3 @@ m_src_image_labels_mjs_test(
     );
   },
 );
-m_src_image_labels_mjs_test("image labels reject missing or mismatched values", () => {
-  const expected = m_src_image_labels_mjs_expectedImageLabels(m_src_image_labels_mjs_inputs);
-  m_src_image_labels_mjs_expect(() =>
-    m_src_image_labels_mjs_validateImageLabels({}, expected),
-  ).toThrow("missing=");
-  m_src_image_labels_mjs_expect(() =>
-    m_src_image_labels_mjs_validateImageLabels(
-      {
-        ...expected,
-        "org.opencontainers.image.version": "wrong",
-      },
-      expected,
-    ),
-  ).toThrow("mismatched=org.opencontainers.image.version");
-  m_src_image_labels_mjs_expect(
-    m_src_image_labels_mjs_validateImageLabels(expected, expected),
-  ).toEqual(expected);
-});

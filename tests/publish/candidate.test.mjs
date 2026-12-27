@@ -2,7 +2,6 @@ import { afterEach, beforeEach, expect, jest, test } from "@jest/globals";
 import path from "node:path";
 
 let settings;
-const readOptions = jest.fn(() => settings);
 const env = jest.fn(
   (name, fallback = "") =>
     ({ CONTAINER_VALIDATION_FILE: "/container.json", VALIDATION_FILE: "/validation.json" })[name] ??
@@ -103,9 +102,6 @@ jest.unstable_mockModule("../../src/publish/candidate/full-catalog.mjs", () => (
 jest.unstable_mockModule("../../src/publish/candidate/package/catalog.mjs", () => ({
   default: publishPackage,
 }));
-jest.unstable_mockModule("../../src/publish/candidate/options.mjs", () => ({
-  default: readOptions,
-}));
 jest.unstable_mockModule("../../src/publish/candidate/package/artifacts.mjs", () => ({
   default: publishPackages,
 }));
@@ -129,7 +125,6 @@ const defaults = () => ({
 const reset = () => {
   settings = defaults();
   for (const mock of [
-    readOptions,
     env,
     exists,
     run,
@@ -149,7 +144,6 @@ const reset = () => {
     removeExpiredPreviewGenerations,
   ])
     mock.mockClear();
-  readOptions.mockImplementation(() => settings);
   env.mockImplementation(
     (name, fallback = "") =>
       ({ CONTAINER_VALIDATION_FILE: "/container.json", VALIDATION_FILE: "/validation.json" })[
@@ -193,7 +187,7 @@ afterEach(() => jest.restoreAllMocks());
 
 test("publishes a complete candidate and writes the active generation", async () => {
   const output = jest.spyOn(console, "log").mockImplementation(() => {});
-  await publishCandidate();
+  await publishCandidate(settings);
   await publishFull.mock.calls[0][0].removeMisplacedDebPreview();
   expect(removeMisplacedDebPreview).toHaveBeenCalled();
   expect(publishFull).toHaveBeenCalledWith(
@@ -218,7 +212,7 @@ test("publishes a preview RPM only and removes old preview generations", async (
   settings.mode = "preview";
   settings.rpmOnly = true;
   const output = jest.spyOn(console, "log").mockImplementation(() => {});
-  await publishCandidate();
+  await publishCandidate(settings);
   expect(removeExpiredPreviewGenerations).toHaveBeenCalled();
   expect(publishFull).not.toHaveBeenCalled();
   expect(publishPackage).not.toHaveBeenCalled();
@@ -230,7 +224,7 @@ test("publishes package-only catalogs with the configured validation file", asyn
   env.mockImplementation((name, fallback = "") =>
     name === "VALIDATION_FILE" ? "/package-validation.json" : fallback,
   );
-  await publishCandidate();
+  await publishCandidate(settings);
   expect(publishPackage).toHaveBeenCalledWith(
     expect.objectContaining({
       validationFile: "/package-validation.json",
@@ -242,12 +236,12 @@ test("publishes package-only catalogs with the configured validation file", asyn
 
 test("rejects missing roots and non Git worktrees before taking a lock", async () => {
   exists.mockResolvedValue(false);
-  await expect(publishCandidate()).rejects.toThrow("publication root does not exist");
+  await expect(publishCandidate(settings)).rejects.toThrow("publication root does not exist");
   exists.mockResolvedValue(true);
   run.mockResolvedValue({ stdout: "false\n" });
-  await expect(publishCandidate()).rejects.toThrow("not a Git worktree");
+  await expect(publishCandidate(settings)).rejects.toThrow("not a Git worktree");
   run.mockResolvedValue({ stdout: "\n" });
-  await expect(publishCandidate()).rejects.toThrow("unknown");
+  await expect(publishCandidate(settings)).rejects.toThrow("unknown");
   expect(acquireLock).not.toHaveBeenCalled();
 });
 
@@ -255,6 +249,6 @@ test("releases the publication lock when package publication fails", async () =>
   const release = jest.fn();
   acquireLock.mockResolvedValue(release);
   publishPackages.mockRejectedValue(new Error("copy failed"));
-  await expect(publishCandidate()).rejects.toThrow("copy failed");
+  await expect(publishCandidate(settings)).rejects.toThrow("copy failed");
   expect(release).toHaveBeenCalledTimes(1);
 });

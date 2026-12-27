@@ -1,3 +1,3 @@
-import publishCandidate from "../src/publish/candidate.mjs";
+import runCandidateCli from "../src/publish/candidate/cli.mjs";
 
-await publishCandidate();
+await runCandidateCli();

@@ -1,28 +1,10 @@
 import startKubernetesLeaseRenewal from "./renewal.mjs";
 import releaseKubernetesLease from "./release.mjs";
+import createKubernetesLeasePolicy from "./lease/spec.mjs";
 
 const leaseEndpoint = (namespace, name) =>
   `/apis/coordination.k8s.io/v1/namespaces/${encodeURIComponent(namespace)}/leases/${encodeURIComponent(name)}`;
-
-function leaseSpec(identity, durationSeconds, timestamp, previous = {}) {
-  return {
-    holderIdentity: identity,
-    leaseDurationSeconds: durationSeconds,
-    acquireTime: previous.acquireTime || timestamp,
-    renewTime: timestamp,
-    leaseTransitions: previous.leaseTransitions || 0,
-  };
-}
-
-function isExpired(lease, now) {
-  const renewed = Date.parse(lease.spec?.renewTime || lease.spec?.acquireTime || "");
-  const duration = Number(lease.spec?.leaseDurationSeconds || 0) * 1000;
-  return !Number.isFinite(renewed) || now() - renewed >= duration;
-}
-
-function kubernetesTimestamp(time) {
-  return new Date(time).toISOString().replace(/\.(\d{3})Z$/, ".$1000Z");
-}
+const { leaseSpec, isExpired, timestamp: kubernetesTimestamp } = createKubernetesLeasePolicy();
 
 export default async function acquireKubernetesLease({
   request,

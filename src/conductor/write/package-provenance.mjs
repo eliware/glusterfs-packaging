@@ -1,4 +1,5 @@
 import createPackageRecord from "./package/record.mjs";
+import readPackageValidation from "./package/validation.mjs";
 import path from "node:path";
 
 export default async function writePackageProvenance({
@@ -15,10 +16,7 @@ export default async function writePackageProvenance({
   log,
   packageRepositoryUrl,
 }) {
-  let validation = null;
-  try {
-    validation = JSON.parse(await readFile(validationFile, "utf8"));
-  } catch {}
+  const validation = await readPackageValidation({ validationFile, readFile });
   const packageRepository = packageRepositoryUrl(
     lane,
     lane.channel === "preview" ? `${lane.id}-${lane.version}` : "stable",

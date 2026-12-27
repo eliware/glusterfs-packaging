@@ -30,7 +30,6 @@ export default async function completeLanePackage({
   writeFile,
   writeProvenance,
   packageRepositoryUrl,
-  run,
 }) {
   const smokeWorkspace = candidate || path.join(workspaceRoot, runId, lane.id, "smoke-2");
   if (!smoke2.length || !packageSmoke2Complete({ smoke2 }, lane)) {
@@ -101,8 +100,6 @@ export default async function completeLanePackage({
       smoke,
       result,
       smoke2,
-      candidate,
-      run,
     });
   }
   return { checkpoint, smoke, smoke2, validationFile, packageRecord };

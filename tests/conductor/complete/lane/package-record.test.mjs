@@ -1,4 +1,4 @@
-import { expect, jest, test } from "@jest/globals";
+import { expect, test } from "@jest/globals";
 import createPackageRecord from "../../../../src/conductor/complete/lane/package-record.mjs";
 
 const setup = (overrides = {}) => ({
@@ -11,8 +11,6 @@ const setup = (overrides = {}) => ({
   smoke: { status: "passed" },
   result: { validation: { status: "passed" } },
   smoke2: [{ status: "passed" }],
-  candidate: "/candidate",
-  run: jest.fn(async () => ({ stdout: "abc123 metadata\n" })),
   ...overrides,
 });
 
@@ -23,7 +21,6 @@ test("creates published RPM records with repository metadata", async () => {
     candidate_id: "lane-1",
     provenance: "/repo/stable/provenance.json",
   });
-  expect(input.run).not.toHaveBeenCalled();
 });
 
 test("creates an unpublished DEB candidate without RPM metadata", async () => {
@@ -31,7 +28,6 @@ test("creates an unpublished DEB candidate without RPM metadata", async () => {
   const record = await createPackageRecord(input);
   expect(record.status).toBe("candidate");
   expect(record).not.toHaveProperty("rpm_metadata_sha256");
-  expect(input.run).not.toHaveBeenCalled();
 });
 
 test("omits records for an existing package checkpoint", async () => {

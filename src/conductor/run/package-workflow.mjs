@@ -3,6 +3,7 @@ import path from "node:path";
 import acceptWorkflowCandidate from "../package/accept-workflow-candidate.mjs";
 import preparePackageWorkflow from "../package/prepare-workflow.mjs";
 import { default as writeCandidateManifest } from "../../candidate-readiness/write.mjs";
+import resolvePackageBuilder from "../package/builder.mjs";
 
 export default async function runPackageWorkflow({
   lane,
@@ -26,24 +27,7 @@ export default async function runPackageWorkflow({
     throw new Error("CONDUCTOR_SOURCE_REVISION must be a full commit SHA");
   const workflowRef = env("CONDUCTOR_WORKFLOW_REF", "main");
   if (workflowRef !== "main") throw new Error("CONDUCTOR_WORKFLOW_REF must name protected main");
-  const workflow = lane.format === "rpm" ? "rpm-package-build.yml" : "deb-package-build.yml";
-  const builderImageVariable =
-    lane.format === "rpm"
-      ? "RPM_BUILDER_IMAGE"
-      : lane.distribution === "ubuntu"
-        ? "UBUNTU_BUILDER_IMAGE"
-        : "DEBIAN_BUILDER_IMAGE";
-  const builderImage = env(builderImageVariable, "");
-  const expectedBuilder =
-    lane.format === "rpm"
-      ? "ghcr.io/eliware/glusterfs-el10-package-builder@sha256:"
-      : lane.distribution === "ubuntu"
-        ? "ghcr.io/eliware/glusterfs-ubuntu-noble-package-builder@sha256:"
-        : "ghcr.io/eliware/glusterfs-debian-bookworm-package-builder@sha256:";
-  if (!new RegExp(`^${expectedBuilder.replaceAll(".", "\\.")}[a-f0-9]{64}$`).test(builderImage))
-    throw new Error(
-      `${builderImageVariable} must use the approved builder image with a SHA256 digest`,
-    );
+  const { workflow, builderImage } = resolvePackageBuilder({ lane, env });
   const inputs = {
     conductor_revision: conductorRevision,
     lane: lane.id,

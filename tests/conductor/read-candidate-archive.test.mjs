@@ -2,6 +2,7 @@ import { createHash } from "node:crypto";
 import { deflateRawSync } from "node:zlib";
 import { test, expect } from "@jest/globals";
 import readCandidateArchive from "../../src/conductor/read-candidate-archive.mjs";
+import packageWorkflowArchive from "../../test-fixtures/package-workflow-archive.mjs";
 
 function checksum(buffer) {
   let value = 0xffffffff;
@@ -66,17 +67,21 @@ test("reads stored and deflated files from a verified candidate archive", () => 
     ["bundle.json", manifest],
     ["candidate/package.rpm", rpm.toString()],
   ];
-  for (const method of [0, 8]) {
-    const result = readCandidateArchive({
-      bytes: makeZip(files, { method }),
-      expected: { request_id: "request-1" },
-    });
-    expect(result.entries.map(({ name }) => name)).toEqual([
-      "bundle.json",
-      "candidate/package.rpm",
-    ]);
-    expect(result.entries[1].data).toEqual(rpm);
-  }
+  const stored = readCandidateArchive({
+    bytes: packageWorkflowArchive(files),
+    expected: { request_id: "request-1" },
+  });
+  expect(stored.entries.map(({ name }) => name)).toEqual(["bundle.json", "candidate/package.rpm"]);
+  expect(stored.entries[1].data).toEqual(rpm);
+  const deflated = readCandidateArchive({
+    bytes: makeZip(files, { method: 8 }),
+    expected: { request_id: "request-1" },
+  });
+  expect(deflated.entries.map(({ name }) => name)).toEqual([
+    "bundle.json",
+    "candidate/package.rpm",
+  ]);
+  expect(deflated.entries[1].data).toEqual(rpm);
 });
 
 test("rejects invalid archives, links, unsafe paths, duplicates, and excess data", () => {

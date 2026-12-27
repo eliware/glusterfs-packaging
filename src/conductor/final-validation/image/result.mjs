@@ -22,6 +22,16 @@ export default function validateImageResult({
   } catch (error) {
     failures.push(`${lane.id}/${distribution}: ${error.message}`);
   }
-  if (!catalog.images.some((record) => record.image?.digest === imageResult?.digest))
+  const expectedCandidate = `${lane.id}-${lane.version}`;
+  if (
+    !catalog.images.some(
+      (record) =>
+        record.image?.digest === imageResult?.digest &&
+        record.image?.reference === imageResult?.image &&
+        record.image?.distribution === distribution &&
+        record.image?.package_candidate === expectedCandidate &&
+        record.source_commit === lane.sourceCommit,
+    )
+  )
     failures.push(`${lane.id}/${distribution}: missing catalog image record`);
 }

@@ -215,3 +215,23 @@ test("reports Lease cleanup failure after renewal setup fails", async () => {
     errors: [expect.objectContaining({ message: "timer unavailable" }), expect.any(Error)],
   });
 });
+
+test("does not take over another Lease without API server time", async () => {
+  const active = base();
+  active.seed({
+    metadata: { resourceVersion: "9" },
+    spec: {
+      holderIdentity: "pod-b",
+      leaseDurationSeconds: 90,
+      renewTime: "2026-12-24T23:57:00.000Z",
+    },
+  });
+  const request = Object.assign(active.request, { serverNow: () => undefined });
+  await expect(acquireKubernetesLease(input({ ...active, request }))).rejects.toThrow(
+    "expiry cannot be checked without API server time",
+  );
+  expect(active.request).not.toHaveBeenCalledWith(
+    expect.stringContaining("/leases/gluster-packaging"),
+    expect.objectContaining({ method: "PATCH" }),
+  );
+});

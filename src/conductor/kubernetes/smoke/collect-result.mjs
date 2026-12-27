@@ -13,7 +13,12 @@ export default async function collectSmokeJobResult({
   readResult = true,
 }) {
   try {
-    const output = await readSmokeJobLogs({ request, namespace, name, signal });
+    const output = await readSmokeJobLogs({
+      request,
+      namespace,
+      name,
+      signal: readResult ? signal : undefined,
+    });
     if (output) log(`[conductor] ${lane.id} smoke Job ${name}: ${output}`);
   } catch (error) {
     if (signal?.aborted) throw error;

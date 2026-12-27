@@ -24,8 +24,7 @@ export default function createActionsClient({
     let target = new URL(url);
     let response;
     for (let redirects = 0; redirects <= 5; redirects += 1) {
-      const requestHeaders = { ...headers };
-      if (target.origin !== apiOrigin) delete requestHeaders.Authorization;
+      const requestHeaders = target.origin === apiOrigin ? { ...headers } : {};
       response = await fetchObject(target.toString(), {
         ...options,
         headers: requestHeaders,

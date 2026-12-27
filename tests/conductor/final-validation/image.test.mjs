@@ -3,6 +3,7 @@ import validateImages from "../../../src/conductor/final-validation/image.mjs";
 
 const validResult = (_distribution) => ({
   distribution: _distribution,
+  image: `ghcr.io/eliware/${_distribution}-gluster:11.2`,
   digest: `sha256:${"a".repeat(64)}`,
   container_validation: { run_id: "run-1", checks: {}, distributions: [] },
 });
@@ -26,7 +27,13 @@ test("checks RPM image targets and skips failed image result checks", async () =
   const input = setup();
   const distributions = ["centos-stream", "rocky", "alma", "oracle"];
   await validateImages({
-    lane: { id: "rpm", format: "rpm", distribution: "centos-stream" },
+    lane: {
+      id: "rpm",
+      version: "11.2",
+      sourceCommit: "source-sha",
+      format: "rpm",
+      distribution: "centos-stream",
+    },
     value: {
       images: Object.fromEntries(
         distributions.map((distribution) => [
@@ -43,8 +50,14 @@ test("checks RPM image targets and skips failed image result checks", async () =
     checkMetadataDocument: input.checkMetadataDocument,
     checkValidationRecord: input.checkValidationRecord,
     catalog: {
-      images: distributions.map(() => ({
-        image: { digest: `sha256:${"a".repeat(64)}` },
+      images: distributions.map((distribution) => ({
+        source_commit: "source-sha",
+        image: {
+          digest: `sha256:${"a".repeat(64)}`,
+          reference: `ghcr.io/eliware/${distribution}-gluster:11.2`,
+          distribution,
+          package_candidate: "rpm-11.2",
+        },
       })),
     },
     failures: input.failures,
@@ -58,7 +71,13 @@ test("checks RPM image targets and skips failed image result checks", async () =
 test("checks the selected DEB target and reports its failures", async () => {
   const input = setup();
   await validateImages({
-    lane: { id: "deb", format: "deb", distribution: "ubuntu" },
+    lane: {
+      id: "deb",
+      version: "11.2",
+      sourceCommit: "source-sha",
+      format: "deb",
+      distribution: "ubuntu",
+    },
     value: { images: {} },
     publicationRoot: "/publication",
     resolvePublicationFile: input.resolvePublicationFile,

@@ -64,3 +64,18 @@ test("sends merge patch content type for Kubernetes PATCH requests", async () =>
     }),
   );
 });
+
+test("tracks API server time from response headers", async () => {
+  const fetchObject = jest.fn(async () => ({
+    ok: true,
+    status: 200,
+    headers: {
+      get: (name) => (name === "date" ? "Sun, 27 Dec 2026 12:00:00 GMT" : "application/json"),
+    },
+    json: async () => ({}),
+  }));
+  const request = createKubernetesClient({ apiRoot: "https://kube", token: "token", fetchObject });
+  expect(request.serverNow()).toBeUndefined();
+  await request("/leases/example");
+  expect(request.serverNow()).toBeGreaterThanOrEqual(Date.parse("Sun, 27 Dec 2026 12:00:00 GMT"));
+});

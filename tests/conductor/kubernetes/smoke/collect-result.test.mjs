@@ -57,3 +57,33 @@ test("reads the validation result when log retrieval fails", async () => {
     "[conductor] epel10 smoke Job smoke-job log retrieval failed: logs denied",
   );
 });
+
+test("collects failed Job logs without the aborted run signal", async () => {
+  const controller = new AbortController();
+  controller.abort(new Error("lease lost"));
+  const values = input({
+    signal: controller.signal,
+    readResult: false,
+    request: jest.fn(async (url, options = {}) => {
+      expect(options.signal).toBeUndefined();
+      return url.includes("pods?") ? { items: [{ metadata: { name: "pod" } }] } : "failure log";
+    }),
+  });
+  await expect(collectSmokeJobResult(values)).resolves.toBeUndefined();
+  expect(values.log).toHaveBeenCalledWith("[conductor] epel10 smoke Job smoke-job: failure log");
+});
+
+test("preserves an aborted log request when the result is still required", async () => {
+  const controller = new AbortController();
+  controller.abort(new Error("lease lost"));
+  await expect(
+    collectSmokeJobResult(
+      input({
+        signal: controller.signal,
+        request: jest.fn(async () => {
+          throw new Error("aborted");
+        }),
+      }),
+    ),
+  ).rejects.toThrow("aborted");
+});

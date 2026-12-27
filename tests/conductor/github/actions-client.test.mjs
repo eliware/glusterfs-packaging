@@ -112,7 +112,7 @@ test("does not send the GitHub token to an artifact redirect origin", async () =
   const client = setup(fetchObject);
   await expect(client.resolveWorkflowRevision("main")).resolves.toBe(workflowRevision);
   expect(fetchObject.mock.calls[0][1].headers.Authorization).toBe("Bearer test-token");
-  expect(fetchObject.mock.calls[1][1].headers.Authorization).toBeUndefined();
+  expect(fetchObject.mock.calls[1][1].headers).toEqual({});
 });
 
 test("rejects redirects without locations and excessive redirect chains", async () => {

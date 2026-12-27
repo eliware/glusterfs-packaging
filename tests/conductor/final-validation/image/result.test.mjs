@@ -2,13 +2,26 @@ import { expect, jest, test } from "@jest/globals";
 import validateImageResult from "../../../../src/conductor/final-validation/image/result.mjs";
 
 const input = (overrides = {}) => ({
-  lane: { id: "deb" },
+  lane: { id: "deb", version: "11.2", sourceCommit: "source-sha" },
   distribution: "debian",
   imageResult: {
     digest: `sha256:${"a".repeat(64)}`,
+    image: "ghcr.io/eliware/debian-gluster:11.2",
     container_validation: { run_id: "run-1", checks: {}, distributions: [] },
   },
-  catalog: { images: [{ image: { digest: `sha256:${"a".repeat(64)}` } }] },
+  catalog: {
+    images: [
+      {
+        source_commit: "source-sha",
+        image: {
+          digest: `sha256:${"a".repeat(64)}`,
+          reference: "ghcr.io/eliware/debian-gluster:11.2",
+          distribution: "debian",
+          package_candidate: "deb-11.2",
+        },
+      },
+    ],
+  },
   checkMetadataDocument: jest.fn(),
   checkValidationRecord: jest.fn(),
   failures: [],
@@ -44,6 +57,26 @@ test("reports a missing digest, invalid container record, and catalog entry", ()
     "deb/debian: invalid smoke",
     "deb/debian: missing catalog image record",
   ]);
+});
+
+test("rejects a matching digest from a different target or package candidate", () => {
+  const values = input({
+    catalog: {
+      images: [
+        {
+          source_commit: "source-sha",
+          image: {
+            digest: `sha256:${"a".repeat(64)}`,
+            reference: "ghcr.io/eliware/debian-gluster:11.2",
+            distribution: "ubuntu",
+            package_candidate: "other-11.2",
+          },
+        },
+      ],
+    },
+  });
+  validateImageResult(values);
+  expect(values.failures).toContain("deb/debian: missing catalog image record");
 });
 
 test("rejects a malformed image digest", () => {

@@ -12,7 +12,19 @@ const dependencies = (overrides = {}) => ({
   exists: jest.fn(async () => true),
   readMetadata: jest.fn(async (file) => {
     if (file.endsWith("catalog.json"))
-      return { images: [{ image: { digest: `sha256:${"a".repeat(64)}` } }] };
+      return {
+        images: [
+          {
+            source_commit: "source-sha",
+            image: {
+              digest: `sha256:${"a".repeat(64)}`,
+              reference: "ghcr.io/eliware/debian-gluster:11.2",
+              distribution: "debian",
+              package_candidate: "debian-stable-11.2",
+            },
+          },
+        ],
+      };
     return { schema: 1, record: { run_id: "run-1" }, files: [], checksums_sha256: {} };
   }),
   assertMetadataDocument: jest.fn((document, label, required) => {
@@ -30,12 +42,19 @@ const dependencies = (overrides = {}) => ({
 
 const imageResult = (digest = `sha256:${"a".repeat(64)}`) => ({
   digest,
+  image: "ghcr.io/eliware/debian-gluster:11.2",
   container_validation: validation(),
 });
 
 test("validates published package and image artifacts", async () => {
   const deps = dependencies();
-  const lane = { id: "debian-stable", format: "deb", distribution: "debian" };
+  const lane = {
+    id: "debian-stable",
+    version: "11.2",
+    sourceCommit: "source-sha",
+    format: "deb",
+    distribution: "debian",
+  };
   const log = jest.fn();
 
   await validatePublishedArtifacts({
@@ -61,7 +80,19 @@ test("validates published package and image artifacts", async () => {
     checkpoints: {
       "debian-stable": expect.objectContaining({ package: expect.any(Object) }),
     },
-    catalog: { images: [{ image: { digest: `sha256:${"a".repeat(64)}` } }] },
+    catalog: {
+      images: [
+        {
+          source_commit: "source-sha",
+          image: {
+            digest: `sha256:${"a".repeat(64)}`,
+            reference: "ghcr.io/eliware/debian-gluster:11.2",
+            distribution: "debian",
+            package_candidate: "debian-stable-11.2",
+          },
+        },
+      ],
+    },
   });
   expect(log).toHaveBeenCalledWith("final publication validation passed", "1 lanes");
 });

@@ -21,7 +21,8 @@ export default async function acquireKubernetesLease({
   if (!namespace || !name || !identity) throw new Error("Kubernetes Lease identity is incomplete");
   if (durationSeconds < 3 || renewEveryMs >= durationSeconds * 1000)
     throw new Error("Kubernetes Lease renewal interval must be shorter than its duration");
-  const timestamp = kubernetesTimestamp(now());
+  const currentTime = () => request.serverNow?.() ?? now();
+  const timestamp = kubernetesTimestamp(currentTime());
   const endpoint = leaseEndpoint(namespace, name);
   const collection = endpoint.slice(0, endpoint.lastIndexOf("/"));
   try {
@@ -37,8 +38,14 @@ export default async function acquireKubernetesLease({
   } catch (error) {
     if (error.status !== 409) throw error;
     const lease = await request(endpoint);
-    if (lease.spec?.holderIdentity !== identity && !isExpired(lease, now))
-      throw new Error(`Kubernetes Lease ${name} is held by another conductor`);
+    if (lease.spec?.holderIdentity !== identity) {
+      if (request.serverNow && !Number.isFinite(request.serverNow()))
+        throw new Error(
+          `Kubernetes Lease ${name} expiry cannot be checked without API server time`,
+        );
+      if (!isExpired(lease, currentTime))
+        throw new Error(`Kubernetes Lease ${name} is held by another conductor`);
+    }
     const takeover = {
       metadata: { resourceVersion: lease.metadata.resourceVersion },
       spec: leaseSpec(identity, durationSeconds, timestamp, {
@@ -60,7 +67,7 @@ export default async function acquireKubernetesLease({
       setIntervalObject,
       clearIntervalObject,
       createSpec: (time, previous) => leaseSpec(identity, durationSeconds, time, previous),
-      timestamp: () => kubernetesTimestamp(now()),
+      timestamp: () => kubernetesTimestamp(currentTime()),
     });
   } catch (error) {
     try {

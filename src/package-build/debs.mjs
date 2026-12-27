@@ -12,6 +12,7 @@ import adjustDebSource from "./patches/adjust.mjs";
 import updateDebChangelog from "./debs/changelog.mjs";
 import collectDebArtifacts from "./debs/artifacts.mjs";
 import resolveDebBuildConfig from "./debs/config.mjs";
+import preflightDebTools from "./debs/preflight.mjs";
 export default async function buildDebs(options = {}) {
   const {
     environment = process.env,
@@ -32,8 +33,7 @@ export default async function buildDebs(options = {}) {
   } = options;
   const { config, target, suite, workspace, sourceDir, outputDir, sourceRef, jobs } =
     await resolveDebBuildConfig({ root, environment, readEnv, readConfig, execute });
-  for (const tool of ["git", "dpkg-buildpackage", "mk-build-deps", "sha256sum"])
-    await execute("which", [tool]);
+  await preflightDebTools({ execute });
 
   await prepareDebSource({
     root,

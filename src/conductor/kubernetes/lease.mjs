@@ -1,4 +1,5 @@
 import startKubernetesLeaseRenewal from "./renewal.mjs";
+import releaseKubernetesLease from "./release.mjs";
 
 const leaseEndpoint = (namespace, name) =>
   `/apis/coordination.k8s.io/v1/namespaces/${encodeURIComponent(namespace)}/leases/${encodeURIComponent(name)}`;
@@ -79,26 +80,6 @@ export default async function acquireKubernetesLease({
   });
   return {
     signal: controller.signal,
-    release: async () => {
-      stopRenewal();
-      if (controller.signal.aborted) return;
-      try {
-        const current = await request(endpoint);
-        if (current.spec?.holderIdentity !== identity) return;
-        await request(endpoint, {
-          method: "DELETE",
-          body: {
-            apiVersion: "v1",
-            kind: "DeleteOptions",
-            preconditions: {
-              resourceVersion: current.metadata.resourceVersion,
-              uid: current.metadata.uid,
-            },
-          },
-        });
-      } catch (error) {
-        if (error.status !== 404) throw error;
-      }
-    },
+    release: () => releaseKubernetesLease({ request, endpoint, identity, controller, stopRenewal }),
   };
 }

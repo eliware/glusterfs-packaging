@@ -68,23 +68,20 @@ const input = (values = {}) => ({
   ...values,
 });
 
-test("creates, renews, and conditionally deletes its Lease", async () => {
+test("creates its Lease and starts renewal", async () => {
   const fake = base();
-  const lease = await acquireKubernetesLease(input(fake));
+  await acquireKubernetesLease(input(fake));
   expect(fake.current().spec).toMatchObject({ holderIdentity: "pod-a", leaseDurationSeconds: 90 });
-  await lease.release();
-  expect(fake.current()).toBeNull();
-  expect(fake.clearIntervalObject).toHaveBeenCalledWith(1);
+  expect(fake.setIntervalObject).toHaveBeenCalledTimes(1);
 });
 
 test("formats nonzero milliseconds as a valid fractional RFC3339 timestamp", async () => {
   const fake = base();
   const instant = Date.parse("2026-12-25T00:00:00.123Z");
-  const lease = await acquireKubernetesLease(input({ ...fake, now: () => instant }));
+  await acquireKubernetesLease(input({ ...fake, now: () => instant }));
   const timestamp = fake.current().spec.renewTime;
   expect(timestamp).toBe("2026-12-25T00:00:00.123000Z");
   expect(Date.parse(timestamp)).toBe(instant);
-  await lease.release();
 });
 
 test("rejects an active owner and takes over an expired Lease", async () => {
@@ -109,38 +106,30 @@ test("rejects an active owner and takes over an expired Lease", async () => {
       leaseTransitions: 4,
     },
   });
-  const lease = await acquireKubernetesLease(input(expired));
+  await acquireKubernetesLease(input(expired));
   expect(expired.current().spec).toMatchObject({ holderIdentity: "pod-a", leaseTransitions: 5 });
-  await lease.release();
   const withoutRenewTime = base();
   withoutRenewTime.seed({
     metadata: { resourceVersion: "3", uid: "uid-3" },
     spec: { holderIdentity: "pod-b", leaseDurationSeconds: 0, acquireTime: "bad" },
   });
-  const fallbackLease = await acquireKubernetesLease(input(withoutRenewTime));
+  await acquireKubernetesLease(input(withoutRenewTime));
   expect(withoutRenewTime.current().spec.leaseTransitions).toBe(1);
-  await fallbackLease.release();
   const emptyLease = base();
   emptyLease.seed({
     metadata: { resourceVersion: "2", uid: "uid-2" },
     spec: { holderIdentity: "pod-b" },
   });
-  const recovered = await acquireKubernetesLease(input(emptyLease));
-  await recovered.release();
+  await acquireKubernetesLease(input(emptyLease));
   const sameOwner = base();
   sameOwner.seed({
     metadata: { resourceVersion: "7", uid: "uid-7" },
     spec: { holderIdentity: "pod-a", leaseDurationSeconds: 90, renewTime: "bad" },
   });
-  const reentered = await acquireKubernetesLease(input(sameOwner));
-  await reentered.release();
+  await acquireKubernetesLease(input(sameOwner));
 });
 
-test("handles release races and validates the Lease settings", async () => {
-  const fake = base();
-  const lease = await acquireKubernetesLease(input(fake));
-  fake.seed({ ...fake.current(), spec: { ...fake.current().spec, holderIdentity: "pod-b" } });
-  await expect(lease.release()).resolves.toBeUndefined();
+test("validates the Lease settings", async () => {
   await expect(acquireKubernetesLease(input({ ...base(), namespace: "" }))).rejects.toThrow(
     "identity is incomplete",
   );
@@ -186,42 +175,4 @@ test("handles release races and validates the Lease settings", async () => {
   resumeRequest();
   await firstRenew;
   await active.release();
-  for (const status of [404, 500]) {
-    let calls = 0;
-    const releaseFailure = await acquireKubernetesLease({
-      request: async (_url, options = {}) => {
-        if (options.method === "POST")
-          return {
-            metadata: { resourceVersion: "1", uid: "uid-1" },
-            spec: options.body.spec,
-          };
-        calls += 1;
-        if (calls === 1)
-          return {
-            metadata: { resourceVersion: "1", uid: "uid-1" },
-            spec: { holderIdentity: "pod-a" },
-          };
-        const error = new Error("delete failed");
-        error.status = status;
-        throw error;
-      },
-      namespace: "conductor",
-      name: `release-${status}`,
-      identity: "pod-a",
-      setIntervalObject: () => 1,
-      clearIntervalObject: jest.fn(),
-    });
-    if (status === 404) await expect(releaseFailure.release()).resolves.toBeUndefined();
-    else await expect(releaseFailure.release()).rejects.toThrow("delete failed");
-  }
-});
-
-test("does not delete an aborted Lease", async () => {
-  const fake = base();
-  const controller = new AbortController();
-  const lease = await acquireKubernetesLease(input({ ...fake, controller }));
-  const callsBeforeRelease = fake.request.mock.calls.length;
-  controller.abort();
-  await lease.release();
-  expect(fake.request).toHaveBeenCalledTimes(callsBeforeRelease);
 });

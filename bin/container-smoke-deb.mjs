@@ -1,8 +1,8 @@
 #!/usr/bin/env node
-import { spawn } from "node:child_process";
 import { writeFile } from "node:fs/promises";
 import recordContainerSmokeRun from "../src/package/smoke/container/runner.mjs";
 import recordContainerSmokeResult from "../src/package/smoke/container/record.mjs";
+import runContainerProcess from "../src/package/smoke/container/process.mjs";
 
 const smokeMount = "/" + ["tmp", "gluster-smoke"].join("/");
 const smokeBrick = "/" + ["var", "lib", "gluster", "smoke-brick"].join("/");
@@ -41,35 +41,16 @@ umount MOUNT_PATH
 gluster --mode=script volume stop smoke
 gluster --mode=script volume delete smoke
 `;
-const child = spawn(
-  process.env.CONTAINER_RUNTIME || "docker",
-  [
-    "run",
-    "--rm",
-    "--privileged",
-    "--entrypoint",
-    "bash",
-    image,
-    "-ceu",
-    script.replaceAll("MOUNT_PATH", smokeMount).replaceAll("%BRICK_PATH%", smokeBrick),
-  ],
-  { stdio: ["ignore", "pipe", "pipe"] },
-);
-let stdout = "";
-let stderr = "";
-child.stdout.on("data", (chunk) => {
-  stdout += chunk;
-  process.stdout.write(chunk);
+const output = await runContainerProcess({
+  runtime: process.env.CONTAINER_RUNTIME || "docker",
+  image,
+  shellArgs: ["-ceu"],
+  script: script.replaceAll("MOUNT_PATH", smokeMount).replaceAll("%BRICK_PATH%", smokeBrick),
+  onStdout: (chunk) => process.stdout.write(chunk),
+  onStderr: (chunk) => process.stderr.write(chunk),
 });
-child.stderr.on("data", (chunk) => {
-  stderr += chunk;
-  process.stderr.write(chunk);
-});
-const code = await new Promise((resolve) => child.once("exit", (value) => resolve(value ?? 1)));
 await recordContainerSmokeRun({
-  code,
-  stdout,
-  stderr,
+  ...output,
   runId: conductorRunId,
   resultFile,
   distribution: target.id,

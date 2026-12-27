@@ -5,6 +5,7 @@ import path from "node:path";
 import restorePublication from "./reset/publication.mjs";
 import resetWorkspaces from "./reset/workspaces.mjs";
 import resetConductorState from "./reset/conductor-state.mjs";
+import showResetUsage from "./reset/usage.mjs";
 import { promisify } from "node:util";
 
 const defaultRepoRoot = path.resolve(import.meta.dirname, "..");
@@ -32,24 +33,7 @@ export default async function resetDefault(options = {}) {
   };
 
   if (!argv.includes("--force")) {
-    errorLog("WARNING: reset-default removes the published repository and generated metadata.");
-    errorLog("It also wipes conductor checkpoints and build workspaces.");
-    errorLog(`Lane ccaches stay unless RESET_CLEAR_CCACHE=1 is set.`);
-    errorLog("Run with --force only when you intend to restore seed state.");
-    errorLog("");
-    errorLog("Required configuration is supplied through environment variables:");
-    errorLog(`  RESET_PUBLICATION_ROOT=/path/to/publication-root`);
-    errorLog(`  RESET_WORKSPACE_ROOT=/path/to/workspace-root`);
-    errorLog(`  RESET_CONDUCTOR_ROOT=/path/to/conductor-state`);
-    errorLog(`  RESET_CLEAR_CCACHE=1  # optional: remove all six lane caches`);
-    errorLog("");
-    errorLog("Example:");
-    errorLog(`  RESET_PUBLICATION_ROOT=/path/to/publication-root \\`);
-    errorLog(`  RESET_WORKSPACE_ROOT=/path/to/workspace-root \\`);
-    errorLog(`  RESET_CONDUCTOR_ROOT=/path/to/conductor-state \\`);
-    errorLog(`  RESET_CLEAR_CCACHE=1 \\`);
-    errorLog("  node bin/reset-default.mjs --force");
-    exit(2);
+    showResetUsage(errorLog, exit);
     return;
   }
 

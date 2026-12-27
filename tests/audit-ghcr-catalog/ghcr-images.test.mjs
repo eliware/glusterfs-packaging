@@ -1,7 +1,7 @@
 import { expect, jest, test } from "@jest/globals";
 import readGhcrImages from "../../src/audit-ghcr-catalog/ghcr-images.mjs";
 
-test("parses tagged GHCR versions", async () => {
+test("queries tagged GHCR versions and parses the response", async () => {
   const runImpl = jest.fn(async () => ({ stdout: "latest\tsha256:abc\tnow\n" }));
   expect(await readGhcrImages({ packages: ["gluster"], owner: "eliware", runImpl })).toEqual([
     {
@@ -12,4 +12,9 @@ test("parses tagged GHCR versions", async () => {
       reference: "ghcr.io/eliware/gluster:latest",
     },
   ]);
+  expect(runImpl).toHaveBeenCalledWith(
+    "gh",
+    expect.arrayContaining(["orgs/eliware/packages/container/gluster/versions?per_page=100"]),
+    { capture: true },
+  );
 });

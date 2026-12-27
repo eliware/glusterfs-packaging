@@ -1,3 +1,5 @@
+import parseGhcrImages from "./parse-images.mjs";
+
 export default async function readGhcrImages({ packages, owner, runImpl }) {
   return (
     await Promise.all(
@@ -13,19 +15,7 @@ export default async function readGhcrImages({ packages, owner, runImpl }) {
           ],
           { capture: true },
         );
-        return result.stdout
-          .split("\n")
-          .filter(Boolean)
-          .map((line) => {
-            const [tag, digest, createdAt] = line.split("\t");
-            return {
-              package: packageName,
-              tag,
-              digest,
-              createdAt,
-              reference: `ghcr.io/${owner}/${packageName}:${tag}`,
-            };
-          });
+        return parseGhcrImages(result.stdout, packageName, owner);
       }),
     )
   ).flat();

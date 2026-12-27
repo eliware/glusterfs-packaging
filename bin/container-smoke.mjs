@@ -1,7 +1,7 @@
 #!/usr/bin/env node
-import { spawn } from "node:child_process";
 import { writeFile } from "node:fs/promises";
 import recordRpmContainerSmokeRun from "../src/package/smoke/container/rpm-runner.mjs";
+import runContainerProcess from "../src/package/smoke/container/process.mjs";
 
 const smokeMount = "/" + ["tmp", "gluster-smoke"].join("/");
 const smokeBrick = "/" + ["var", "lib", "gluster", "smoke-brick"].join("/");
@@ -11,22 +11,6 @@ const distribution = process.env.IMAGE_DISTRIBUTION || "centos-stream";
 const conductorRunId = process.env.CONDUCTOR_RUN_ID;
 if (!image) throw new Error("IMAGE_TAG is required");
 if (!conductorRunId) throw new Error("CONDUCTOR_RUN_ID is required");
-
-function runContainer(script) {
-  return new Promise((resolve) => {
-    const child = spawn(
-      process.env.CONTAINER_RUNTIME || "docker",
-      ["run", "--rm", "--privileged", "--entrypoint", "bash", image, "-lc", script],
-      { stdio: ["ignore", "pipe", "pipe"] },
-    );
-    let stdout = "";
-    let stderr = "";
-    child.stdout.on("data", (chunk) => (stdout += chunk));
-    child.stderr.on("data", (chunk) => (stderr += chunk));
-    child.once("error", (error) => resolve({ code: 1, stdout, stderr: error.message }));
-    child.once("exit", (code) => resolve({ code: code ?? 1, stdout, stderr }));
-  });
-}
 
 const coreScript = [
   "set -euo pipefail",
@@ -49,9 +33,12 @@ const coreScript = [
   "gluster --mode=script volume stop smoke",
   "gluster --mode=script volume delete smoke",
 ].join("\n");
-const core = await runContainer(
-  coreScript.replaceAll("MOUNT_PATH", smokeMount).replaceAll("%BRICK_PATH%", smokeBrick),
-);
+const core = await runContainerProcess({
+  runtime: process.env.CONTAINER_RUNTIME || "docker",
+  image,
+  shellArgs: ["-lc"],
+  script: coreScript.replaceAll("MOUNT_PATH", smokeMount).replaceAll("%BRICK_PATH%", smokeBrick),
+});
 await recordRpmContainerSmokeRun({
   code: core.code,
   stdout: core.stdout,

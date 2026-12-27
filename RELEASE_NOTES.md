@@ -1,9 +1,11 @@
 # Release Notes
 
-## 25.0.0 — 2026-12-25
+## 26.0.0 — 2026-12-27
 
 ### Changed
 
+- Update the shared test and webhook dependencies to 26.0.0.
+- Use lowercase eliware project names in reader-facing text.
 - Send Knit push and version tag events without deployment targets.
 - Add a conductor container based on the shared CentOS Stream 10 Node.js 26 image.
 - Publish a versioned conductor image from the GHCR release workflow.
@@ -71,7 +73,7 @@
 
 ### Added
 
-- The repository follows Eliware conventions 16.0.0 and uses `eliware-test` 16.0.0.
+- The repository follows eliware conventions 16.0.0 and uses `eliware-test` 16.0.0.
 - The documentation covers setup, package use, configuration, operations, and troubleshooting.
 - The project separates source modules, launchers, development scripts, tests, fixtures, documentation, and specifications.
 - The tests match source modules and enforce full coverage in all four categories.

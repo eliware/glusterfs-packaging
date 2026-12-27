@@ -16,7 +16,7 @@ ARG PACKAGE_CANDIDATE=unknown
 ARG PACKAGE_PROVENANCE=unknown
 ARG RPM_GPG_KEY_URL=https://glusterfs.eliware.org/keys/RPM-GPG-KEY-ELIWARE-GLUSTER
 
-LABEL org.opencontainers.image.title="Eliware ${DISTRIBUTION} GlusterFS"
+LABEL org.opencontainers.image.title="eliware ${DISTRIBUTION} GlusterFS"
 LABEL org.opencontainers.image.description="Minimal GlusterFS runtime and bootstrap base image"
 LABEL org.opencontainers.image.source="https://github.com/eliware/glusterfs-packaging"
 LABEL org.opencontainers.image.version="${RELEASE_VERSION}"
@@ -41,7 +41,7 @@ RUN test -n "${RPM_REPO_URL}" \
     && dnf -y install epel-release \
     && dnf config-manager --set-enabled crb \
     && rpm --import /tmp/RPM-GPG-KEY-ELIWARE-GLUSTER \
-    && printf '[eliware-glusterfs]\nname=Eliware GlusterFS\nbaseurl=file:///package-repository\nenabled=1\ngpgcheck=1\nrepo_gpgcheck=1\ngpgkey=file:///tmp/RPM-GPG-KEY-ELIWARE-GLUSTER\n' > /etc/yum.repos.d/eliware-glusterfs.repo \
+    && printf '[eliware-glusterfs]\nname=eliware GlusterFS\nbaseurl=file:///package-repository\nenabled=1\ngpgcheck=1\nrepo_gpgcheck=1\ngpgkey=file:///tmp/RPM-GPG-KEY-ELIWARE-GLUSTER\n' > /etc/yum.repos.d/eliware-glusterfs.repo \
     && printf '%s  /package-repository/repodata/repomd.xml\n' "${RPM_METADATA_SHA256}" | sha256sum --check --status \
     && dnf -y --enablerepo=eliware-glusterfs install \
          glusterfs glusterfs-server glusterfs-selinux glusterfs-cli \

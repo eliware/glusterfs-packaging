@@ -1,5 +1,5 @@
 [eliware-glusterfs]
-name=Eliware GlusterFS EL10
+name=eliware GlusterFS EL10
 # Dependencies are provided by the normal EL10 BaseOS/AppStream repositories,
 # CentOS Stream 10 CRB, and EPEL 10. Enable CRB and EPEL before installation.
 baseurl=https://glusterfs.eliware.org/el10/x86_64/stable/

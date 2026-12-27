@@ -23,7 +23,7 @@ export default async function notifyConductor({
   try {
     const embedTitle = truncateDiscord(title, 256);
     const embedDescription = truncateDiscord(description, 4096);
-    const authorName = "Eliware GlusterFS Release Conductor";
+    const authorName = "eliware GlusterFS Release Conductor";
     const footerText = "Certified release report · glusterfs.eliware.org";
     const embedFields = limitDiscordFields(
       [...fields, ...(report?.fields || [])],

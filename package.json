@@ -1,6 +1,6 @@
 {
   "name": "@eliware/glusterfs-packaging",
-  "version": "25.0.0",
+  "version": "26.0.0",
   "type": "module",
   "description": "Builds and validates GlusterFS packages and images, then records signed repository releases and provenance.",
   "keywords": [
@@ -33,11 +33,11 @@
     "node": ">=26"
   },
   "dependencies": {
-    "@eliware/discord-webhook": "^25.0.1",
+    "@eliware/discord-webhook": "^26.0.0",
     "puppeteer": "^26.3.0"
   },
   "devDependencies": {
-    "@eliware/test": "^25.0.0",
+    "@eliware/test": "^26.0.0",
     "prettier": "^3.10.3"
   },
   "jest": {
@@ -96,7 +96,7 @@
     "exempt": [
       {
         "ruleId": "E-0.1.0.1.7",
-        "reason": "Retain the custom RPM and DEB candidate build workflows required by the release conductor.",
+        "reason": "Issue #15 requires RPM and DEB workflow_dispatch files for protected ARC package builds.",
         "approver": "Eli",
         "approvalTimestamp": "2026-12-25T03:04:00Z",
         "expiry": null,

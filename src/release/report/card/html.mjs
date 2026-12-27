@@ -48,7 +48,7 @@ export default function buildReleaseCardHtml({
   .footer { position: absolute; left: 64px; right: 64px; bottom: 24px; display: flex; justify-content: space-between; color: #7797b7; font-size: 13px; z-index: 1; }
 </style></head><body><main class="card">
   <div class="stamp">${status}</div>
-  <div class="brand"><img src="${logoData}" alt="Eliware"><div><div class="eyebrow">Eliware · Release Conductor</div><div style="font-size:20px;font-weight:700">GlusterFS packaging</div></div></div>
+  <div class="brand"><img src="${logoData}" alt="eliware"><div><div class="eyebrow">eliware · Release Conductor</div><div style="font-size:20px;font-weight:700">GlusterFS packaging</div></div></div>
   <h1>Verified multi-platform release</h1>
   <div class="subtitle">Run ${escapeHtml(runId)} · ${escapeHtml(data.versions.join(" · ") || "release metadata")}</div>
   <div class="stats"><div class="stat"><strong>${successful}/${resultCount}</strong><span>lanes successful</span></div><div class="stat"><strong>${packageCount}</strong><span>package lanes</span></div><div class="stat"><strong>${images}</strong><span>container images</span></div><div class="stat"><strong>${data.validation.passed}/${data.validation.total}</strong><span>checks passed</span></div></div>

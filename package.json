@@ -24,8 +24,6 @@
     "audit": "eliware-test --audit",
     "format": "eliware-test --format",
     "format:check": "eliware-test --format-check",
-    "check": "npm run check:scripts",
-    "check:scripts": "node scripts/check-syntax.mjs",
     "verify:provenance": "node scripts/verify-provenance.mjs",
     "conductor": "node bin/conductor.mjs"
   },

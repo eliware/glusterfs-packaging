@@ -1,10 +1,10 @@
 # Release Notes
 
-## 26.0.0 — 2026-12-27
+## 27.0.0 — 2026-12-27
 
 ### Changed
 
-- Update the shared test and webhook dependencies to 26.0.0.
+- Update the shared test and webhook dependencies to 27.0.0.
 - Use lowercase eliware project names in reader-facing text.
 - Remove the obsolete syntax-check command.
 - Add platform keywords for CentOS Stream, Debian, and Ubuntu.
@@ -54,7 +54,7 @@
 - Compare published image records with the lane target, candidate, and source commit.
 - Read failed smoke Job logs after the conductor signal aborts.
 - Check Lease expiry with the API clock.
-- Updated conductor image guidance states the matching version tag rule.
+- Update conductor image guidance with the matching version tag rule.
 - Reject GitHub redirects that use HTTP.
 - Clean package source checkouts before staging workspace files.
 - Set the conductor result from current run outcomes.

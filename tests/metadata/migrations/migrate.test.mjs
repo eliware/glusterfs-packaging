@@ -18,7 +18,7 @@ test("returns an unchanged document when no migration applies", async () => {
 });
 
 test("skips migrations outside the document and package version range", async () => {
-  fs.readdir.mockResolvedValueOnce(["15.0.0.mjs", "27.0.0.mjs"]);
+  fs.readdir.mockResolvedValueOnce(["15.0.0.mjs", "28.0.0.mjs"]);
   const loadMigration = jest.fn();
   const value = { metadata_version: "15.2.0" };
   await expect(
@@ -37,8 +37,8 @@ test("rejects invalid, legacy, missing, and newer metadata versions", async () =
     "metadata document uses legacy meta_version",
   );
   await expect(migrateMetadata({})).rejects.toThrow("metadata version is missing");
-  await expect(migrateMetadata({ metadata_version: "27.0.0" }, "catalog")).rejects.toThrow(
-    "catalog metadata version 27.0.0 is newer than package version 26.0.0",
+  await expect(migrateMetadata({ metadata_version: "28.0.0" }, "catalog")).rejects.toThrow(
+    "catalog metadata version 28.0.0 is newer than package version 27.0.0",
   );
 });
 

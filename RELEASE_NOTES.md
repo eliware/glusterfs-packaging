@@ -11,6 +11,7 @@
 - Document environment variable names, defaults, and required status in `.env.example`.
 - Send Knit push and version tag events without deployment targets.
 - Add a conductor container based on the shared CentOS Stream 10 Node.js 26 image.
+- Set the conductor container Chrome path to the installed Chromium executable.
 - Publish a versioned conductor image from the GHCR release workflow.
 - Pull the clean live checkout after pushing staged changes.
 - Store conductor state under `CONDUCTOR_STATE_ROOT`, outside the publication checkout.

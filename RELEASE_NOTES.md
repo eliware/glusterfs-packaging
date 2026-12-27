@@ -54,6 +54,7 @@
 - Compare published image records with the lane target, candidate, and source commit.
 - Read failed smoke Job logs after the conductor signal aborts.
 - Check Lease expiry with the API clock.
+- Updated conductor image guidance states the matching version tag rule.
 - Describe Smoke-2 as a Kubernetes Job in the pipeline guides.
 
 ## 24.0.0 — 2026-12-21

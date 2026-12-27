@@ -18,8 +18,9 @@ The pipeline has six package lanes:
 ## Intended runtime
 
 Build the conductor from the repository Dockerfile on `ghcr.io/eliware/centos10-node26:latest`.
-Republish that shared base tag to update the conductor Node.js runtime.
 Build with `docker build --pull` to fetch the current `latest` tag.
+Increase the package version before you publish an updated conductor image.
+The GHCR workflow publishes only the matching `vMAJOR.MINOR.PATCH` tag.
 The image contains the Docker CLI and Buildx client. It does not contain a Docker daemon.
 
 Run the conductor as an unprivileged Kubernetes CronJob.

@@ -11,6 +11,9 @@ export default function createKubernetesLeasePolicy() {
     const duration = Number(lease.spec?.leaseDurationSeconds || 0) * 1000;
     return !Number.isFinite(renewed) || now() - renewed >= duration;
   };
-  const timestamp = (time) => new Date(time).toISOString().replace(/\.(\d{3})Z$/, ".$1000Z");
+  const timestamp = (time) =>
+    new Date(time)
+      .toISOString()
+      .replace(/\.(\d{3})Z$/, (_, milliseconds) => `.${milliseconds}000Z`);
   return { leaseSpec, isExpired, timestamp };
 }

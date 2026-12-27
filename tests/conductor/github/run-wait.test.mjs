@@ -1,0 +1,152 @@
+import { expect, jest, test } from "@jest/globals";
+import createRunWait from "../../../src/conductor/github/run-wait.mjs";
+
+const revision = "a".repeat(40);
+const completedRun = (overrides = {}) => ({
+  id: 123,
+  display_title: "Package request-1",
+  head_sha: revision,
+  status: "completed",
+  conclusion: "success",
+  ...overrides,
+});
+const response = (payload) => ({ json: async () => payload });
+const setup = (request, sleep = async () => {}) =>
+  createRunWait({ request, sleep, repository: "eliware/repo", api: "https://api.github.com" });
+
+test("finds the matching workflow run and rejects stale or failed runs", async () => {
+  const request = jest
+    .fn()
+    .mockResolvedValueOnce(
+      response({ workflow_runs: [{ display_title: "other" }, { display_title: undefined }] }),
+    )
+    .mockResolvedValueOnce(response({ workflow_runs: [completedRun({ status: "in_progress" })] }))
+    .mockResolvedValueOnce(response({ workflow_runs: [completedRun()] }));
+  await expect(
+    setup(request)({ workflow: "rpm.yml", requestId: "request-1", workflowRevision: revision }),
+  ).resolves.toMatchObject({ id: 123 });
+  await expect(
+    setup(
+      jest.fn(async () =>
+        response({ workflow_runs: [completedRun({ head_sha: "b".repeat(40) })] }),
+      ),
+    )({
+      workflow: "rpm.yml",
+      requestId: "request-1",
+      workflowRevision: revision,
+    }),
+  ).rejects.toThrow("unexpected workflow revision");
+  await expect(
+    setup(
+      jest.fn(async () => response({ workflow_runs: [completedRun({ conclusion: "failure" })] })),
+    )({
+      workflow: "rpm.yml",
+      requestId: "request-1",
+      workflowRevision: revision,
+    }),
+  ).rejects.toThrow("completed with failure");
+  await expect(
+    setup(jest.fn(async () => response({ workflow_runs: [completedRun({ conclusion: null })] })))({
+      workflow: "rpm.yml",
+      requestId: "request-1",
+      workflowRevision: revision,
+    }),
+  ).rejects.toThrow("no conclusion");
+});
+
+test("cancels an active run when the conductor signal aborts", async () => {
+  const controller = new AbortController();
+  const request = jest
+    .fn()
+    .mockResolvedValueOnce(response({ workflow_runs: [completedRun({ status: "in_progress" })] }))
+    .mockRejectedValueOnce(new Error("cancel denied"));
+  const wait = setup(request, async () => controller.abort(new Error("lease lost")));
+  await expect(
+    wait({
+      workflow: "rpm.yml",
+      requestId: "request-1",
+      workflowRevision: revision,
+      signal: controller.signal,
+    }),
+  ).rejects.toThrow("lease lost");
+  expect(request).toHaveBeenCalledWith(
+    "https://api.github.com/repos/eliware/repo/actions/runs/123/cancel",
+    { method: "POST" },
+  );
+  const noReason = {
+    aborted: true,
+    addEventListener: jest.fn(),
+    removeEventListener: jest.fn(),
+  };
+  await expect(
+    wait({
+      workflow: "rpm.yml",
+      requestId: "request-1",
+      workflowRevision: revision,
+      signal: noReason,
+    }),
+  ).rejects.toThrow("GitHub Actions wait was cancelled");
+});
+
+test("times out when no matching run appears and removes abort listeners", async () => {
+  const signal = { aborted: false, addEventListener: jest.fn(), removeEventListener: jest.fn() };
+  await expect(
+    setup(jest.fn(async () => response({ workflow_runs: [] })))({
+      workflow: "rpm.yml",
+      requestId: "missing",
+      workflowRevision: revision,
+      timeoutMs: 0,
+      signal,
+    }),
+  ).rejects.toThrow("timed out");
+  expect(signal.removeEventListener).toHaveBeenCalledTimes(1);
+  const now = jest
+    .spyOn(Date, "now")
+    .mockReturnValueOnce(0)
+    .mockReturnValueOnce(0)
+    .mockReturnValue(2);
+  await expect(
+    setup(jest.fn(async () => response({})))({
+      workflow: "rpm.yml",
+      requestId: "missing",
+      workflowRevision: revision,
+      timeoutMs: 1,
+    }),
+  ).rejects.toThrow("timed out");
+  now.mockRestore();
+});
+
+test("uses the default polling delay", async () => {
+  const originalTimeout = globalThis.setTimeout;
+  globalThis.setTimeout = (callback) => {
+    callback();
+    return 1;
+  };
+  try {
+    const sleep = jest.fn(async () => {});
+    const request = jest
+      .fn()
+      .mockResolvedValueOnce(response({ workflow_runs: [] }))
+      .mockResolvedValueOnce(response({ workflow_runs: [completedRun()] }));
+    await expect(
+      setup(
+        request,
+        sleep,
+      )({ workflow: "rpm.yml", requestId: "request-1", workflowRevision: revision }),
+    ).resolves.toMatchObject({ id: 123 });
+    expect(sleep).toHaveBeenCalledWith(2000);
+    const defaultRequest = jest
+      .fn()
+      .mockResolvedValueOnce(response({ workflow_runs: [] }))
+      .mockResolvedValueOnce(response({ workflow_runs: [completedRun()] }));
+    await expect(
+      createRunWait({
+        request: defaultRequest,
+        repository: "eliware/repo",
+        api: "https://api.github.com",
+      })({ workflow: "rpm.yml", requestId: "request-1", workflowRevision: revision }),
+    ).resolves.toMatchObject({ id: 123 });
+  } finally {
+    globalThis.setTimeout = originalTimeout;
+  }
+});

@@ -55,7 +55,11 @@ test("writes local status and starts the report lifecycle", async () => {
   status.start();
   await jest.advanceTimersByTimeAsync(10000);
   status.stop();
-  expect(createReporter).toHaveBeenCalledWith({ directory: root, log });
+  expect(createReporter).toHaveBeenCalledWith({
+    directory: root,
+    log,
+    readReports: expect.any(Function),
+  });
   expect(report).toHaveBeenCalledTimes(1);
 });
 

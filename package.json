@@ -5,13 +5,16 @@
   "description": "Builds and validates GlusterFS packages and images, then records signed repository releases and provenance.",
   "keywords": [
     "build-pipeline",
+    "centos-stream",
     "container-images",
     "deb",
+    "debian",
     "glusterfs",
     "packaging",
     "provenance",
     "repository-signing",
-    "rpm"
+    "rpm",
+    "ubuntu"
   ],
   "private": true,
   "main": "./bin/conductor.mjs",

@@ -1,5 +1,4 @@
 #!/usr/bin/env node
-import path from "node:path";
 import { createReadStream } from "node:fs";
 import { copyFile, mkdir, readFile, readdir, rm, writeFile } from "node:fs/promises";
 import { default as env } from "../lib/env.mjs";
@@ -12,6 +11,7 @@ import prepareDebSource from "./checkout.mjs";
 import adjustDebSource from "./patches/adjust.mjs";
 import updateDebChangelog from "./debs/changelog.mjs";
 import collectDebArtifacts from "./debs/artifacts.mjs";
+import resolveDebBuildConfig from "./debs/config.mjs";
 export default async function buildDebs(options = {}) {
   const {
     environment = process.env,
@@ -30,38 +30,8 @@ export default async function buildDebs(options = {}) {
     createReadStream: openStream = createReadStream,
     log = console.log,
   } = options;
-  const configFile = readEnv("BUILD_CONFIG", path.join(root, "config/debian-bookworm-amd64.env"));
-  const config = {
-    ...(await readConfig(configFile)),
-    ...environment,
-  };
-  const target = config.TARGET_OS;
-  const suite = config.DEB_SUITE;
-  const workspace = readEnv("WORKSPACE_ROOT", "/workspaces/" + target + "-" + suite);
-  const sourceDir = readEnv("SOURCE_DIR", path.join(workspace, "source"));
-  const outputDir = readEnv(
-    "OUTPUT_DIR",
-    path.join(
-      root,
-      "artifacts",
-      target,
-      suite,
-      config.TARGET_ARCH,
-      config.GLUSTER_VERSION || "11.2",
-    ),
-  );
-  const sourceRef = readEnv("SOURCE_REF", config.GLUSTER_TAG || "v11.2");
-  const jobs = readEnv(
-    "JOBS",
-    String(
-      (
-        await execute("nproc", [], {
-          capture: true,
-        })
-      ).stdout.trim(),
-    ),
-  );
-  if (!target || !suite) throw new Error("TARGET_OS and DEB_SUITE are required");
+  const { config, target, suite, workspace, sourceDir, outputDir, sourceRef, jobs } =
+    await resolveDebBuildConfig({ root, environment, readEnv, readConfig, execute });
   for (const tool of ["git", "dpkg-buildpackage", "mk-build-deps", "sha256sum"])
     await execute("which", [tool]);
 

@@ -179,11 +179,7 @@ test("builds Ubuntu packages through the source adjustment workflow", async () =
   expect(dependencies.runInteractive).toHaveBeenCalledWith("git", ["-C", source, "clean", "-fdx"]);
 });
 
-test("rejects missing configuration, bad archives, and empty package output", async () => {
-  const missing = setup({ config: { TARGET_OS: "", DEB_SUITE: "" } });
-  await expect(buildDebs(missing.dependencies)).rejects.toThrow(
-    "TARGET_OS and DEB_SUITE are required",
-  );
+test("rejects bad archives and empty package output", async () => {
   const badHash = setup({ config: { DEB_PACKAGING_SHA256: "wrong" } });
   await expect(buildDebs(badHash.dependencies)).rejects.toThrow("checksum mismatch");
   const empty = setup({ dependencies: { readdir: jest.fn(async () => []) } });

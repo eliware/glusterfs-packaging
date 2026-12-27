@@ -1,27 +1,8 @@
-import { readdir as defaultReaddir } from "node:fs/promises";
 import path from "node:path";
+import listCandidateFiles from "./candidate-files.mjs";
 
 function missing(error) {
   return error.code === "ENOENT";
-}
-
-async function existingFiles(directory, readdir, prefix = "") {
-  let items;
-  try {
-    items = await readdir(directory, { withFileTypes: true });
-  } catch (error) {
-    if (missing(error)) return [];
-    throw error;
-  }
-  const files = [];
-  for (const item of items) {
-    const name = prefix ? `${prefix}/${item.name}` : item.name;
-    if (item.isDirectory())
-      files.push(...(await existingFiles(path.join(directory, item.name), readdir, name)));
-    else if (item.isFile()) files.push(name);
-    else throw new Error(`candidate directory contains a link or special file: ${name}`);
-  }
-  return files;
 }
 
 export default async function extractCandidateArchive({
@@ -30,10 +11,10 @@ export default async function extractCandidateArchive({
   mkdir,
   readFile,
   writeFile,
-  readdir = defaultReaddir,
+  readdir,
 }) {
   const expected = new Set(entries.map(({ name }) => name));
-  const present = await existingFiles(candidateDir, readdir);
+  const present = await listCandidateFiles(candidateDir, readdir);
   for (const name of present)
     if (name !== "validation.json" && !expected.has(name))
       throw new Error(`candidate directory contains an unverified file: ${name}`);

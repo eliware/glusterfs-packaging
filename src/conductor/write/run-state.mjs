@@ -1,3 +1,6 @@
+import recordLaneFailures from "./lane-failures.mjs";
+import writeConductorState from "./state.mjs";
+
 export default async function writeConductorRunState({
   lanes,
   runLane,
@@ -16,6 +19,7 @@ export default async function writeConductorRunState({
   metadataVersion,
   stateFile,
   atomicWrite,
+  now,
 }) {
   const results = await Promise.allSettled(lanes.map(runLane));
   await publicationQueue;
@@ -34,43 +38,31 @@ export default async function writeConductorRunState({
     const result = results[index];
     const lane = lanes[index];
     if (result.status === "fulfilled") checkpoints[lane.id] = result.value;
-    else {
-      const error = result.reason?.stack || String(result.reason);
-      log(`${lane.id}: failed`, error.split("\n", 1)[0]);
-      await notifyFailure(`${lane.id} failed`, result.reason, [{ name: "Run", value: runId }]);
-      checkpoints[lane.id] = {
-        ...stageCheckpoints.get(lane.id),
-        ...previous.checkpoints[lane.id],
-        status: "failed",
-        failed_at: new Date().toISOString(),
-        error,
-        source_commit: lane.sourceCommit,
-        base_image: baseImageReference(lane),
-        base_image_digest: baseDigest(lane),
-      };
-    }
   }
-  const next = {
-    metadata_version: metadataVersion,
-    schema: 1,
-    run_id: runId,
+  await recordLaneFailures({
+    lanes,
+    results,
+    checkpoints,
+    stageCheckpoints,
+    previous,
+    runId,
+    baseImageReference,
+    baseDigest,
+    notifyFailure,
+    log,
+    now,
+  });
+  const next = await writeConductorState({
+    metadataVersion,
+    runId,
     inputs,
     checkpoints,
-    runs: [
-      ...(previous.runs || []),
-      {
-        run_id: runId,
-        completed_at: new Date().toISOString(),
-        results: results.map((result) =>
-          result.status === "fulfilled"
-            ? result.value
-            : { status: "failed", error: String(result.reason) },
-        ),
-      },
-    ].slice(-30),
-  };
-  const publicState = createPublicState(next);
-  if (!dryRun) await atomicWrite(stateFile, JSON.stringify(publicState, null, 2) + "\n");
-  return { results, next: publicState };
+    results,
+    previous,
+    dryRun,
+    stateFile,
+    atomicWrite,
+    now,
+  });
+  return { results, next };
 }
-import createPublicState from "../public-state.mjs";

@@ -48,28 +48,6 @@ test("writes verified files and reuses identical files after a restart", async (
   expect((await io.readFile(`${root}/bundle.json`)).toString()).toBe("manifest");
 });
 
-test("walks nested directories and finds existing package files", async () => {
-  const io = storage();
-  io.dirs.add(root);
-  io.dirs.add(`${root}/nested`);
-  io.files.set(`${root}/nested/package.rpm`, Buffer.from("package"));
-  const readdir = async (directory) => {
-    if (directory === root)
-      return [{ name: "nested", isDirectory: () => true, isFile: () => false }];
-    if (directory === `${root}/nested`)
-      return [{ name: "package.rpm", isDirectory: () => false, isFile: () => true }];
-    return [];
-  };
-  await expect(
-    extractCandidateArchive({
-      candidateDir: root,
-      entries: [{ name: "nested/package.rpm", data: Buffer.from("package") }],
-      ...io,
-      readdir,
-    }),
-  ).resolves.toBeUndefined();
-});
-
 test("preserves prior validation and rejects unexpected or changed files", async () => {
   const io = storage();
   io.dirs.add(root);
@@ -86,15 +64,9 @@ test("preserves prior validation and rejects unexpected or changed files", async
   );
 });
 
-test("rejects links and supports text readers for existing files", async () => {
+test("supports text readers for existing files", async () => {
   const io = storage();
   io.dirs.add(root);
-  io.links = [{ name: "link", isDirectory: () => false, isFile: () => false }];
-  const readdir = async () => io.links;
-  await expect(
-    extractCandidateArchive({ candidateDir: root, entries, ...io, readdir }),
-  ).rejects.toThrow("link or special file");
-  io.links = [];
   io.files.set(`${root}/bundle.json`, Buffer.from("manifest"));
   await extractCandidateArchive({
     candidateDir: root,
@@ -104,19 +76,9 @@ test("rejects links and supports text readers for existing files", async () => {
   });
 });
 
-test("propagates storage errors while checking saved candidate files", async () => {
+test("propagates read errors while checking saved candidate files", async () => {
   const denied = Object.assign(new Error("storage denied"), { code: "EACCES" });
   const io = storage();
-  await expect(
-    extractCandidateArchive({
-      candidateDir: root,
-      entries,
-      ...io,
-      readdir: async () => {
-        throw denied;
-      },
-    }),
-  ).rejects.toThrow("storage denied");
   await expect(
     extractCandidateArchive({
       candidateDir: root,

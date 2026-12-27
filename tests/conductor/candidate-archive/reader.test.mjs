@@ -102,3 +102,49 @@ test("rejects a local ZIP name that differs from its central directory name", ()
   archive.write("other.rpm", 30);
   expect(() => readZipEntries({ bytes: archive })).toThrow("names do not match");
 });
+
+test("rejects local payloads that cross into the ZIP directory", () => {
+  const archive = makeZip([["file", "x"]]);
+  const centralOffset = archive.indexOf(Buffer.from([0x50, 0x4b, 0x01, 0x02]));
+  archive.writeUInt32LE(1000, centralOffset + 20);
+  expect(() => readZipEntries({ bytes: archive })).toThrow("local data boundary");
+});
+
+test("rejects a central directory outside its declared bounds", () => {
+  const archive = makeZip([["file", "x"]]);
+  archive.writeUInt32LE(1000, archive.length - 22 + 12);
+  expect(() => readZipEntries({ bytes: archive })).toThrow("directory bounds");
+});
+
+test("rejects a central entry that exceeds its directory", () => {
+  const archive = makeZip([["file", "x"]]);
+  const centralOffset = archive.indexOf(Buffer.from([0x50, 0x4b, 0x01, 0x02]));
+  archive.writeUInt16LE(0xffff, centralOffset + 28);
+  expect(() => readZipEntries({ bytes: archive })).toThrow("directory bounds");
+});
+
+test("rejects a local record beyond the local data boundary", () => {
+  const archive = makeZip([["file", "x"]]);
+  const centralOffset = archive.indexOf(Buffer.from([0x50, 0x4b, 0x01, 0x02]));
+  archive.writeUInt32LE(1000, centralOffset + 42);
+  expect(() => readZipEntries({ bytes: archive })).toThrow("invalid local ZIP entry");
+});
+
+test("checks each local range and rejects overlapping entries", () => {
+  const distinct = makeZip([
+    ["first", "x"],
+    ["second", "y"],
+  ]);
+  expect(readZipEntries({ bytes: distinct })).toHaveLength(2);
+  const overlapping = makeZip([
+    ["same", "x"],
+    ["same", "y"],
+  ]);
+  const firstCentral = overlapping.indexOf(Buffer.from([0x50, 0x4b, 0x01, 0x02]));
+  const secondCentral = overlapping.indexOf(
+    Buffer.from([0x50, 0x4b, 0x01, 0x02]),
+    firstCentral + 4,
+  );
+  overlapping.writeUInt32LE(0, secondCentral + 42);
+  expect(() => readZipEntries({ bytes: overlapping })).toThrow("local entries overlap");
+});

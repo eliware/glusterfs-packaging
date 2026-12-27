@@ -75,3 +75,24 @@ test("rejects extra environment variables that override protected paths", () => 
     }),
   ).toThrow("cannot override protected smoke variables");
 });
+
+test.each([
+  {
+    workspacePvcSubPath: "staging/shared",
+    candidateRelative: "run-1/candidate",
+    resultPvcSubPath: "staging/shared/run-1/candidate",
+  },
+  {
+    workspacePvcSubPath: "staging/shared/run-1/epel10/smoke-1",
+    candidateRelative: "candidate",
+    resultPvcSubPath: "staging/shared",
+  },
+  {
+    workspacePvcSubPath: "staging/shared",
+    candidateRelative: "run-1",
+    resultPvcSubPath: "staging/shared",
+    resultRelative: "run-1",
+  },
+])("rejects overlapping smoke PVC subpaths", (changes) => {
+  expect(() => createSmokeJob({ ...input(), ...changes })).toThrow("must not overlap");
+});

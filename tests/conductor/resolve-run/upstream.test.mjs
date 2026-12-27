@@ -91,3 +91,33 @@ test("orders two digit minor versions numerically", async () => {
   });
   await expect(resolveUpstreamInputs(input)).resolves.toMatchObject({ stableTag: "v11.10" });
 });
+
+test("orders a major release after the prior minor release", async () => {
+  const input = setup({
+    run: async (_command, args) =>
+      args[0] === "--fail"
+        ? {
+            stdout: JSON.stringify([
+              { tag_name: "v11.9", draft: false, prerelease: false },
+              { tag_name: "v10.10", draft: false, prerelease: false },
+            ]),
+          }
+        : { stdout: `${commit}\n` },
+  });
+  await expect(resolveUpstreamInputs(input)).resolves.toMatchObject({ stableTag: "v11.9" });
+});
+
+test("orders v11.10 after v11.9 by numeric minor version", async () => {
+  const input = setup({
+    run: async (_command, args) =>
+      args[0] === "--fail"
+        ? {
+            stdout: JSON.stringify([
+              { tag_name: "v11.9", draft: false, prerelease: false },
+              { tag_name: "v11.10", draft: false, prerelease: false },
+            ]),
+          }
+        : { stdout: `${commit}\n` },
+  });
+  await expect(resolveUpstreamInputs(input)).resolves.toMatchObject({ stableTag: "v11.10" });
+});

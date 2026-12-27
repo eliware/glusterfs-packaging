@@ -23,7 +23,7 @@ Builds and validates GlusterFS packages and images, then records signed reposito
 
 Build and validate GlusterFS packages for RPM and DEB repositories. Sign package repositories and record provenance. Build runtime images and record validation results. The release conductor coordinates these steps.
 
-**Keywords:** `build-pipeline`, `centos-stream`, `container-images`, `deb`, `debian`, `glusterfs`, `packaging`, `provenance`, `repository-signing`, `rpm`, `ubuntu`.
+**Keywords:** `alma`, `build-pipeline`, `centos-stream`, `container-images`, `deb`, `debian`, `glusterfs`, `oracle`, `packaging`, `provenance`, `repository-signing`, `rocky`, `rpm`, `ubuntu`.
 
 ## Requirements
 

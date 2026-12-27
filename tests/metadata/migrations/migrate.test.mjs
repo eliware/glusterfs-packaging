@@ -17,6 +17,19 @@ test("returns an unchanged document when no migration applies", async () => {
   await expect(migrateMetadata(value)).resolves.toEqual({ document: value, changed: false });
 });
 
+test("skips migrations outside the document and package version range", async () => {
+  fs.readdir.mockResolvedValueOnce(["15.0.0.mjs", "27.0.0.mjs"]);
+  const loadMigration = jest.fn();
+  const value = { metadata_version: "15.2.0" };
+  await expect(
+    migrateMetadata(value, "catalog", {
+      migrationsDirectory: "/virtual/migrations",
+      loadMigration,
+    }),
+  ).resolves.toEqual({ document: value, changed: false });
+  expect(loadMigration).not.toHaveBeenCalled();
+});
+
 test("rejects invalid, legacy, missing, and newer metadata versions", async () => {
   for (const value of [null, "document", []])
     await expect(migrateMetadata(value)).rejects.toThrow("metadata document must be an object");
@@ -27,25 +40,6 @@ test("rejects invalid, legacy, missing, and newer metadata versions", async () =
   await expect(migrateMetadata({ metadata_version: "27.0.0" }, "catalog")).rejects.toThrow(
     "catalog metadata version 27.0.0 is newer than package version 26.0.0",
   );
-});
-
-test("filters and sorts migration names before checking their versions", async () => {
-  fs.readdir.mockResolvedValueOnce([
-    "notes.txt",
-    "27.0.0.mjs",
-    "1.0.0.mjs",
-    "15.2.0.mjs",
-    "not-a-version.mjs",
-  ]);
-  const value = { metadata_version: "15.2.0" };
-  const loadMigration = jest.fn();
-  await expect(
-    migrateMetadata(value, "catalog", {
-      migrationsDirectory: "/virtual/migrations",
-      loadMigration,
-    }),
-  ).resolves.toEqual({ document: value, changed: false });
-  expect(loadMigration).not.toHaveBeenCalled();
 });
 
 test("runs ordered migrations and updates the metadata version", async () => {

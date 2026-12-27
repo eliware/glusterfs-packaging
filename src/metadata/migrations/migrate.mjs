@@ -3,17 +3,8 @@ import { readdir } from "node:fs/promises";
 import path from "node:path";
 import packageVersion from "../../package/version.mjs";
 import compareVersions from "./compare-versions.mjs";
+import discoverMigrations from "./discovery.mjs";
 const migrationsDirectory = path.resolve(import.meta.dirname, "../../migrations");
-async function availableMigrations(directory, readDirectory) {
-  const names = await readDirectory(directory).catch(() => []);
-  return names
-    .map((name) => {
-      const match = name.match(/^(\d+\.\d+\.\d+)(?:-[0-9A-Za-z.-]+)?\.mjs$/);
-      return match ? { name, version: match[1] } : null;
-    })
-    .filter(Boolean)
-    .sort((left, right) => compareVersions(left.version, right.version));
-}
 export default async function migrateMetadata(
   value,
   label = "metadata document",
@@ -39,10 +30,10 @@ export default async function migrateMetadata(
     );
   let document = { ...value };
   let changed = false;
-  for (const migration of await availableMigrations(
-    services.migrationsDirectory,
-    services.readdir,
-  )) {
+  for (const migration of await discoverMigrations({
+    directory: services.migrationsDirectory,
+    readDirectory: services.readdir,
+  })) {
     if (
       compareVersions(migration.version, value.metadata_version) <= 0 ||
       compareVersions(migration.version, currentVersion) > 0

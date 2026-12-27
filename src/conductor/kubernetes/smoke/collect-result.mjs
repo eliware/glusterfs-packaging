@@ -12,8 +12,13 @@ export default async function collectSmokeJobResult({
   log,
   readResult = true,
 }) {
-  const output = await readSmokeJobLogs({ request, namespace, name, signal });
-  if (output) log(`[conductor] ${lane.id} smoke Job ${name}: ${output}`);
+  try {
+    const output = await readSmokeJobLogs({ request, namespace, name, signal });
+    if (output) log(`[conductor] ${lane.id} smoke Job ${name}: ${output}`);
+  } catch (error) {
+    if (signal?.aborted) throw error;
+    log(`[conductor] ${lane.id} smoke Job ${name} log retrieval failed: ${error.message}`);
+  }
   if (!readResult) return undefined;
   const validation = JSON.parse(await readFile(resultFile, { encoding: "utf8", signal }));
   if (validation.run_id !== runId)

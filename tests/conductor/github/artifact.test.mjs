@@ -1,4 +1,5 @@
 import { expect, jest, test } from "@jest/globals";
+import { Readable } from "node:stream";
 import createArtifactDownloader from "../../../src/conductor/github/artifact.mjs";
 
 const base = "https://api.github.com";
@@ -23,7 +24,7 @@ test("downloads one matching unexpired artifact archive", async () => {
         ],
       }),
     )
-    .mockResolvedValueOnce({ arrayBuffer: async () => bytes });
+    .mockResolvedValueOnce({ body: Readable.from([bytes]) });
   await expect(download(request)({ runId: 123, name: "candidate" })).resolves.toMatchObject({
     bytes,
     artifact: { id: 456, expired: false },
@@ -31,6 +32,59 @@ test("downloads one matching unexpired artifact archive", async () => {
   expect(request).toHaveBeenLastCalledWith(
     `${base}/repos/${repository}/actions/artifacts/456/zip`,
     expect.objectContaining({ headers: { Accept: "application/vnd.github+json" } }),
+  );
+});
+
+test("rejects an oversized archive while streaming its response", async () => {
+  const request = jest
+    .fn()
+    .mockResolvedValueOnce(
+      jsonResponse({
+        artifacts: [
+          {
+            name: "candidate",
+            expired: false,
+            id: 456,
+            archive_download_url: `${base}/repos/${repository}/actions/artifacts/456/zip`,
+          },
+        ],
+      }),
+    )
+    .mockResolvedValueOnce({ body: Readable.from([Buffer.from("four")]) });
+  const downloader = createArtifactDownloader({ request, repository, api: base, maximumBytes: 3 });
+  await expect(downloader({ runId: 123, name: "candidate" })).rejects.toThrow("size limit");
+});
+
+test("rejects oversized content lengths and missing response streams", async () => {
+  const artifacts = {
+    artifacts: [
+      {
+        name: "candidate",
+        expired: false,
+        id: 456,
+        archive_download_url: `${base}/repos/${repository}/actions/artifacts/456/zip`,
+      },
+    ],
+  };
+  const withLargeHeader = jest
+    .fn()
+    .mockResolvedValueOnce(jsonResponse(artifacts))
+    .mockResolvedValueOnce({
+      headers: { get: () => "4" },
+      body: Readable.from([]),
+    });
+  await expect(
+    createArtifactDownloader({ request: withLargeHeader, repository, api: base, maximumBytes: 3 })({
+      runId: 1,
+      name: "candidate",
+    }),
+  ).rejects.toThrow("size limit");
+  const noBody = jest
+    .fn()
+    .mockResolvedValueOnce(jsonResponse(artifacts))
+    .mockResolvedValueOnce({ headers: { get: () => null }, body: null });
+  await expect(download(noBody)({ runId: 1, name: "candidate" })).rejects.toThrow(
+    "has no response body",
   );
 });
 

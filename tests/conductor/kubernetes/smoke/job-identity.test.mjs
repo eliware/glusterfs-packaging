@@ -11,7 +11,10 @@ const input = {
 
 test("creates a stable job name and matches its complete candidate identity", () => {
   const identity = createSmokeJobIdentity(input);
-  expect(identity.name).toBe("gluster-smoke-run-1-epel10-stable-smoke-1-12345678");
+  expect(identity.name).toMatch(
+    /^gluster-smoke-run-1-epel10-stable-smoke-1-12345678-1-[a-f0-9]{10}$/,
+  );
+  expect(identity.name.length).toBeLessThanOrEqual(63);
   expect(createSmokeJobIdentity(input).name).toBe(identity.name);
   expect(
     identity.matches({
@@ -29,6 +32,22 @@ test("creates a stable job name and matches its complete candidate identity", ()
       },
     }),
   ).toBe(true);
+});
+
+test("keeps distinct requests unique when long names need truncation", () => {
+  const first = createSmokeJobIdentity({
+    ...input,
+    runId: "r".repeat(80),
+    requestId: "12345678-1234-1234-1234-123456789abc",
+  });
+  const second = createSmokeJobIdentity({
+    ...input,
+    runId: "r".repeat(80),
+    requestId: "12345678-1234-1234-1234-123456789abd",
+  });
+  expect(first.name).not.toBe(second.name);
+  expect(first.name.length).toBe(63);
+  expect(second.name.length).toBe(63);
 });
 
 test("rejects jobs with mismatched candidate metadata", () => {

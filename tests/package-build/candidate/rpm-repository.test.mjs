@@ -7,7 +7,7 @@ test("creates RPM metadata and checksums", async () => {
   const writeFile = jest.fn();
   const input = {
     packageDir: "/rpm",
-    readdir: async () => ["a.rpm"],
+    readdir: async () => ["z.rpm", "a.rpm"],
     runInteractive,
     run,
     writeFile,
@@ -19,6 +19,10 @@ test("creates RPM metadata and checksums", async () => {
     logFile: "/log",
   });
   expect(writeFile).toHaveBeenCalledWith("/rpm/SHA256SUMS", "sums");
+  expect(run).toHaveBeenCalledWith("sha256sum", ["a.rpm", "z.rpm"], {
+    cwd: "/rpm",
+    capture: true,
+  });
   await expect(createRpmRepository({ ...input, readdir: async () => [] })).rejects.toThrow(
     "no RPM packages",
   );

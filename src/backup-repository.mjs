@@ -54,8 +54,23 @@ export default async function backupRepository(dependencies = {}) {
         createdAt: new Date().toISOString(),
       }),
     );
-    await rotateBackupGenerations({ root: backupRoot, retention, mkdir, remove, move });
-    await move(staging, path.join(backupRoot, "1"));
+    const rollbackRotation = await rotateBackupGenerations({
+      root: backupRoot,
+      retention,
+      mkdir,
+      remove,
+      move,
+    });
+    try {
+      await move(staging, path.join(backupRoot, "1"));
+    } catch (error) {
+      try {
+        await rollbackRotation();
+      } catch (rollbackError) {
+        throw new AggregateError([error, rollbackError], "backup generation rollback failed");
+      }
+      throw error;
+    }
     await retry("remote rotation", "ssh", [
       "-o",
       "BatchMode=yes",

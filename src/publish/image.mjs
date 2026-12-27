@@ -8,6 +8,8 @@ export default async function publishImage(image = process.argv[2]) {
   image = required(image, "usage: publish-image.mjs IMAGE");
   const registry = env("GHCR_REGISTRY", "ghcr.io");
   const runtime = env("CONTAINER_RUNTIME", "docker");
+  const separator = image.lastIndexOf(":");
+  const repository = separator > image.lastIndexOf("/") ? image.slice(0, separator) : image;
   if (!image.startsWith(`${registry}/`))
     throw new Error(`image must be hosted at ${registry}: ${image}`);
   const { user, token } = await readImagePublicationCredentials({ env, run });
@@ -32,7 +34,7 @@ export default async function publishImage(image = process.argv[2]) {
   ).stdout
     .split("\n")
     .map((line) => line.trim())
-    .find((line) => line.startsWith(`${image.split(":")[0]}@sha256:`))
+    .find((line) => line.startsWith(`${repository}@sha256:`))
     ?.split("@")[1];
   if (!digest) throw new Error(`could not determine pushed digest for ${image}`);
   console.log(digest);

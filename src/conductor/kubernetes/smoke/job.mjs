@@ -21,6 +21,16 @@ export default function createSmokeJob({
   args,
   extraEnv = [],
 }) {
+  const protectedNames = new Set([
+    "PACKAGE_FORMAT",
+    "PACKAGE_DIR",
+    "SMOKE_RESULT",
+    "SMOKE_BRICK_ROOT",
+    "SMOKE_DISTRIBUTION",
+    "CONDUCTOR_RUN_ID",
+  ]);
+  if (extraEnv.some(({ name: variable }) => protectedNames.has(variable)))
+    throw new Error("extraEnv cannot override protected smoke variables");
   validateSmokeJobInput({
     requestId,
     candidateRelative,

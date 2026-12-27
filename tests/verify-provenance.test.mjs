@@ -180,6 +180,39 @@ test("rejects checksum and payload mismatches", async () => {
   ).rejects.toThrow("provenance hash mismatch: package.rpm");
 });
 
+test("rejects duplicate checksum and provenance file paths", async () => {
+  const checksumFixture = makeFixture();
+  const checksumLine = checksumFixture.files.get(
+    path.join(checksumFixture.directory, "checksums.sha256"),
+  );
+  checksumFixture.files.set(
+    path.join(checksumFixture.directory, "checksums.sha256"),
+    checksumLine + checksumLine,
+  );
+  await expect(
+    verifyProvenance(checksumFixture.directory, {
+      readFile: checksumFixture.readFile,
+      stat: checksumFixture.stat,
+    }),
+  ).rejects.toThrow("duplicate checksum path: package.rpm");
+
+  const provenanceFixture = makeFixture();
+  const provenance = JSON.parse(
+    provenanceFixture.files.get(path.join(provenanceFixture.directory, "provenance.json")),
+  );
+  provenance.files.push(provenance.files[0]);
+  provenanceFixture.files.set(
+    path.join(provenanceFixture.directory, "provenance.json"),
+    JSON.stringify(provenance),
+  );
+  await expect(
+    verifyProvenance(provenanceFixture.directory, {
+      readFile: provenanceFixture.readFile,
+      stat: provenanceFixture.stat,
+    }),
+  ).rejects.toThrow("provenance contains duplicate file paths");
+});
+
 test("rejects a missing signature outside unsigned development mode", async () => {
   const fixture = makeFixture();
   fixture.files.delete(path.join(fixture.directory, "provenance.json.asc"));

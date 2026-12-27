@@ -14,18 +14,32 @@ export default function createActionsClient({
     throw new Error("CONDUCTOR_GITHUB_REPOSITORY must use owner/name format");
 
   async function request(url, options) {
-    const response = await fetchObject(url, {
-      ...options,
-      headers: {
-        Accept: "application/vnd.github+json",
-        Authorization: `Bearer ${token}`,
-        "X-GitHub-Api-Version": "2022-11-28",
-        ...options.headers,
-      },
-    });
+    const apiOrigin = new URL(api).origin;
+    const headers = {
+      Accept: "application/vnd.github+json",
+      Authorization: `Bearer ${token}`,
+      "X-GitHub-Api-Version": "2022-11-28",
+      ...options.headers,
+    };
+    let target = new URL(url);
+    let response;
+    for (let redirects = 0; redirects <= 5; redirects += 1) {
+      response = await fetchObject(target.toString(), {
+        ...options,
+        headers: { ...headers },
+        redirect: "manual",
+      });
+      if (![301, 302, 303, 307, 308].includes(response.status)) break;
+      const location = response.headers?.get?.("location");
+      if (!location || redirects === 5)
+        throw new Error("GitHub Actions request returned an invalid redirect");
+      target = new URL(location, target);
+      if (target.origin !== apiOrigin) delete headers.Authorization;
+    }
     if (!response.ok) {
       const error = new Error(`GitHub Actions request failed with HTTP ${response.status}`);
       error.status = response.status;
+      error.githubRequestId = response.headers?.get?.("x-github-request-id") || "";
       throw error;
     }
     return response;
@@ -36,11 +50,16 @@ export default function createActionsClient({
       throw new Error("workflow_revision must be a full commit SHA");
     if (!inputs.request_id) throw new Error("request_id is required");
     const url = `${api}/repos/${repository}/actions/workflows/${encodeURIComponent(workflow)}/dispatches`;
-    await request(url, {
-      method: "POST",
-      body: JSON.stringify({ ref, inputs }),
-      signal,
-    });
+    try {
+      await request(url, {
+        method: "POST",
+        body: JSON.stringify({ ref, inputs }),
+        signal,
+      });
+    } catch (error) {
+      if (error.status === 422 && error.githubRequestId) error.definitivelyRejected = true;
+      throw error;
+    }
   }
 
   async function resolveWorkflowRevision(ref, signal) {

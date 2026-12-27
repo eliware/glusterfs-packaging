@@ -1,4 +1,9 @@
-export default function createArtifactDownloader({ request, repository, api }) {
+export default function createArtifactDownloader({
+  request,
+  repository,
+  api,
+  maximumBytes = 1024 ** 3,
+}) {
   return async function downloadArtifact({ runId, name, signal }) {
     const url = `${api}/repos/${repository}/actions/runs/${encodeURIComponent(runId)}/artifacts?per_page=100`;
     const response = await request(url, { signal });
@@ -21,6 +26,19 @@ export default function createArtifactDownloader({ request, repository, api }) {
       headers: { Accept: "application/vnd.github+json" },
       signal,
     });
-    return { bytes: Buffer.from(await archive.arrayBuffer()), artifact };
+    const contentLength = Number(archive.headers?.get?.("content-length"));
+    if (Number.isFinite(contentLength) && contentLength > maximumBytes)
+      throw new Error("GitHub Actions artifact archive exceeds the size limit");
+    if (!archive.body) throw new Error("GitHub Actions artifact archive has no response body");
+    const chunks = [];
+    let size = 0;
+    for await (const chunk of archive.body) {
+      const bytes = Buffer.from(chunk);
+      size += bytes.length;
+      if (size > maximumBytes)
+        throw new Error("GitHub Actions artifact archive exceeds the size limit");
+      chunks.push(bytes);
+    }
+    return { bytes: Buffer.concat(chunks, size), artifact };
   };
 }

@@ -4,6 +4,10 @@ export default function createRunWait({
   repository,
   api,
 }) {
+  const runTitles = {
+    "rpm-package-build.yml": "Build RPM package candidate",
+    "deb-package-build.yml": "Build DEB package candidate",
+  };
   async function cancelRun(runId) {
     await request(`${api}/repos/${repository}/actions/runs/${encodeURIComponent(runId)}/cancel`, {
       method: "POST",
@@ -17,6 +21,8 @@ export default function createRunWait({
     timeoutMs = 30 * 60_000,
     signal,
   }) {
+    const runTitle = runTitles[workflow];
+    if (!runTitle) throw new Error(`unsupported package workflow: ${workflow}`);
     const started = Date.now();
     const url = `${api}/repos/${repository}/actions/workflows/${encodeURIComponent(workflow)}/runs?event=workflow_dispatch&per_page=100`;
     let activeRun;
@@ -34,7 +40,7 @@ export default function createRunWait({
           const response = await request(`${url}&page=${page}`, { signal });
           const payload = await response.json();
           const runs = payload.workflow_runs || [];
-          run = runs.find((candidate) => candidate.display_title?.endsWith(requestId));
+          run = runs.find((candidate) => candidate.display_title === `${runTitle} ${requestId}`);
           if (run || runs.length < 100) break;
           page += 1;
         }

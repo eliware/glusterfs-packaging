@@ -31,6 +31,10 @@ test("rejects unsafe paths, request IDs, image references, and node selectors", 
   );
   expect(() => validateSmokeJobInput({ ...input(), requestId: "bad" })).toThrow("UUID");
   expect(() =>
+    validateSmokeJobInput({ ...input(), requestId: "111111111111111111111111111111111111" }),
+  ).toThrow("UUID");
+  expect(() => validateSmokeJobInput({ ...input(), requestId: undefined })).toThrow("UUID");
+  expect(() =>
     validateSmokeJobInput({ ...input(), image: "ghcr.io/eliware/builder:latest" }),
   ).toThrow("immutable SHA256");
   expect(() => validateSmokeJobInput({ ...input(), nodeSelector: {} })).toThrow(

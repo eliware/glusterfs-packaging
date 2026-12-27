@@ -82,7 +82,10 @@ test("reuses the exact pending request without dispatching it again", async () =
 });
 
 test("clears the checkpoint when GitHub rejects dispatch", async () => {
-  const rejected = Object.assign(new Error("unprocessable"), { status: 422 });
+  const rejected = Object.assign(new Error("unprocessable"), {
+    status: 422,
+    definitivelyRejected: true,
+  });
   const input = makeInput({
     actions: {
       resolveWorkflowRevision: jest.fn(async () => workflowRevision),
@@ -110,6 +113,20 @@ test("keeps the checkpoint when dispatch outcome is unknown", async () => {
   expect(input.clearPendingWorkflow).not.toHaveBeenCalled();
 });
 
+test("keeps the checkpoint when an HTTP error does not prove rejection", async () => {
+  const input = makeInput({
+    actions: {
+      resolveWorkflowRevision: jest.fn(async () => workflowRevision),
+      dispatch: jest.fn(async () => {
+        throw Object.assign(new Error("gateway failure"), { status: 403 });
+      }),
+    },
+    clearPendingWorkflow: jest.fn(async () => {}),
+  });
+  await expect(preparePackageWorkflow(input)).rejects.toThrow("gateway failure");
+  expect(input.clearPendingWorkflow).not.toHaveBeenCalled();
+});
+
 test("rejects incompatible pending requests and malformed identities", async () => {
   const mismatched = makeInput({
     pendingWorkflow: { ...pending(), source_commit: "e".repeat(40) },
@@ -125,6 +142,13 @@ test("rejects incompatible pending requests and malformed identities", async () 
     pendingWorkflow: { ...pending(), workflow_request_id: "request-1" },
   });
   await expect(preparePackageWorkflow(badRequestId)).rejects.toThrow("invalid request ID");
+  const malformedRequestId = makeInput({
+    pendingWorkflow: {
+      ...pending(),
+      workflow_request_id: "111111111111111111111111111111111111",
+    },
+  });
+  await expect(preparePackageWorkflow(malformedRequestId)).rejects.toThrow("invalid request ID");
   const emptyRequestId = makeInput({ pendingWorkflow: { ...pending(), workflow_request_id: "" } });
   await expect(preparePackageWorkflow(emptyRequestId)).rejects.toThrow("invalid request ID");
 

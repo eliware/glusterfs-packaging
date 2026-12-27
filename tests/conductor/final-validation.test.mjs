@@ -11,7 +11,8 @@ const validation = (invalid = false) => ({
 const dependencies = (overrides = {}) => ({
   exists: jest.fn(async () => true),
   readMetadata: jest.fn(async (file) => {
-    if (file.endsWith("catalog.json")) return { images: [{ image: { digest: "sha256:image" } }] };
+    if (file.endsWith("catalog.json"))
+      return { images: [{ image: { digest: `sha256:${"a".repeat(64)}` } }] };
     return { schema: 1, record: { run_id: "run-1" }, files: [], checksums_sha256: {} };
   }),
   assertMetadataDocument: jest.fn((document, label, required) => {
@@ -27,7 +28,7 @@ const dependencies = (overrides = {}) => ({
   ...overrides,
 });
 
-const imageResult = (digest = "sha256:image") => ({
+const imageResult = (digest = `sha256:${"a".repeat(64)}`) => ({
   digest,
   container_validation: validation(),
 });
@@ -60,7 +61,7 @@ test("validates published package and image artifacts", async () => {
     checkpoints: {
       "debian-stable": expect.objectContaining({ package: expect.any(Object) }),
     },
-    catalog: { images: [{ image: { digest: "sha256:image" } }] },
+    catalog: { images: [{ image: { digest: `sha256:${"a".repeat(64)}` } }] },
   });
   expect(log).toHaveBeenCalledWith("final publication validation passed", "1 lanes");
 });
@@ -70,7 +71,8 @@ test("collects package, lane, and image publication failures", async () => {
     exists: jest.fn(async (file) => !file.endsWith("repomd.xml")),
     findReleaseConsistencyIssues: jest.fn(() => ["catalog consistency issue"]),
     readMetadata: jest.fn(async (file) => {
-      if (file.endsWith("catalog.json")) return { images: [{ image: { digest: "sha256:alma" } }] };
+      if (file.endsWith("catalog.json"))
+        return { images: [{ image: { digest: `sha256:${"b".repeat(64)}` } }] };
       if (file.endsWith("rocky.json")) throw new Error("provenance unreadable");
       if (file.endsWith("oracle.json"))
         return { schema: 1, record: {}, files: [], checksums_sha256: {} };

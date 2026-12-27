@@ -1,6 +1,15 @@
-export default function publicationRelativePath(reference) {
+export default function publicationRelativePath(
+  reference,
+  allowedOrigin = "https://glusterfs.eliware.org",
+) {
   if (!reference) throw new Error("publication path is required");
-  const value = /^https?:\/\//i.test(reference) ? new URL(reference).pathname : reference;
+  let value = reference;
+  if (/^https?:\/\//i.test(reference)) {
+    const url = new URL(reference);
+    if (url.origin !== new URL(allowedOrigin).origin)
+      throw new Error(`invalid publication path: ${reference}`);
+    value = url.pathname;
+  }
   const relative = value.replace(/^\/+/, "");
   let decoded;
   try {

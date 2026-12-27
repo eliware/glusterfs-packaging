@@ -36,7 +36,8 @@ const directoryEntries = new Map([
   [path.join(root, "metadata"), []],
 ]);
 const readdir = jest.fn(async (directory) => directoryEntries.get(directory) ?? []);
-const stat = jest.fn(async (file) => ({
+const lstat = jest.fn(async (file) => ({
+  isSymbolicLink: () => false,
   isDirectory: () => directories.has(file),
   size: files.get(file)?.length ?? 0,
   mtime: new Date("2026-11-27T12:30:45.123Z"),
@@ -57,7 +58,7 @@ const readMetadata = jest.fn(async (file) => {
 });
 const writeMetadata = jest.fn(async () => {});
 jest.unstable_mockModule("node:fs", () => ({ createReadStream }));
-jest.unstable_mockModule("node:fs/promises", () => ({ readdir, stat }));
+jest.unstable_mockModule("node:fs/promises", () => ({ readdir, lstat }));
 jest.unstable_mockModule("../src/metadata/io/read.mjs", () => ({
   default: (() => ({ readMetadata, writeMetadata }))()["readMetadata"],
 }));
@@ -67,10 +68,11 @@ jest.unstable_mockModule("../src/metadata/io/write.mjs", () => ({
 const { default: generateRepositoryIndex } = await import("../src/generate-repository-index.mjs");
 
 afterEach(() => {
-  for (const method of [readdir, stat, createReadStream, readMetadata, writeMetadata])
+  for (const method of [readdir, lstat, createReadStream, readMetadata, writeMetadata])
     method.mockClear();
   readdir.mockImplementation(async (directory) => directoryEntries.get(directory) ?? []);
-  stat.mockImplementation(async (file) => ({
+  lstat.mockImplementation(async (file) => ({
+    isSymbolicLink: () => false,
     isDirectory: () => directories.has(file),
     size: files.get(file)?.length ?? 0,
     mtime: new Date("2026-11-27T12:30:45.123Z"),
@@ -182,7 +184,7 @@ test("adds the directory path when reading a repository directory fails", async 
 
 test("adds the path when inspecting a repository entry fails", async () => {
   const failure = new Error("device error");
-  stat.mockRejectedValueOnce(failure);
+  lstat.mockRejectedValueOnce(failure);
 
   await expect(generateRepositoryIndex(root)).rejects.toMatchObject({
     message: `Could not inspect repository path ${path.join(root, "child dir")}: device error`,

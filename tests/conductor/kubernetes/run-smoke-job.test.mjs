@@ -1,5 +1,6 @@
 import { test, expect, jest } from "@jest/globals";
 import runKubernetesSmokeJob from "../../../src/conductor/kubernetes/run-smoke-job.mjs";
+import createSmokeJobIdentity from "../../../src/conductor/kubernetes/smoke/job-identity.mjs";
 
 const lane = {
   id: "epel10-stable",
@@ -30,12 +31,11 @@ const options = {
   sleep: jest.fn(async () => {}),
   log: jest.fn(),
 };
-
 function successRequest() {
   return jest.fn(async (url, request = {}) => {
     if (request.method === "POST") return {};
     if (request.method === "DELETE") return null;
-    if (url.endsWith("/jobs/gluster-smoke-run-1-epel10-stable-smoke-1-12345678"))
+    if (url.includes("/jobs/gluster-smoke-run-1-epel10-stable-smoke-1-12345678-"))
       return { status: { succeeded: 1 } };
     if (url.includes("/pods?labelSelector="))
       return { items: [{ metadata: { name: "smoke-pod" } }] };
@@ -65,9 +65,14 @@ test("runs an isolated Job, reads its result, logs output, and deletes it", asyn
   });
   expect(input.log).toHaveBeenCalledWith(expect.stringContaining("smoke logs"));
 });
-
 test("resumes a matching Job after an uncertain create and rejects a conflicting Job", async () => {
-  const name = "gluster-smoke-run-1-epel10-stable-smoke-1-12345678";
+  const name = createSmokeJobIdentity({
+    runId: options.runId,
+    lane,
+    stage: "smoke-1",
+    requestId: options.requestId,
+    candidateDigest: options.candidateDigest,
+  }).name;
   let reads = 0;
   const createError = Object.assign(new Error("create response was lost"), { status: 409 });
   const matching = {
@@ -102,7 +107,6 @@ test("resumes a matching Job after an uncertain create and rejects a conflicting
     method: "DELETE",
     body: { apiVersion: "v1", kind: "DeleteOptions", propagationPolicy: "Background" },
   });
-
   const conflicting = {
     ...options,
     request: jest.fn(async (url, request = {}) => {
@@ -139,7 +143,6 @@ test("resumes a matching Job after an uncertain create and rejects a conflicting
     expect.objectContaining({ method: "DELETE" }),
   );
 });
-
 test("rejects missing configuration and invalid node selectors", async () => {
   await expect(runKubernetesSmokeJob({ ...options, environment: {} })).rejects.toThrow(
     "CONDUCTOR_SMOKE_NAMESPACE is required",
@@ -178,7 +181,6 @@ test("reports failed Jobs and still deletes the privileged Job", async () => {
     },
   });
 });
-
 test("rejects mismatched results and reports cleanup failures", async () => {
   const mismatch = {
     ...options,
@@ -261,7 +263,6 @@ test("handles failed conditions, empty logs, and a timed out Job", async () => {
   };
   await expect(runKubernetesSmokeJob(deb)).resolves.toEqual({ run_id: "run-1", checks: {} });
 });
-
 test("cancels polling and removes the Job without reusing the aborted signal", async () => {
   const controller = new AbortController();
   controller.abort(new Error("lease lost"));

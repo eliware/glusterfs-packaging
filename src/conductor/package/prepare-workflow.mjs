@@ -1,5 +1,5 @@
 const isCommit = (value) => /^[a-f0-9]{40}$/.test(value || "");
-const isRequestId = (value) => /^[a-f0-9-]{36}$/.test(value || "");
+const isRequestId = (value) => /^[a-f0-9]{8}(?:-[a-f0-9]{4}){3}-[a-f0-9]{12}$/i.test(value || "");
 
 function pendingIdentityMatches(
   pending,
@@ -75,7 +75,7 @@ export default async function preparePackageWorkflow({
   try {
     await actions.dispatch({ workflow, ref: workflowRef, inputs: requestInputs, signal });
   } catch (error) {
-    if (error.status >= 400 && error.status < 500) await clearPendingWorkflow();
+    if (error.definitivelyRejected) await clearPendingWorkflow();
     throw error;
   }
   return { requestId, workflowRevision };

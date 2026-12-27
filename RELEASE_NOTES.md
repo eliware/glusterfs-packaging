@@ -35,6 +35,16 @@
 - Preserve the latest lane checkpoint when a lane fails.
 - Validate smoke Job paths before creating result directories.
 - Encode Kubernetes namespace paths when reading smoke logs.
+- Keep the newest local backup if a new generation cannot be installed.
+- Keep smoke results when Kubernetes log access fails.
+- Keep smoke paths and run identity fixed when adding environment values.
+- Require a full SHA-256 image digest during final validation.
+- Keep duplicate catalog records in newest-first order.
+- Reject duplicate provenance paths and external publication URLs.
+- Keep RPM checksum input order stable.
+- Require a Debian changelog version header before package builds.
+- Keep image publication working with registry ports.
+- Keep existing backup generations when a backup update fails.
 
 ## 24.0.0 — 2026-12-21
 

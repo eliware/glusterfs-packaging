@@ -13,8 +13,12 @@ export default function buildCatalogImages(records, failedImages) {
         return !failedAt || String(record.built || record.generated) > failedAt;
       })(),
   );
-  return Array.from(
-    new Map(successfulImages.map((record) => [record.image.digest, record])).values(),
-  ).sort((left, right) => String(right.built).localeCompare(String(left.built)));
+  const newestFirst = (left, right) =>
+    String(right.built || right.generated).localeCompare(String(left.built || left.generated)) ||
+    JSON.stringify(left).localeCompare(JSON.stringify(right));
+  const selected = new Map();
+  for (const record of [...successfulImages].sort(newestFirst))
+    if (!selected.has(record.image.digest)) selected.set(record.image.digest, record);
+  return [...selected.values()].sort(newestFirst);
 }
 import imageTarget from "./image-target.mjs";

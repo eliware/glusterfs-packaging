@@ -89,6 +89,22 @@ test("uses supplied credentials with the configured runtime", async () => {
   expect(output).toHaveBeenCalledWith("sha256:published");
 });
 
+test("matches image digests when the registry includes a port", async () => {
+  settings.GHCR_REGISTRY = "registry.example:5000";
+  run.mockResolvedValueOnce({
+    stdout: "registry.example:5000/team/image@sha256:published\n",
+  });
+  const output = jest.spyOn(console, "log").mockImplementation(() => {});
+  await publishImage("registry.example:5000/team/image:tag");
+  expect(output).toHaveBeenCalledWith("sha256:published");
+});
+
+test("matches image digests when the image has no explicit tag", async () => {
+  const output = jest.spyOn(console, "log").mockImplementation(() => {});
+  await publishImage("ghcr.io/eliware/gluster");
+  expect(output).toHaveBeenCalledWith("sha256:published");
+});
+
 test("rejects missing image arguments and images outside the configured registry", async () => {
   delete process.argv[2];
   await expect(publishImage()).rejects.toThrow("usage: publish-image.mjs IMAGE is required");

@@ -66,3 +66,12 @@ test("supports direct shell smoke stages for each package target", () => {
   expect(container.env).toContainEqual({ name: "SIGNED_CANDIDATE", value: "true" });
   expect(job.metadata.labels["glusterfs.eliware.org/stage"]).toBe("smoke-2-debian-bookworm");
 });
+
+test("rejects extra environment variables that override protected paths", () => {
+  expect(() =>
+    createSmokeJob({
+      ...input(),
+      extraEnv: [{ name: "SMOKE_RESULT", value: "/candidate/validation.json" }],
+    }),
+  ).toThrow("cannot override protected smoke variables");
+});

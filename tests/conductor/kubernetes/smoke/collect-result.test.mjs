@@ -49,3 +49,11 @@ test("returns a message when the Job has no pod and skips empty log output", asy
   await collectSmokeJobResult(empty);
   expect(empty.log).not.toHaveBeenCalled();
 });
+
+test("reads the validation result when log retrieval fails", async () => {
+  const values = input({ request: jest.fn(async () => Promise.reject(new Error("logs denied"))) });
+  await expect(collectSmokeJobResult(values)).resolves.toEqual({ run_id: "run-1" });
+  expect(values.log).toHaveBeenCalledWith(
+    "[conductor] epel10 smoke Job smoke-job log retrieval failed: logs denied",
+  );
+});

@@ -5,10 +5,10 @@ const input = (overrides = {}) => ({
   lane: { id: "deb" },
   distribution: "debian",
   imageResult: {
-    digest: "sha256:image",
+    digest: `sha256:${"a".repeat(64)}`,
     container_validation: { run_id: "run-1", checks: {}, distributions: [] },
   },
-  catalog: { images: [{ image: { digest: "sha256:image" } }] },
+  catalog: { images: [{ image: { digest: `sha256:${"a".repeat(64)}` } }] },
   checkMetadataDocument: jest.fn(),
   checkValidationRecord: jest.fn(),
   failures: [],
@@ -44,4 +44,10 @@ test("reports a missing digest, invalid container record, and catalog entry", ()
     "deb/debian: invalid smoke",
     "deb/debian: missing catalog image record",
   ]);
+});
+
+test("rejects a malformed image digest", () => {
+  const values = input({ imageResult: { digest: "sha256:short" } });
+  validateImageResult(values);
+  expect(values.failures).toContain("deb/debian: missing image digest");
 });

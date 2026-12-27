@@ -29,7 +29,7 @@ test("ignores missing generations and propagates other move errors", async () =>
   const missing = Object.assign(new Error("missing"), { code: "ENOENT" });
   await expect(
     rotateBackupGenerations(setup({ retention: 2, move: jest.fn().mockRejectedValue(missing) })),
-  ).resolves.toBeUndefined();
+  ).resolves.toEqual(expect.any(Function));
   await expect(
     rotateBackupGenerations(
       setup({ retention: 2, move: jest.fn().mockRejectedValue(new Error("denied")) }),
@@ -41,4 +41,27 @@ test("supports a single retained generation without moving older directories", a
   const input = setup({ retention: 1 });
   await rotateBackupGenerations(input);
   expect(input.move).not.toHaveBeenCalled();
+});
+
+test("returns a rollback that restores shifted generations", async () => {
+  const input = setup();
+  const rollback = await rotateBackupGenerations(input);
+  await rollback();
+  expect(input.move.mock.calls.slice(-2)).toEqual([
+    [path.join("/backups", "2"), path.join("/backups", "1")],
+    [path.join("/backups", "3"), path.join("/backups", "2")],
+  ]);
+});
+
+test("reports a rollback failure after a rotation failure", async () => {
+  const rotationError = new Error("rotation denied");
+  const rollbackError = new Error("rollback denied");
+  const move = jest.fn(async (source, destination) => {
+    if (source.endsWith("/1")) throw rotationError;
+    if (source.endsWith("/3") && destination.endsWith("/2")) throw rollbackError;
+  });
+  await expect(rotateBackupGenerations(setup({ move }))).rejects.toMatchObject({
+    message: "backup generation rotation rollback failed",
+    errors: [rotationError, rollbackError],
+  });
 });

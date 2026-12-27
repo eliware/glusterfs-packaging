@@ -107,3 +107,51 @@ test("filters failed builds, keeps later retries, and sorts unique image digests
   ]);
   expect(buildCatalogImages(records, failures)[0].built).toBe("2026-12-01T16:00:00Z");
 });
+
+test("selects the newest duplicate digest independent of input order", () => {
+  const oldRecord = imageRecord({ built: "2026-12-01T10:00:00Z" });
+  const newRecord = imageRecord({ built: "2026-12-01T11:00:00Z" });
+  expect(buildCatalogImages([newRecord, oldRecord], new Map())[0]).toBe(newRecord);
+  expect(buildCatalogImages([oldRecord, newRecord], new Map())[0]).toBe(newRecord);
+});
+
+test("uses generated time and excludes images recorded before a failure", () => {
+  const failed = imageRecord({
+    built: undefined,
+    generated: "2026-12-01T10:00:00Z",
+    image: { ...imageRecord().image, digest: "sha256:old" },
+  });
+  const later = imageRecord({
+    built: undefined,
+    generated: "2026-12-01T12:00:00Z",
+    image: { ...imageRecord().image, digest: "sha256:new" },
+  });
+  const latest = imageRecord({
+    built: undefined,
+    generated: "2026-12-01T13:00:00Z",
+    image: { ...imageRecord().image, digest: "sha256:latest" },
+  });
+  const target = imageTarget({
+    candidate: "candidate",
+    distribution: "rocky",
+    version: "11",
+    source: { commit: "abc" },
+  });
+  expect(
+    buildCatalogImages([failed, later, latest], new Map([[target, "2026-12-01T11:00:00Z"]])).map(
+      ({ image }) => image.digest,
+    ),
+  ).toEqual(["sha256:latest", "sha256:new"]);
+});
+
+test("breaks equal image timestamps in a stable order", () => {
+  const first = imageRecord({
+    built: "2026-12-01T10:00:00Z",
+    marker: "a",
+    image: { ...imageRecord().image, digest: "sha256:same" },
+  });
+  const second = { ...first, marker: "b" };
+  expect(buildCatalogImages([first, second], new Map())[0]).toEqual(
+    buildCatalogImages([second, first], new Map())[0],
+  );
+});

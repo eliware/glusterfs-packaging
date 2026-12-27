@@ -23,25 +23,24 @@ export default async function verifyProvenance(directory = process.argv[2], depe
   const checksumsFile = path.join(directory, "checksums.sha256");
   const provenance = JSON.parse(await readFile(provenanceFile, "utf8"));
   const checksums = await readFile(checksumsFile, "utf8");
-  const expected = new Map(
-    checksums
-      .trim()
-      .split(/\r?\n/)
-      .filter(Boolean)
-      .map((line) => {
-        const match = /^([0-9a-f]{64})  (.+)$/.exec(line);
-        if (!match) throw new Error(`invalid checksum line: ${line}`);
-        return [match[2], match[1]];
-      }),
-  );
-  const listedPaths = new Set((provenance.files || []).map((file) => file.path));
+  const expected = new Map();
+  for (const line of checksums.trim().split(/\r?\n/).filter(Boolean)) {
+    const match = /^([0-9a-f]{64})  (.+)$/.exec(line);
+    if (!match) throw new Error(`invalid checksum line: ${line}`);
+    if (expected.has(match[2])) throw new Error(`duplicate checksum path: ${match[2]}`);
+    expected.set(match[2], match[1]);
+  }
+  const provenanceFiles = provenance.files || [];
+  const listedPaths = new Set(provenanceFiles.map((file) => file.path));
+  if (listedPaths.size !== provenanceFiles.length)
+    throw new Error("provenance contains duplicate file paths");
   for (const file of expected.keys())
     if (
       !listedPaths.has(file) ||
       resolveProvenancePath(file, { directory, treeRoot }).relativePath !== file
     )
       throw new Error(`checksum manifest contains unlisted file: ${file}`);
-  for (const file of provenance.files || []) {
+  for (const file of provenanceFiles) {
     const { filePath } = resolveProvenancePath(file.path, { directory, treeRoot });
     const info = await stat(filePath);
     const digest = createHash("sha256")

@@ -3,7 +3,7 @@ import path from "node:path";
 import scanRepository from "./repository-index/scan.mjs";
 import pathError from "./repository-index/error.mjs";
 import { createReadStream as readStream } from "node:fs";
-import { readdir as readDirectory, stat as statPath } from "node:fs/promises";
+import { lstat as lstatPath, readdir as readDirectory } from "node:fs/promises";
 import { default as readMetadataFile } from "./metadata/io/read.mjs";
 import { default as writeMetadataFile } from "./metadata/io/write.mjs";
 
@@ -14,7 +14,7 @@ export default async function generateRepositoryIndex(
 ) {
   const {
     readDir = readDirectory,
-    stat = statPath,
+    lstat = lstatPath,
     createReadStream = readStream,
     createHash = createNodeHash,
     readMetadata = readMetadataFile,
@@ -25,7 +25,7 @@ export default async function generateRepositoryIndex(
   if (!root) throw new Error("missing --root");
   const directories = await scanRepository(root, {
     readDir,
-    stat,
+    lstat,
     createHash,
     createReadStream,
     readMetadata,

@@ -72,6 +72,7 @@ test("forwards output and reports process errors or missing exit codes", async (
     script: "true",
   });
   failedChild.emit("error", new Error("spawn failed"));
+  failedChild.emit("exit", 1);
   await expect(failed).resolves.toEqual({ code: 1, stdout: "", stderr: "spawn failed" });
 });
 
@@ -88,11 +89,29 @@ test("stops a container smoke process after its time limit", async () => {
     timeoutMs: 10,
   });
   jest.advanceTimersByTime(10);
+  expect(child.kill).toHaveBeenCalledWith("SIGTERM");
+  child.emit("error", new Error("process did not stop"));
   await expect(resultPromise).resolves.toMatchObject({
     code: 1,
     stderr: "container smoke process timed out after 10 ms",
   });
-  expect(child.kill).toHaveBeenCalledWith("SIGTERM");
-  child.emit("exit", 0);
+  child.emit("exit", 1);
+  jest.useFakeTimers();
+  const stuckChild = childProcess();
+  stuckChild.kill = jest.fn();
+  spawn.mockReturnValueOnce(stuckChild);
+  const stuck = runContainerProcess({
+    runtime: "docker",
+    image: "image",
+    shellArgs: ["-lc"],
+    script: "true",
+    timeoutMs: 10,
+  });
+  jest.advanceTimersByTime(10);
+  expect(stuckChild.kill).toHaveBeenCalledWith("SIGTERM");
+  jest.advanceTimersByTime(5_000);
+  expect(stuckChild.kill).toHaveBeenCalledWith("SIGKILL");
+  jest.advanceTimersByTime(5_000);
+  await expect(stuck).resolves.toMatchObject({ code: 1 });
   jest.useRealTimers();
 });

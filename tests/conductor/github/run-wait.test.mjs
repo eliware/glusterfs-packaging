@@ -4,7 +4,7 @@ import createRunWait from "../../../src/conductor/github/run-wait.mjs";
 const revision = "a".repeat(40);
 const completedRun = (overrides = {}) => ({
   id: 123,
-  display_title: "Package request-1",
+  display_title: "Build RPM package candidate request-1",
   head_sha: revision,
   status: "completed",
   conclusion: "success",
@@ -23,7 +23,11 @@ test("finds the matching workflow run and rejects stale or failed runs", async (
     .mockResolvedValueOnce(response({ workflow_runs: [completedRun({ status: "in_progress" })] }))
     .mockResolvedValueOnce(response({ workflow_runs: [completedRun()] }));
   await expect(
-    setup(request)({ workflow: "rpm.yml", requestId: "request-1", workflowRevision: revision }),
+    setup(request)({
+      workflow: "rpm-package-build.yml",
+      requestId: "request-1",
+      workflowRevision: revision,
+    }),
   ).resolves.toMatchObject({ id: 123 });
   await expect(
     setup(
@@ -31,7 +35,7 @@ test("finds the matching workflow run and rejects stale or failed runs", async (
         response({ workflow_runs: [completedRun({ head_sha: "b".repeat(40) })] }),
       ),
     )({
-      workflow: "rpm.yml",
+      workflow: "rpm-package-build.yml",
       requestId: "request-1",
       workflowRevision: revision,
     }),
@@ -40,14 +44,14 @@ test("finds the matching workflow run and rejects stale or failed runs", async (
     setup(
       jest.fn(async () => response({ workflow_runs: [completedRun({ conclusion: "failure" })] })),
     )({
-      workflow: "rpm.yml",
+      workflow: "rpm-package-build.yml",
       requestId: "request-1",
       workflowRevision: revision,
     }),
   ).rejects.toThrow("completed with failure");
   await expect(
     setup(jest.fn(async () => response({ workflow_runs: [completedRun({ conclusion: null })] })))({
-      workflow: "rpm.yml",
+      workflow: "rpm-package-build.yml",
       requestId: "request-1",
       workflowRevision: revision,
     }),
@@ -56,15 +60,21 @@ test("finds the matching workflow run and rejects stale or failed runs", async (
 
 test("matches the full request ID and searches later workflow run pages", async () => {
   const firstPage = Array.from({ length: 99 }, (_, index) =>
-    completedRun({ id: index, display_title: `Package unrelated-${index}` }),
+    completedRun({ id: index, display_title: `Build RPM package candidate unrelated-${index}` }),
   );
-  firstPage.unshift(completedRun({ id: 999, display_title: "Package request-10" }));
+  firstPage.unshift(
+    completedRun({ id: 999, display_title: "Build RPM package candidate request-10" }),
+  );
   const request = jest
     .fn()
     .mockResolvedValueOnce(response({ workflow_runs: firstPage }))
     .mockResolvedValueOnce(response({ workflow_runs: [completedRun({ id: 123 })] }));
   await expect(
-    setup(request)({ workflow: "rpm.yml", requestId: "request-1", workflowRevision: revision }),
+    setup(request)({
+      workflow: "rpm-package-build.yml",
+      requestId: "request-1",
+      workflowRevision: revision,
+    }),
   ).resolves.toMatchObject({ id: 123 });
   expect(request).toHaveBeenNthCalledWith(1, expect.stringContaining("per_page=100&page=1"), {
     signal: undefined,
@@ -72,6 +82,16 @@ test("matches the full request ID and searches later workflow run pages", async 
   expect(request).toHaveBeenNthCalledWith(2, expect.stringContaining("per_page=100&page=2"), {
     signal: undefined,
   });
+});
+
+test("rejects workflow files outside the package build set", async () => {
+  await expect(
+    setup(jest.fn())({
+      workflow: "unknown.yml",
+      requestId: "request-1",
+      workflowRevision: revision,
+    }),
+  ).rejects.toThrow("unsupported package workflow");
 });
 
 test("cancels an active run when the conductor signal aborts", async () => {
@@ -83,7 +103,7 @@ test("cancels an active run when the conductor signal aborts", async () => {
   const wait = setup(request, async () => controller.abort(new Error("lease lost")));
   await expect(
     wait({
-      workflow: "rpm.yml",
+      workflow: "rpm-package-build.yml",
       requestId: "request-1",
       workflowRevision: revision,
       signal: controller.signal,
@@ -100,7 +120,7 @@ test("cancels an active run when the conductor signal aborts", async () => {
   };
   await expect(
     wait({
-      workflow: "rpm.yml",
+      workflow: "rpm-package-build.yml",
       requestId: "request-1",
       workflowRevision: revision,
       signal: noReason,
@@ -112,7 +132,7 @@ test("times out when no matching run appears and removes abort listeners", async
   const signal = { aborted: false, addEventListener: jest.fn(), removeEventListener: jest.fn() };
   await expect(
     setup(jest.fn(async () => response({ workflow_runs: [] })))({
-      workflow: "rpm.yml",
+      workflow: "rpm-package-build.yml",
       requestId: "missing",
       workflowRevision: revision,
       timeoutMs: 0,
@@ -127,7 +147,7 @@ test("times out when no matching run appears and removes abort listeners", async
     .mockReturnValue(2);
   await expect(
     setup(jest.fn(async () => response({})))({
-      workflow: "rpm.yml",
+      workflow: "rpm-package-build.yml",
       requestId: "missing",
       workflowRevision: revision,
       timeoutMs: 1,
@@ -152,7 +172,7 @@ test("uses the default polling delay", async () => {
       setup(
         request,
         sleep,
-      )({ workflow: "rpm.yml", requestId: "request-1", workflowRevision: revision }),
+      )({ workflow: "rpm-package-build.yml", requestId: "request-1", workflowRevision: revision }),
     ).resolves.toMatchObject({ id: 123 });
     expect(sleep).toHaveBeenCalledWith(2000);
     const defaultRequest = jest
@@ -164,7 +184,7 @@ test("uses the default polling delay", async () => {
         request: defaultRequest,
         repository: "eliware/repo",
         api: "https://api.github.com",
-      })({ workflow: "rpm.yml", requestId: "request-1", workflowRevision: revision }),
+      })({ workflow: "rpm-package-build.yml", requestId: "request-1", workflowRevision: revision }),
     ).resolves.toMatchObject({ id: 123 });
   } finally {
     globalThis.setTimeout = originalTimeout;

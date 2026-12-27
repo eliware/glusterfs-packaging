@@ -6,6 +6,7 @@ import { default as writeCandidateManifest } from "../../candidate-readiness/wri
 import createPackageBuildArguments from "./build-arguments.mjs";
 import createPackageBuildResult from "./result.mjs";
 import listCandidateFiles from "./list-candidate-files.mjs";
+import readBuildkitSettings from "./buildkit-settings.mjs";
 
 function required(environment, name) {
   const value = environment[name];
@@ -54,12 +55,7 @@ export default async function buildPackageWorkflow(overrides = {}) {
   const upstreamCommit = required(environment, "SOURCE_COMMIT");
   if (!/^[a-f0-9]{40}$/.test(upstreamCommit))
     throw new Error("SOURCE_COMMIT must be a full commit SHA");
-  const endpoint = required(environment, "BUILDKIT_HOST");
-  const tls = [
-    ["BUILDKIT_TLS_CA", "cacert"],
-    ["BUILDKIT_TLS_CERT", "cert"],
-    ["BUILDKIT_TLS_KEY", "key"],
-  ].map(([variable, option]) => `${option}=${required(environment, variable)}`);
+  const { endpoint, tls } = await readBuildkitSettings(environment, read);
   const builderName = `package-${runId}-${attempt}`;
   const logPath = `${outputRoot}.build.log`;
   await makeDirectory(path.dirname(outputRoot), { recursive: true });

@@ -151,6 +151,7 @@ test("rejects missing inputs, unsafe identities, and revision mismatches", async
     [{ BUILDKIT_TLS_CERT: "" }, "BUILDKIT_TLS_CERT is required"],
     [{ BUILDKIT_TLS_KEY: "" }, "BUILDKIT_TLS_KEY is required"],
     [{ BUILDKIT_HOST: "" }, "BUILDKIT_HOST is required"],
+    [{ BUILDKIT_HOST: "buildkit.internal" }, "remote TCP endpoint"],
   ];
   for (const [changed, message] of cases) {
     const state = setup({ environment: changed });
@@ -161,6 +162,18 @@ test("rejects missing inputs, unsafe identities, and revision mismatches", async
   await expect(buildPackageWorkflow(mismatch.input)).rejects.toThrow(
     "checked out conductor revision does not match",
   );
+});
+
+test("rejects unreadable BuildKit TLS files before creating a builder", async () => {
+  const state = setup();
+  state.input.readFile = async (file) => {
+    if (file === "/certs/key.pem") throw new Error("missing key");
+    return Buffer.from("readable");
+  };
+  await expect(buildPackageWorkflow(state.input)).rejects.toThrow(
+    "BUILDKIT_TLS_KEY must point to a readable file",
+  );
+  expect(state.execute).not.toHaveBeenCalledWith("docker", expect.any(Array));
 });
 
 test("uses the process environment when no workflow runtime is supplied", async () => {

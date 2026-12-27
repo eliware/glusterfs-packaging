@@ -21,7 +21,8 @@ export default function validateSmokeJobInput({
     resultRelative,
   }))
     if (!safeRelative(value)) throw new Error(`${label} must be a safe relative path`);
-  if (!/^[a-f0-9-]{36}$/.test(requestId)) throw new Error("smoke request ID must be a UUID");
+  if (!/^[a-f0-9]{8}(?:-[a-f0-9]{4}){3}-[a-f0-9]{12}$/i.test(requestId || ""))
+    throw new Error("smoke request ID must be a UUID");
   if (!/^[^\s]+@sha256:[a-f0-9]{64}$/.test(image))
     throw new Error("smoke image must use an immutable SHA256 digest");
   if (!nodeSelector || Object.keys(nodeSelector).length === 0)

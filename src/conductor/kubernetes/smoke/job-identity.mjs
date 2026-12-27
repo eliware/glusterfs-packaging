@@ -1,10 +1,15 @@
+import { createHash } from "node:crypto";
+
 function jobName(runId, lane, stage, requestId) {
-  return `gluster-smoke-${runId}-${lane.id}-${stage}-${requestId.slice(0, 8)}`
+  const value = `gluster-smoke-${runId}-${lane.id}-${stage}-${requestId}`
     .toLowerCase()
     .replaceAll(/[^a-z0-9-]/g, "-")
-    .replaceAll(/-+/g, "-")
-    .slice(0, 63)
-    .replace(/-+$/, "");
+    .replaceAll(/-+/g, "-");
+  const fingerprint = createHash("sha256")
+    .update(`${runId}\0${lane.id}\0${stage}\0${requestId}`)
+    .digest("hex")
+    .slice(0, 10);
+  return `${value.slice(0, 52).replace(/-+$/, "")}-${fingerprint}`;
 }
 
 export default function createSmokeJobIdentity({ runId, lane, stage, requestId, candidateDigest }) {

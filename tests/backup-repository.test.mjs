@@ -117,6 +117,42 @@ test("rejects rotation errors other than a missing generation", async () => {
   );
 });
 
+test("restores previous local generations when the new generation cannot be installed", async () => {
+  const failure = new Error("install failed");
+  const move = jest.fn(async (source) => {
+    if (source.endsWith(".staging-42-test-id")) throw failure;
+  });
+  const dependencies = makeDependencies({
+    environment: (name, fallback) =>
+      name === "REPO_BACKUP_RETENTION" ? "3" : (settings.get(name) ?? fallback),
+    move,
+  });
+  await expect(backupRepository(dependencies)).rejects.toBe(failure);
+  expect(move.mock.calls.slice(-2)).toEqual([
+    [path.join("backups", "2"), path.join("backups", "1")],
+    [path.join("backups", "3"), path.join("backups", "2")],
+  ]);
+});
+
+test("reports a local generation rollback failure", async () => {
+  const installError = new Error("install failed");
+  const rollbackError = new Error("rollback failed");
+  const move = jest.fn(async (source, destination) => {
+    if (source.endsWith(".staging-42-test-id")) throw installError;
+    if (source.endsWith(`${path.sep}2`) && destination.endsWith(`${path.sep}1`))
+      throw rollbackError;
+  });
+  const dependencies = makeDependencies({
+    environment: (name, fallback) =>
+      name === "REPO_BACKUP_RETENTION" ? "3" : (settings.get(name) ?? fallback),
+    move,
+  });
+  await expect(backupRepository(dependencies)).rejects.toMatchObject({
+    message: "backup generation rollback failed",
+    errors: [installError, rollbackError],
+  });
+});
+
 test("uses the default backoff delay after a temporary sync failure", async () => {
   jest.useFakeTimers();
   let localAttempts = 0;

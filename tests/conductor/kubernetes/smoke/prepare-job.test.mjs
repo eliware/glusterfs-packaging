@@ -36,7 +36,9 @@ test("prepares a configured smoke Job and result path", async () => {
   const prepared = await prepareSmokeJob(options);
   expect(prepared).toMatchObject({
     namespace: "smoke",
-    name: "gluster-smoke-run-1-debian-stable-smoke-2-12345678",
+    name: expect.stringMatching(
+      /^gluster-smoke-run-1-debian-stable-smoke-2-12345678-1-[a-f0-9]{10}$/,
+    ),
     collectionUrl: "/apis/batch/v1/namespaces/smoke/jobs",
     resultFile:
       "/state/results/run-1/debian-stable/12345678-1234-1234-1234-123456789abc-smoke-2/validation.json",

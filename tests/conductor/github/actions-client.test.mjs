@@ -62,6 +62,74 @@ test("dispatches a trusted request with a full workflow revision", async () => {
   ).rejects.toThrow("request_id is required");
 });
 
+test("marks a GitHub 422 dispatch response as a definitive rejection", async () => {
+  const client = setup(
+    jest.fn(async () => ({
+      ...jsonResponse({}, 422),
+      headers: { get: (name) => (name === "x-github-request-id" ? "request-id" : null) },
+    })),
+  );
+  await expect(
+    client.dispatch({
+      workflow: "rpm-package-build.yml",
+      ref: "main",
+      inputs: { request_id: "request-1", workflow_revision: workflowRevision },
+    }),
+  ).rejects.toMatchObject({ status: 422, definitivelyRejected: true });
+});
+
+test("keeps a 422 without GitHub request identity ambiguous", async () => {
+  const client = setup(jest.fn(async () => jsonResponse({}, 422)));
+  await expect(
+    client.dispatch({
+      workflow: "rpm-package-build.yml",
+      ref: "main",
+      inputs: { request_id: "request-1", workflow_revision: workflowRevision },
+    }),
+  ).rejects.toMatchObject({ status: 422 });
+});
+
+test("leaves other dispatch failures without a definitive rejection marker", async () => {
+  const client = setup(jest.fn(async () => jsonResponse({}, 503)));
+  await expect(
+    client.dispatch({
+      workflow: "rpm-package-build.yml",
+      ref: "main",
+      inputs: { request_id: "request-1", workflow_revision: workflowRevision },
+    }),
+  ).rejects.toMatchObject({ status: 503 });
+});
+
+test("does not send the GitHub token to an artifact redirect origin", async () => {
+  const fetchObject = jest
+    .fn()
+    .mockResolvedValueOnce({
+      ok: false,
+      status: 302,
+      headers: { get: (name) => (name === "location" ? "https://assets.example/file.zip" : null) },
+    })
+    .mockResolvedValueOnce(jsonResponse({ sha: workflowRevision }));
+  const client = setup(fetchObject);
+  await expect(client.resolveWorkflowRevision("main")).resolves.toBe(workflowRevision);
+  expect(fetchObject.mock.calls[0][1].headers.Authorization).toBe("Bearer test-token");
+  expect(fetchObject.mock.calls[1][1].headers.Authorization).toBeUndefined();
+});
+
+test("rejects redirects without locations and excessive redirect chains", async () => {
+  const missingLocation = setup(
+    jest.fn(async () => ({ ok: false, status: 302, headers: { get: () => null } })),
+  );
+  await expect(missingLocation.resolveWorkflowRevision("main")).rejects.toThrow("invalid redirect");
+  const redirectLoop = setup(
+    jest.fn(async () => ({
+      ok: false,
+      status: 302,
+      headers: { get: () => "https://api.github.com/next" },
+    })),
+  );
+  await expect(redirectLoop.resolveWorkflowRevision("main")).rejects.toThrow("invalid redirect");
+});
+
 test("resolves a protected workflow ref to one full commit SHA", async () => {
   const fetchObject = jest.fn(async () => jsonResponse({ sha: workflowRevision }));
   const client = setup(fetchObject);

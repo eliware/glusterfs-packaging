@@ -1,9 +1,9 @@
 import { test, expect, jest } from "@jest/globals";
 import validateImages from "../../../src/conductor/final-validation/image.mjs";
 
-const validResult = (distribution) => ({
-  distribution,
-  digest: `sha256:${distribution}`,
+const validResult = (_distribution) => ({
+  distribution: _distribution,
+  digest: `sha256:${"a".repeat(64)}`,
   container_validation: { run_id: "run-1", checks: {}, distributions: [] },
 });
 
@@ -43,8 +43,8 @@ test("checks RPM image targets and skips failed image result checks", async () =
     checkMetadataDocument: input.checkMetadataDocument,
     checkValidationRecord: input.checkValidationRecord,
     catalog: {
-      images: distributions.map((distribution) => ({
-        image: { digest: `sha256:${distribution}` },
+      images: distributions.map(() => ({
+        image: { digest: `sha256:${"a".repeat(64)}` },
       })),
     },
     failures: input.failures,

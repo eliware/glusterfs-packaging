@@ -7,7 +7,7 @@ export default function validateImageResult({
   checkValidationRecord,
   failures,
 }) {
-  if (!imageResult?.digest?.startsWith("sha256:"))
+  if (!/^sha256:[a-f0-9]{64}$/.test(imageResult?.digest || ""))
     failures.push(`${lane.id}/${distribution}: missing image digest`);
   try {
     checkMetadataDocument(

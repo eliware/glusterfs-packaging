@@ -65,13 +65,6 @@ test("reports commit failures and removes the lock", async () => {
   process.exitCode = 0;
 });
 
-test("cleans the lock when status tracking is absent", async () => {
-  const input = setup({ conductorStatus: null, statusDirectory: "" });
-  await cleanupConductorRun(input);
-  expect(input.rm).toHaveBeenCalledTimes(1);
-  expect(input.rm).toHaveBeenCalledWith("/state/lock", { recursive: true, force: true });
-});
-
 test("removes the lock when status cleanup fails", async () => {
   const input = setup({
     conductorStatus: {

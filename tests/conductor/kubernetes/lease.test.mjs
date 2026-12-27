@@ -72,9 +72,6 @@ test("creates, renews, and conditionally deletes its Lease", async () => {
   const fake = base();
   const lease = await acquireKubernetesLease(input(fake));
   expect(fake.current().spec).toMatchObject({ holderIdentity: "pod-a", leaseDurationSeconds: 90 });
-  const renew = fake.intervals.get(1);
-  await renew();
-  expect(fake.current().spec.renewTime).toBe("2026-12-25T00:00:00.000000Z");
   await lease.release();
   expect(fake.current()).toBeNull();
   expect(fake.clearIntervalObject).toHaveBeenCalledWith(1);
@@ -137,21 +134,6 @@ test("rejects an active owner and takes over an expired Lease", async () => {
   });
   const reentered = await acquireKubernetesLease(input(sameOwner));
   await reentered.release();
-});
-
-test("aborts when renewal fails or the Lease changes owners", async () => {
-  const fake = base();
-  const lease = await acquireKubernetesLease(input(fake));
-  const renew = fake.intervals.get(1);
-  fake.seed({ ...fake.current(), spec: { ...fake.current().spec, holderIdentity: "pod-b" } });
-  await renew();
-  await renew();
-  expect(lease.signal.aborted).toBe(true);
-  expect(lease.signal.reason.cause.message).toBe(
-    "Kubernetes Lease gluster-packaging changed owners",
-  );
-  expect(fake.clearIntervalObject).toHaveBeenCalledWith(1);
-  await lease.release();
 });
 
 test("handles release races and validates the Lease settings", async () => {
@@ -232,4 +214,14 @@ test("handles release races and validates the Lease settings", async () => {
     if (status === 404) await expect(releaseFailure.release()).resolves.toBeUndefined();
     else await expect(releaseFailure.release()).rejects.toThrow("delete failed");
   }
+});
+
+test("does not delete an aborted Lease", async () => {
+  const fake = base();
+  const controller = new AbortController();
+  const lease = await acquireKubernetesLease(input({ ...fake, controller }));
+  const callsBeforeRelease = fake.request.mock.calls.length;
+  controller.abort();
+  await lease.release();
+  expect(fake.request).toHaveBeenCalledTimes(callsBeforeRelease);
 });

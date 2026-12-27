@@ -1,3 +1,5 @@
+import startKubernetesLeaseRenewal from "./renewal.mjs";
+
 const leaseEndpoint = (namespace, name) =>
   `/apis/coordination.k8s.io/v1/namespaces/${encodeURIComponent(namespace)}/leases/${encodeURIComponent(name)}`;
 
@@ -39,9 +41,8 @@ export default async function acquireKubernetesLease({
   const timestamp = kubernetesTimestamp(now());
   const endpoint = leaseEndpoint(namespace, name);
   const collection = endpoint.slice(0, endpoint.lastIndexOf("/"));
-  let lease;
   try {
-    lease = await request(collection, {
+    await request(collection, {
       method: "POST",
       body: {
         apiVersion: "coordination.k8s.io/v1",
@@ -52,7 +53,7 @@ export default async function acquireKubernetesLease({
     });
   } catch (error) {
     if (error.status !== 409) throw error;
-    lease = await request(endpoint);
+    const lease = await request(endpoint);
     if (lease.spec?.holderIdentity !== identity && !isExpired(lease, now))
       throw new Error(`Kubernetes Lease ${name} is held by another conductor`);
     const takeover = {
@@ -62,34 +63,24 @@ export default async function acquireKubernetesLease({
         leaseTransitions: Number(lease.spec?.leaseTransitions || 0) + 1,
       }),
     };
-    lease = await request(endpoint, { method: "PATCH", body: takeover });
+    await request(endpoint, { method: "PATCH", body: takeover });
   }
-  let renewing = false;
-  const timer = setIntervalObject(async () => {
-    if (renewing || controller.signal.aborted) return;
-    renewing = true;
-    try {
-      const current = await request(endpoint);
-      if (current.spec?.holderIdentity !== identity)
-        throw new Error(`Kubernetes Lease ${name} changed owners`);
-      lease = await request(endpoint, {
-        method: "PATCH",
-        body: {
-          metadata: { resourceVersion: current.metadata.resourceVersion },
-          spec: leaseSpec(identity, durationSeconds, kubernetesTimestamp(now()), current.spec),
-        },
-      });
-    } catch (error) {
-      controller.abort(new Error(`Kubernetes Lease ${name} renewal failed`, { cause: error }));
-      clearIntervalObject(timer);
-    } finally {
-      renewing = false;
-    }
-  }, renewEveryMs);
+  const stopRenewal = startKubernetesLeaseRenewal({
+    request,
+    endpoint,
+    identity,
+    name,
+    renewEveryMs,
+    controller,
+    setIntervalObject,
+    clearIntervalObject,
+    createSpec: (time, previous) => leaseSpec(identity, durationSeconds, time, previous),
+    timestamp: () => kubernetesTimestamp(now()),
+  });
   return {
     signal: controller.signal,
     release: async () => {
-      clearIntervalObject(timer);
+      stopRenewal();
       if (controller.signal.aborted) return;
       try {
         const current = await request(endpoint);

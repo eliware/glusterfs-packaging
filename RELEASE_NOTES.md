@@ -22,6 +22,13 @@
 - Run Smoke-1 in isolated privileged Jobs without API token mounts.
 - Keep Smoke-2 and Smoke-3 integration checks for the Kubernetes rollout checklist.
 
+### Fixed
+
+- Reject invalid repository backup retry counts.
+- Remove stale files when staging package source workspaces.
+- Delete the saved package workflow request when GitHub rejects the request.
+- Fail package workflows when Buildx cleanup fails.
+
 ## 24.0.0 — 2026-12-21
 
 ### Changed

@@ -38,7 +38,7 @@ export default async function stageRamWorkspace({
   const cache = path.join(workspace, "ccache");
   await makeDirectory(destination, { recursive: true });
   await makeDirectory(cache, { recursive: true });
-  await execute("rsync", ["-a", `${checkout}/`, `${destination}/`]);
+  await execute("rsync", ["-a", "--delete", `${checkout}/`, `${destination}/`]);
   await execute("rsync", ["-a", `${cacheDisk}/`, `${cache}/`]);
   const archive = path.join(seed, "debian-packaging.tar.xz");
   if (format === "deb" && (await has(archive)))

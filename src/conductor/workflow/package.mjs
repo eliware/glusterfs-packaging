@@ -77,6 +77,8 @@ export default async function buildPackageWorkflow(overrides = {}) {
     createArguments.push("--driver-opt", `servername=${environment.BUILDKIT_TLS_SERVER_NAME}`);
   createArguments.push(endpoint);
   let created = false;
+  let result;
+  let failure;
   try {
     await execute("docker", createArguments);
     created = true;
@@ -93,12 +95,15 @@ export default async function buildPackageWorkflow(overrides = {}) {
       { cwd: sourceRoot, logFile: logPath },
     );
     await write(path.join(outputRoot, "build.log"), await read(logPath));
-    const result = createPackageBuildResult({
+    const packageResult = createPackageBuildResult({
       environment,
       builderImage,
       sourceCommit: upstreamCommit,
     });
-    await write(path.join(outputRoot, "result.json"), `${JSON.stringify(result, null, 2)}\n`);
+    await write(
+      path.join(outputRoot, "result.json"),
+      `${JSON.stringify(packageResult, null, 2)}\n`,
+    );
     await writeManifest({ candidateDir: outputRoot, packageDir: outputRoot });
     const files = await listCandidateFiles({
       root: outputRoot,
@@ -117,8 +122,20 @@ export default async function buildPackageWorkflow(overrides = {}) {
       files: files.map(({ name, sha256 }) => ({ name, sha256 })),
     };
     await write(path.join(outputRoot, "bundle.json"), `${JSON.stringify(manifest, null, 2)}\n`);
-    return { outputRoot, builderName, manifest };
+    result = { outputRoot, builderName, manifest };
+  } catch (error) {
+    failure = error;
   } finally {
-    if (created) await execute("docker", ["buildx", "rm", builderName]).catch(() => {});
+    if (created) {
+      try {
+        await execute("docker", ["buildx", "rm", builderName]);
+      } catch (error) {
+        failure = failure
+          ? new AggregateError([failure, error], "package build and Buildx cleanup both failed")
+          : new Error("could not remove the temporary Buildx builder", { cause: error });
+      }
+    }
   }
+  if (failure) throw failure;
+  return result;
 }

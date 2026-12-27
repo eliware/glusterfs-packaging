@@ -30,6 +30,7 @@ const makeInput = (overrides = {}) => ({
   conductorRevision,
   randomUUID: () => requestId,
   recordPendingWorkflow: jest.fn(async () => {}),
+  clearPendingWorkflow: jest.fn(async () => {}),
   ...overrides,
 });
 const pending = () => ({
@@ -78,6 +79,35 @@ test("reuses the exact pending request without dispatching it again", async () =
   expect(input.actions.resolveWorkflowRevision).not.toHaveBeenCalled();
   expect(input.actions.dispatch).not.toHaveBeenCalled();
   expect(input.recordPendingWorkflow).not.toHaveBeenCalled();
+});
+
+test("clears the checkpoint when GitHub rejects dispatch", async () => {
+  const rejected = Object.assign(new Error("unprocessable"), { status: 422 });
+  const input = makeInput({
+    actions: {
+      resolveWorkflowRevision: jest.fn(async () => workflowRevision),
+      dispatch: jest.fn(async () => {
+        throw rejected;
+      }),
+    },
+    clearPendingWorkflow: jest.fn(async () => {}),
+  });
+  await expect(preparePackageWorkflow(input)).rejects.toBe(rejected);
+  expect(input.clearPendingWorkflow).toHaveBeenCalledTimes(1);
+});
+
+test("keeps the checkpoint when dispatch outcome is unknown", async () => {
+  const input = makeInput({
+    actions: {
+      resolveWorkflowRevision: jest.fn(async () => workflowRevision),
+      dispatch: jest.fn(async () => {
+        throw new Error("connection reset");
+      }),
+    },
+    clearPendingWorkflow: jest.fn(async () => {}),
+  });
+  await expect(preparePackageWorkflow(input)).rejects.toThrow("connection reset");
+  expect(input.clearPendingWorkflow).not.toHaveBeenCalled();
 });
 
 test("rejects incompatible pending requests and malformed identities", async () => {

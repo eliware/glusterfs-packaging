@@ -98,6 +98,13 @@ test("rejects an active owner and takes over an expired Lease", async () => {
     },
   });
   await acquireKubernetesLease(input(expired));
+  expect(expired.request).toHaveBeenCalledWith(
+    expect.stringContaining("/leases/gluster-packaging"),
+    expect.objectContaining({
+      method: "PATCH",
+      body: { metadata: { resourceVersion: "9" }, spec: expect.any(Object) },
+    }),
+  );
   expect(expired.current().spec).toMatchObject({ holderIdentity: "pod-a", leaseTransitions: 5 });
   const withoutRenewTime = base();
   withoutRenewTime.seed({

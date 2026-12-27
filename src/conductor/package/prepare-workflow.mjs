@@ -35,6 +35,7 @@ export default async function preparePackageWorkflow({
   pendingWorkflow,
   randomUUID,
   recordPendingWorkflow,
+  clearPendingWorkflow,
   signal,
 }) {
   if (pendingWorkflow) {
@@ -71,6 +72,11 @@ export default async function preparePackageWorkflow({
     candidateDir: fields.candidate_dir,
     conductorRunId: fields.conductor_run_id,
   });
-  await actions.dispatch({ workflow, ref: workflowRef, inputs: requestInputs, signal });
+  try {
+    await actions.dispatch({ workflow, ref: workflowRef, inputs: requestInputs, signal });
+  } catch (error) {
+    if (error.status >= 400 && error.status < 500) await clearPendingWorkflow();
+    throw error;
+  }
   return { requestId, workflowRevision };
 }

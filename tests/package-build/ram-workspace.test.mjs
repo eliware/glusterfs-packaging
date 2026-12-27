@@ -20,7 +20,7 @@ test("copies a matching RPM checkout and cache into RAM without fetching", async
   const options = dependencies();
   await stageRamWorkspace(options);
   expect(options.execute.mock.calls).toEqual([
-    ["rsync", ["-a", "/checkout/", `${path.join("/workspace", "source-main")}/`]],
+    ["rsync", ["-a", "--delete", "/checkout/", `${path.join("/workspace", "source-main")}/`]],
     ["rsync", ["-a", "/cache-disk/", `${path.join("/workspace", "ccache")}/`]],
   ]);
   expect(options.copy).not.toHaveBeenCalled();
@@ -34,7 +34,7 @@ test("updates a Debian checkout and copies its packaging archive", async () => {
     ["git", ["-C", "/checkout", "fetch", "--depth", "1", "origin", "abc"]],
     ["git", ["-C", "/checkout", "reset", "--hard", "FETCH_HEAD"]],
     ["git", ["-C", "/checkout", "clean", "-fdx"]],
-    ["rsync", ["-a", "/checkout/", `${path.join("/workspace", "source")}/`]],
+    ["rsync", ["-a", "--delete", "/checkout/", `${path.join("/workspace", "source")}/`]],
     ["rsync", ["-a", "/cache-disk/", `${path.join("/workspace", "ccache")}/`]],
   ]);
   expect(options.copy).toHaveBeenCalledWith(

@@ -20,6 +20,7 @@ export default async function runPackageWorkflow({
   signal,
   pendingWorkflow,
   recordPendingWorkflow = async () => {},
+  clearPendingWorkflow,
   recordSmokePassed = async () => {},
 }) {
   const conductorRevision = env("CONDUCTOR_SOURCE_REVISION", "");
@@ -52,6 +53,7 @@ export default async function runPackageWorkflow({
     pendingWorkflow,
     randomUUID,
     recordPendingWorkflow,
+    clearPendingWorkflow,
     signal,
   });
   const run = await actions.waitForRun({

@@ -27,6 +27,11 @@ export default function createPackageWorkflowCheckpoints({
         suite: lane.suite || "",
       },
     });
+  const clearPending = async () => {
+    const checkpoint = { ...current() };
+    delete checkpoint.package_candidate;
+    await save(lane, checkpoint);
+  };
   const saveSmokePassed = async (completed) =>
     save(lane, {
       ...current(),
@@ -44,5 +49,9 @@ export default function createPackageWorkflowCheckpoints({
         smoke2: [],
       },
     });
-  return { recordPendingWorkflow: savePending, recordSmokePassed: saveSmokePassed };
+  return {
+    recordPendingWorkflow: savePending,
+    clearPendingWorkflow: clearPending,
+    recordSmokePassed: saveSmokePassed,
+  };
 }

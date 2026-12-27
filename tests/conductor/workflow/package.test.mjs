@@ -188,8 +188,13 @@ test("cleans up Buildx after a build failure and skips cleanup after create fail
     "package-42-2",
   ]);
   const cleanupFailure = setup({ removeError: true });
-  await expect(buildPackageWorkflow(cleanupFailure.input)).resolves.toMatchObject({
-    builderName: "package-42-2",
+  await expect(buildPackageWorkflow(cleanupFailure.input)).rejects.toThrow(
+    "could not remove the temporary Buildx builder",
+  );
+  const buildAndCleanupFailure = setup({ buildError: true, removeError: true });
+  await expect(buildPackageWorkflow(buildAndCleanupFailure.input)).rejects.toMatchObject({
+    message: "package build and Buildx cleanup both failed",
+    errors: [expect.objectContaining({ message: "build failed" }), expect.any(Error)],
   });
 });
 

@@ -23,7 +23,11 @@ export default function createActionsClient({
         ...options.headers,
       },
     });
-    if (!response.ok) throw new Error(`GitHub Actions request failed with HTTP ${response.status}`);
+    if (!response.ok) {
+      const error = new Error(`GitHub Actions request failed with HTTP ${response.status}`);
+      error.status = response.status;
+      throw error;
+    }
     return response;
   }
 

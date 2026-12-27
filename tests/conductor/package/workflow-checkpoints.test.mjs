@@ -84,6 +84,16 @@ test("uses an empty checkpoint when no stage or previous checkpoint exists", asy
   expect(save.mock.calls[0][1]).not.toHaveProperty("checkpoints");
 });
 
+test("clears a rejected workflow checkpoint and preserves other checkpoint data", async () => {
+  const stageCheckpoints = new Map([
+    [lane.id, { images: ["existing"], package_candidate: pending }],
+  ]);
+  const save = jest.fn(async (_lane, checkpoint) => stageCheckpoints.set(lane.id, checkpoint));
+  const callbacks = createPackageWorkflowCheckpoints({ lane, stageCheckpoints, save });
+  await callbacks.clearPendingWorkflow();
+  expect(stageCheckpoints.get(lane.id)).toEqual({ images: ["existing"] });
+});
+
 test("writes an empty package suite when a lane has no suite", async () => {
   const rpmLane = { ...lane, id: "epel10-stable", format: "rpm", suite: "" };
   const save = jest.fn(async () => {});

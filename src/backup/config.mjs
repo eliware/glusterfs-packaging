@@ -10,5 +10,7 @@ export default function readBackupConfig(environment) {
   if (!remote) throw new Error("REPO_BACKUP_REMOTE must be configured outside the repository");
   if (!Number.isInteger(retention) || retention < 1)
     throw new Error("REPO_BACKUP_RETENTION must be a positive integer");
+  if (!Number.isInteger(attempts) || attempts < 1)
+    throw new Error("REPO_BACKUP_ATTEMPTS must be a positive integer");
   return { repositoryRoot, backupRoot, remote, retention, attempts };
 }

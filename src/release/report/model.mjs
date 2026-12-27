@@ -1,5 +1,5 @@
-import { default as withMetadataVersion } from "../../metadata/version/with-version.mjs";
 import buildPlatformData from "./platform-data.mjs";
+import createReleaseReportDocument from "./document.mjs";
 
 export default function buildReleaseReportModel({ runId, results, baseUrl }) {
   const successful = results.filter(
@@ -26,26 +26,15 @@ export default function buildReleaseReportModel({ runId, results, baseUrl }) {
   const reportUrl = `${baseUrl}/metadata/runs/${runId}/release-report.json`;
   const latestCardUrl = `${baseUrl}/metadata/latest-release-card.png`;
   function createReport() {
-    return withMetadataVersion({
-      run_id: runId,
-      generated: new Date().toISOString(),
+    return createReleaseReportDocument({
+      runId,
+      results,
+      baseUrl,
+      data,
+      successful,
+      packageCount,
+      images,
       status: failed ? "attention" : partial ? "partial_success" : "certified",
-      lanes_successful: successful,
-      lanes_total: results.length,
-      package_lanes: packageCount,
-      image_count: images,
-      platforms: data.platforms,
-      versions: data.versions,
-      source_commits: data.commits,
-      validation: data.validation,
-      card: {
-        png: cardUrl,
-        latest: latestCardUrl,
-        report: reportUrl,
-        width: 1200,
-        height: 630,
-        type: "image/png",
-      },
     });
   }
   return {

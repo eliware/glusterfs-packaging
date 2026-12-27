@@ -1,21 +1,6 @@
 import prepareSmokeJob from "./smoke/prepare-job.mjs";
-import readSmokeJobLogs from "./read-smoke-job-logs.mjs";
-import sleepOrAbort from "./sleep-or-abort.mjs";
-async function waitForJob({ request, jobUrl, signal, sleep, timeoutMs, now }) {
-  const started = now();
-  while (now() - started < timeoutMs) {
-    if (signal?.aborted) throw signal.reason || new Error("smoke Job was cancelled");
-    const job = await request(jobUrl, { signal });
-    if ((job.status?.succeeded || 0) > 0) return job;
-    if (
-      (job.status?.failed || 0) > 0 ||
-      job.status?.conditions?.some((item) => item.type === "Failed")
-    )
-      throw new Error("smoke Job failed");
-    await sleep(2_000, signal);
-  }
-  throw new Error("smoke Job timed out");
-}
+import waitForSmokeJob from "./smoke/wait-job.mjs";
+import collectSmokeJobResult from "./smoke/collect-result.mjs";
 export default async function runKubernetesSmokeJob({
   request,
   environment,
@@ -33,9 +18,9 @@ export default async function runKubernetesSmokeJob({
   extraEnv,
   readFile,
   mkdir,
-  sleep = sleepOrAbort,
-  now = Date.now,
-  timeoutMs = 2_400_000,
+  sleep,
+  now,
+  timeoutMs,
   log = console.warn,
   signal,
 }) {
@@ -77,18 +62,23 @@ export default async function runKubernetesSmokeJob({
       deleteJob = true;
       log(`[conductor] resuming smoke Job ${name}`);
     }
-    await waitForJob({ request, jobUrl, signal, sleep, timeoutMs, now });
+    await waitForSmokeJob({ request, jobUrl, signal, sleep, timeoutMs, now });
   } catch (error) {
     failure = error;
   }
   try {
-    const output = await readSmokeJobLogs({ request, namespace, name, signal });
-    if (output) log(`[conductor] ${lane.id} smoke Job ${name}: ${output}`);
-    if (!failure) {
-      validation = JSON.parse(await readFile(resultFile, { encoding: "utf8", signal }));
-      if (validation.run_id !== runId)
-        throw new Error("smoke result run ID does not match the request");
-    }
+    validation = await collectSmokeJobResult({
+      request,
+      namespace,
+      name,
+      lane,
+      runId,
+      resultFile,
+      readFile,
+      signal,
+      log,
+      readResult: !failure,
+    });
   } catch (error) {
     failure ||= error;
   } finally {

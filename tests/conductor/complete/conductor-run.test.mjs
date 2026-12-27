@@ -105,7 +105,7 @@ test("notifies about a rejected lane without result details", async () => {
   const input = setup({ results: [{ status: "rejected", reason: "lane failed" }] });
   await expect(completeConductorRun(input)).resolves.toMatchObject({
     successful: false,
-    publicationReady: true,
+    publicationReady: false,
   });
   expect(input.notifyConductor).toHaveBeenCalledWith(
     expect.objectContaining({ status: "failure" }),

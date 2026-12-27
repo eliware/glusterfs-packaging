@@ -1,5 +1,6 @@
 import { test, expect, jest } from "@jest/globals";
 import runLaneImages from "../../../../src/conductor/run/lane/images.mjs";
+import recordLaneImageResults from "../../../../src/conductor/record-lane-image-results.mjs";
 
 const setup = (targets = []) => {
   const recordImage = jest.fn(async () => {});
@@ -83,4 +84,25 @@ test("builds and records selected image targets", async () => {
     expect.objectContaining({ packageProvenanceUrl: "prov", publishedCandidate: "p1" }),
   );
   expect(input.recordLaneImageResultsMock).toHaveBeenCalled();
+});
+
+test("records failed optional image work as a changed checkpoint", async () => {
+  const target = { distribution: "debian", baseKey: "debian", repositoryName: "gluster-debian" };
+  const input = setup([target]);
+  input.runLocalImageBuild = jest.fn(async () => {
+    const error = new Error("image build failed");
+    error.base_key = "debian";
+    throw error;
+  });
+  input.recordLaneImageResults = recordLaneImageResults;
+  input.writeImageFailureProvenance = jest.fn(async () => "/provenance/failure.json");
+  input.saveStageCheckpoint = jest.fn(async () => {});
+
+  const result = await runLaneImages(input);
+
+  expect(result.imagesChanged).toBe(true);
+  expect(result.imageFailures).toMatchObject([
+    { distribution: "debian", status: "failed", provenance: "/provenance/failure.json" },
+  ]);
+  expect(input.saveStageCheckpoint).toHaveBeenCalled();
 });

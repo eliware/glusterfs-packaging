@@ -85,3 +85,115 @@ test("runs state, publication checks, catalog actions, and completion in order",
     expect.objectContaining({ results, next: "next", publicationValidationFailed: true }),
   );
 });
+
+test("stops after state writing when the Lease is lost", async () => {
+  const controller = new AbortController();
+  const input = {
+    options: { dryRun: false, config: { stateFile: "state", skipPublication: false } },
+    runContext: { runId: "run-1", previous: {} },
+    resolvedInputs: { lanes: [], inputs: {}, baseImageReference: jest.fn(), baseDigest: jest.fn() },
+    laneExecution: {
+      runLane: jest.fn(),
+      publicationQueue: jest.fn(async () => {}),
+      publicationErrors: [],
+      stageCheckpoints: new Map(),
+      laneContext: { publishedPackageRoot: "packages" },
+    },
+    runtime: { signal: controller.signal, log: jest.fn(), notifyFailure: jest.fn() },
+    services: {
+      writeState: jest.fn(async () => {
+        controller.abort(new Error("lease lost"));
+        return { results: [], next: {} };
+      }),
+      validatePublication: jest.fn(),
+      complete: jest.fn(),
+    },
+  };
+
+  await expect(executeRunWorkflow(input)).rejects.toThrow("lease lost");
+  expect(input.services.validatePublication).not.toHaveBeenCalled();
+  expect(input.services.complete).not.toHaveBeenCalled();
+});
+
+test("does not write state when the Lease is already lost", async () => {
+  const signal = { aborted: true, reason: null };
+  const writeState = jest.fn();
+
+  await expect(
+    executeRunWorkflow({
+      options: { dryRun: false, config: { stateFile: "state", skipPublication: false } },
+      runContext: { runId: "run-1", previous: {} },
+      resolvedInputs: {
+        lanes: [],
+        inputs: {},
+        baseImageReference: jest.fn(),
+        baseDigest: jest.fn(),
+      },
+      laneExecution: {
+        runLane: jest.fn(),
+        publicationQueue: jest.fn(async () => {}),
+        publicationErrors: [],
+        stageCheckpoints: new Map(),
+        laneContext: { publishedPackageRoot: "packages" },
+      },
+      runtime: { signal, log: jest.fn(), notifyFailure: jest.fn() },
+      services: { writeState },
+    }),
+  ).rejects.toThrow("Conductor run was cancelled");
+  expect(writeState).not.toHaveBeenCalled();
+});
+
+test("stops before completion when the Lease is lost during publication validation", async () => {
+  const controller = new AbortController();
+  const input = {
+    options: { dryRun: false, config: { stateFile: "state", skipPublication: false } },
+    runContext: { runId: "run-1", previous: {} },
+    resolvedInputs: { lanes: [], inputs: {}, baseImageReference: jest.fn(), baseDigest: jest.fn() },
+    laneExecution: {
+      runLane: jest.fn(),
+      publicationQueue: jest.fn(async () => {}),
+      publicationErrors: [],
+      stageCheckpoints: new Map(),
+      laneContext: { publishedPackageRoot: "packages" },
+    },
+    runtime: { signal: controller.signal, log: jest.fn(), notifyFailure: jest.fn() },
+    services: {
+      writeState: jest.fn(async () => ({ results: [], next: {} })),
+      validatePublication: jest.fn(async () => {
+        controller.abort(new Error("lease lost"));
+        return false;
+      }),
+      complete: jest.fn(),
+    },
+  };
+
+  await expect(executeRunWorkflow(input)).rejects.toThrow("lease lost");
+  expect(input.services.complete).not.toHaveBeenCalled();
+});
+
+test("does not return publication readiness after completion loses its Lease", async () => {
+  const controller = new AbortController();
+  const input = {
+    options: { dryRun: false, config: { stateFile: "state", skipPublication: false } },
+    runContext: { runId: "run-1", previous: {} },
+    resolvedInputs: { lanes: [], inputs: {}, baseImageReference: jest.fn(), baseDigest: jest.fn() },
+    laneExecution: {
+      runLane: jest.fn(),
+      publicationQueue: jest.fn(async () => {}),
+      publicationErrors: [],
+      stageCheckpoints: new Map(),
+      laneContext: { publishedPackageRoot: "packages" },
+    },
+    runtime: { signal: controller.signal, log: jest.fn(), notifyFailure: jest.fn() },
+    services: {
+      writeState: jest.fn(async () => ({ results: [], next: {} })),
+      validatePublication: jest.fn(async () => false),
+      complete: jest.fn(async () => {
+        controller.abort(new Error("lease lost"));
+        return { successful: true, publicationReady: true };
+      }),
+    },
+  };
+
+  await expect(executeRunWorkflow(input)).rejects.toThrow("lease lost");
+});

@@ -92,7 +92,7 @@ export default async function runConductor(overrides) {
       runContext,
       resolvedInputs,
       laneExecution,
-      runtime: { log, notifyFailure, NoOpRun },
+      runtime: { log, notifyFailure, NoOpRun, signal },
       services: {
         writeState: dependencies.writeConductorRunState,
         validatePublication: dependencies.validatePublicationStages,

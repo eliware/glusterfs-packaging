@@ -12,6 +12,7 @@ export default function runInteractive(command, args = [], options = {}) {
     const child = spawn(command, args, {
       cwd: options.cwd,
       env: options.env || process.env,
+      signal: options.signal,
       stdio: filtered
         ? [options.input ? "pipe" : "ignore", "pipe", "pipe"]
         : options.input

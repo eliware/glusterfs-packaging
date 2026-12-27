@@ -1,3 +1,7 @@
+function throwIfAborted(signal) {
+  if (signal?.aborted) throw signal.reason || new Error("Conductor run was cancelled");
+}
+
 export default async function executeRunWorkflow({
   options,
   runContext,
@@ -12,6 +16,8 @@ export default async function executeRunWorkflow({
   const { runId, previous } = runContext;
   const { dryRun, config } = options;
   const log = runtime.log;
+  const signal = runtime.signal;
+  throwIfAborted(signal);
   const { results, next } = await services.writeState({
     lanes,
     runLane,
@@ -31,7 +37,9 @@ export default async function executeRunWorkflow({
     stateFile: config.stateFile,
     atomicWrite: services.atomicWrite,
   });
+  throwIfAborted(signal);
   const publicationFailed = await services.validatePublication({
+    signal,
     dryRun,
     skipPublication: config.skipPublication,
     log,
@@ -48,7 +56,7 @@ export default async function executeRunWorkflow({
           "--output",
           services.path.join(publicationRoot, "metadata/catalog.json"),
         ],
-        { env: services.processEnv, silent: true },
+        { env: services.processEnv, silent: true, signal },
       );
       log("catalog rebuilt from publication records");
     },
@@ -69,6 +77,7 @@ export default async function executeRunWorkflow({
         log,
       }),
   });
+  throwIfAborted(signal);
   const completion = await services.complete({
     results,
     lanes,
@@ -83,6 +92,7 @@ export default async function executeRunWorkflow({
     exists: services.exists,
     notifyConductor: services.notifyConductor,
   });
+  throwIfAborted(signal);
   return {
     completedSuccessfully: completion.successful,
     publicationReady: completion.publicationReady,

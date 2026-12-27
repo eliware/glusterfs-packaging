@@ -280,3 +280,20 @@ test("cancels polling and removes the Job without reusing the aborted signal", a
     },
   });
 });
+test("does not read smoke results after lease loss and aborts log requests", async () => {
+  const controller = new AbortController();
+  const request = jest.fn(async (url, options = {}) => {
+    if (options.method) return null;
+    if (url.includes("/jobs/")) {
+      controller.abort(new Error("lease lost"));
+      return { status: { succeeded: 1 } };
+    }
+    if (options.signal?.aborted) throw options.signal.reason;
+    return { items: [{ metadata: { name: "smoke-pod" } }] };
+  });
+  const input = { ...options, signal: controller.signal, request };
+  await expect(runKubernetesSmokeJob(input)).rejects.toThrow("did not complete");
+  expect(request).toHaveBeenCalledWith(expect.stringContaining("/pods"), {
+    signal: controller.signal,
+  });
+});

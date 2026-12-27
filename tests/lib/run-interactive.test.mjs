@@ -52,6 +52,20 @@ test("pipes input to an unfiltered process", async () => {
   await expect(result).resolves.toEqual({ stdout: "", stderr: "" });
 });
 
+test("passes an abort signal to the child process", async () => {
+  const child = createChild();
+  const controller = new AbortController();
+  spawn.mockReturnValueOnce(child);
+  const result = runInteractive("interactive-tool", [], { signal: controller.signal });
+  expect(spawn).toHaveBeenCalledWith(
+    "interactive-tool",
+    [],
+    expect.objectContaining({ signal: controller.signal }),
+  );
+  child.emit("exit", 0, null);
+  await expect(result).resolves.toEqual({ stdout: "", stderr: "" });
+});
+
 test("filters lines, logs raw chunks, and flushes trailing output", async () => {
   const child = createChild();
   const logStream = { write: jest.fn(), end: jest.fn((finish) => finish()) };

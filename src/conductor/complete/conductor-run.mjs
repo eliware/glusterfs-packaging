@@ -101,8 +101,10 @@ export default async function completeConductorRun({
     "run result",
     `run=${runId} lanes=${results.filter((result) => result.status === "fulfilled").length}/${results.length}`,
   );
+  const successful =
+    !results.some((result) => result.status === "rejected") && process.exitCode !== 1;
   return {
-    successful: !results.some((result) => result.status === "rejected") && process.exitCode !== 1,
-    publicationReady: !publicationValidationFailed && !reportFailed,
+    successful,
+    publicationReady: successful && !publicationValidationFailed && !reportFailed,
   };
 }

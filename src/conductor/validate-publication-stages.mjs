@@ -7,6 +7,7 @@ export default async function validatePublicationStages({
   log,
   notifyFailure,
   runId,
+  signal,
 }) {
   let failed = false;
   const stages = [
@@ -31,9 +32,12 @@ export default async function validatePublicationStages({
   ];
   for (const stage of stages) {
     if (!stage.enabled) continue;
+    if (signal?.aborted) throw signal.reason || new Error("Conductor run was cancelled");
     try {
       await stage.action();
+      if (signal?.aborted) throw signal.reason || new Error("Conductor run was cancelled");
     } catch (error) {
+      if (signal?.aborted) throw signal.reason || error;
       log(`${stage.name} failed`, error.message);
       failed = true;
       await notifyFailure(stage.title, error, [{ name: "Run", value: runId }]);

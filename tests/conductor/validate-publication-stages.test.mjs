@@ -54,3 +54,21 @@ test("reports each stage failure and continues", async () => {
   expect(process.exitCode).toBe(1);
   process.exitCode = 0;
 });
+
+test("stops later publication stages after lease loss", async () => {
+  const signal = { aborted: false, reason: null };
+  const input = setup({
+    signal,
+    rebuildCatalog: jest.fn(async () => {
+      signal.aborted = true;
+    }),
+  });
+
+  await expect(validatePublicationStages(input)).rejects.toThrow("Conductor run was cancelled");
+  expect(input.reconcileCatalog).not.toHaveBeenCalled();
+  expect(input.validateFinalPublication).not.toHaveBeenCalled();
+
+  const stopped = setup({ signal: { aborted: true, reason: null } });
+  await expect(validatePublicationStages(stopped)).rejects.toThrow("Conductor run was cancelled");
+  expect(stopped.rebuildCatalog).not.toHaveBeenCalled();
+});

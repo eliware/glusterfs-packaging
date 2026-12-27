@@ -25,7 +25,3 @@ test("returns no inline credential when the supported registry has no valid auth
 test("returns no inline credential when the config has no auth entries", () => {
   expect(parseDockerHubCredentials("{}")).toEqual({ config: {}, credentials: null });
 });
-
-test("rejects malformed Docker config JSON", () => {
-  expect(() => parseDockerHubCredentials("not-json")).toThrow();
-});

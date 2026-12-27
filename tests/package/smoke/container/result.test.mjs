@@ -1,5 +1,5 @@
 import { expect, jest, test } from "@jest/globals";
-import writeContainerSmokeResult from "../../../src/package/smoke/container-result.mjs";
+import writeContainerSmokeResult from "../../../../src/package/smoke/container/result.mjs";
 
 test("writes a container lifecycle result with shared check statuses", async () => {
   const write = jest.fn(async () => {});

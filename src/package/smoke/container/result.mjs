@@ -1,4 +1,4 @@
-import writePackageSmokeValidation from "../smoke-validation.mjs";
+import writePackageSmokeValidation from "../../smoke-validation.mjs";
 
 export default async function writeContainerSmokeResult({
   runId,

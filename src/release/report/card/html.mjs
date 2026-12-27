@@ -1,4 +1,5 @@
 import escapeHtml from "./escape-html.mjs";
+import renderReleaseCardPlatformRows from "./platform-rows.mjs";
 export default function buildReleaseCardHtml({
   data,
   status,
@@ -10,17 +11,7 @@ export default function buildReleaseCardHtml({
   packageCount,
   images,
 }) {
-  const rows = data.platforms
-    .map((platform) => {
-      const packageText = platform.packages.length
-        ? platform.packages
-            .map((item) => `${item.format} ${item.channel} ${item.version}`)
-            .join(" · ")
-        : "—";
-      const imageText = platform.images.length ? `${platform.images.length} passed` : "—";
-      return `<div class="row"><div>${platform.failures.length ? "✕" : "✓"} ${escapeHtml(platform.label)}</div><div>${packageText}</div><div>${imageText}</div></div>`;
-    })
-    .join("");
+  const rows = renderReleaseCardPlatformRows(data.platforms);
   const html = `<!doctype html>
 <html lang="en"><head><meta charset="utf-8"><style>
   * { box-sizing: border-box; }

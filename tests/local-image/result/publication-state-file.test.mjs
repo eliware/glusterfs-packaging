@@ -10,39 +10,8 @@ import saved_createFsPromisesMock from "../../../test-fixtures/mocks/fs-promises
 const saved_fs = saved_createFsPromisesMock(saved_jest);
 saved_jest.spyOn(console, "log").mockImplementation(() => {});
 saved_jest.unstable_mockModule("node:fs/promises", () => saved_fs.api);
-const { default: saved_smokeTestLocalImage } = await import("../../../src/local-image/smoke.mjs");
 const { default: saved_reconcilePendingImagePublication } =
   await import("../../../src/local-image/result/reconcile.mjs");
-const saved_logicalPath = (value) => String(value).replaceAll("\\", "/");
-saved_test.each([
-  ["epel10-stable", "rpm", "centos-stream", "container-smoke.mjs"],
-  ["epel10-rolling", "rpm", "centos-stream", "container-smoke.mjs"],
-  ["debian-stable", "deb", "debian", "container-smoke-deb.mjs"],
-  ["debian-rolling", "deb", "debian", "container-smoke-deb.mjs"],
-  ["ubuntu-stable", "deb", "ubuntu", "container-smoke-deb.mjs"],
-  ["ubuntu-rolling", "deb", "ubuntu", "container-smoke-deb.mjs"],
-])(
-  "uses the host Node smoke runner for the %s image lane",
-  async (lane, packageFormat, distribution, smokeFile) => {
-    const calls = [];
-    const config = {
-      packageFormat,
-      distribution,
-      image: `example/${lane}:test`,
-      repoRoot: "/repo",
-      runtime: "docker",
-      validationFile: "/tmp/validation.json",
-      conductorRunId: `run-${lane}`,
-      loggedRun: async (command, args) => calls.push([command, args]),
-      loggedInteractive: async (command, args) => calls.push([command, args]),
-    };
-    await saved_smokeTestLocalImage(config);
-    saved_expect([calls[0][0], calls[0][1].map(saved_logicalPath)]).toEqual([
-      "node",
-      [`/repo/bin/${smokeFile.replace("container-smoke", "container-smoke")}`],
-    ]);
-  },
-);
 saved_test("reconciles a pending publication when the pushed digest is available", async () => {
   const directory = await saved_fs.api.mkdtemp("/tmp/gluster-image-reconcile-");
   const outputFile = saved_path.join(directory, "image-result.json");

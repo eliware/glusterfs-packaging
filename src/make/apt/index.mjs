@@ -1,6 +1,7 @@
 import path from "node:path";
 import { copyFile, mkdir, readdir, rm, writeFile } from "node:fs/promises";
 import { default as run } from "../../lib/run.mjs";
+import compressAptPackageIndex from "./compress-index.mjs";
 
 export default async function buildAptPackageIndex({
   repository,
@@ -30,13 +31,6 @@ export default async function buildAptPackageIndex({
   ).stdout;
   const packagesFile = path.join(binary, "Packages");
   await write(packagesFile, packages);
-  await execute("sh", [
-    "-c",
-    'gzip -9 -c -- "$1" > "$2"',
-    "gzip",
-    packagesFile,
-    `${packagesFile}.gz`,
-  ]);
-  await execute("sh", ["-c", 'xz -9 -c -- "$1" > "$2"', "xz", packagesFile, `${packagesFile}.xz`]);
+  await compressAptPackageIndex({ packagesFile, execute });
   return { binary, packagesFile };
 }

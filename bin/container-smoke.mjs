@@ -1,7 +1,7 @@
 #!/usr/bin/env node
 import { spawn } from "node:child_process";
 import { writeFile } from "node:fs/promises";
-import writeContainerSmokeResult from "../src/package/smoke/container-result.mjs";
+import recordContainerSmokeRun from "../src/package/smoke/container/runner.mjs";
 
 const smokeMount = "/" + ["tmp", "gluster-smoke"].join("/");
 const smokeBrick = "/" + ["var", "lib", "gluster", "smoke-brick"].join("/");
@@ -66,20 +66,19 @@ const coreScript = [
 const core = await runContainer(
   coreScript.replaceAll("MOUNT_PATH", smokeMount).replaceAll("%BRICK_PATH%", smokeBrick),
 );
-const status = core.code === 0 ? "passed" : "failed";
-const detail =
-  `${core.stdout}${core.stderr}`.trim().split("\n").slice(-3).join("; ") || "no detail";
-const validation = await writeContainerSmokeResult({
+await recordContainerSmokeRun({
+  code: core.code,
+  stdout: core.stdout,
+  stderr: core.stderr,
   runId: conductorRunId,
   resultFile,
   distribution: distributionId,
   label,
-  status,
-  detail,
   repositoryDetail: "verified by the conductor against the package repository",
   provenanceDetail: "generated and verified by the conductor after image publication",
-  generated: new Date().toISOString().replace(/\.\d{3}Z$/, "Z"),
   write: writeFile,
+  log: console.log,
+  setExitCode: (code) => {
+    process.exitCode = code;
+  },
 });
-console.log(JSON.stringify(validation, null, 2));
-if (core.code !== 0) process.exit(1);

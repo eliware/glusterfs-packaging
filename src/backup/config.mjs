@@ -1,5 +1,3 @@
-import validateBackupConfig from "./config/validate.mjs";
-
 export default function readBackupConfig(environment) {
   const repositoryRoot = environment(
     "GLUSTER_REPOSITORY_ROOT",
@@ -9,6 +7,8 @@ export default function readBackupConfig(environment) {
   const remote = environment("REPO_BACKUP_REMOTE");
   const retention = Number(environment("REPO_BACKUP_RETENTION", "7"));
   const attempts = Number(environment("REPO_BACKUP_ATTEMPTS", "5"));
-  validateBackupConfig({ remote, retention });
+  if (!remote) throw new Error("REPO_BACKUP_REMOTE must be configured outside the repository");
+  if (!Number.isInteger(retention) || retention < 1)
+    throw new Error("REPO_BACKUP_RETENTION must be a positive integer");
   return { repositoryRoot, backupRoot, remote, retention, attempts };
 }

@@ -12,6 +12,16 @@ test("requires a remote and positive retention", () => {
           : fallback,
     ),
   ).toThrow("REPO_BACKUP_RETENTION");
+  for (const retention of ["0", "1.5", "invalid"])
+    expect(() =>
+      readBackupConfig((key, fallback) =>
+        key === "REPO_BACKUP_REMOTE"
+          ? "host:/backup"
+          : key === "REPO_BACKUP_RETENTION"
+            ? retention
+            : fallback,
+      ),
+    ).toThrow("REPO_BACKUP_RETENTION");
 });
 
 test("returns the configured backup settings", () => {
@@ -19,13 +29,4 @@ test("returns the configured backup settings", () => {
     key === "REPO_BACKUP_REMOTE" ? "host:/backup" : fallback,
   );
   expect(config).toMatchObject({ remote: "host:/backup", retention: 7, attempts: 5 });
-  expect(() =>
-    readBackupConfig((key, fallback) =>
-      key === "REPO_BACKUP_REMOTE"
-        ? "host:/backup"
-        : key === "REPO_BACKUP_RETENTION"
-          ? "invalid"
-          : fallback,
-    ),
-  ).toThrow("REPO_BACKUP_RETENTION");
 });

@@ -19,6 +19,8 @@ const setup = (overrides = {}) => ({
 
 test("starts status reporting and reads prior state", async () => {
   const input = setup();
+  const status = { localStatus: "status", start: jest.fn() };
+  input.createConductorStatus = jest.fn(() => status);
   const result = await startConductorRun(input);
   expect(result).toMatchObject({
     runId: "20260101-12345678",
@@ -28,6 +30,12 @@ test("starts status reporting and reads prior state", async () => {
   expect(input.mkdir).toHaveBeenCalledWith(expect.stringContaining("20260101-12345678"), {
     recursive: true,
   });
+  expect(input.createConductorStatus).toHaveBeenCalledWith({
+    directory: result.statusDirectory,
+    runId: result.runId,
+    log: input.log,
+  });
+  expect(status.start).toHaveBeenCalledTimes(1);
   await expect(result.readJson("/input.json", {})).resolves.toEqual({});
 });
 

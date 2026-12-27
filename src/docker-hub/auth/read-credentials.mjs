@@ -1,9 +1,10 @@
 import { DOCKER_HUB_REGISTRIES } from "./config/file.mjs";
+import readEnvironmentCredentials from "./environment.mjs";
 import readDockerConfigCredentials from "./config/credentials.mjs";
 import readCredentialHelper from "./credential-helper.mjs";
 export default async function readDockerHubCredentials() {
-  if (process.env.DOCKERHUB_USERNAME && process.env.DOCKERHUB_TOKEN)
-    return { username: process.env.DOCKERHUB_USERNAME, password: process.env.DOCKERHUB_TOKEN };
+  const environmentCredentials = readEnvironmentCredentials();
+  if (environmentCredentials) return environmentCredentials;
   const parsed = await readDockerConfigCredentials();
   if (!parsed) return null;
   if (parsed.credentials) return parsed.credentials;

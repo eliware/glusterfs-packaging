@@ -1,6 +1,6 @@
 import { expect, jest, test } from "@jest/globals";
 import path from "node:path";
-import exportSigningKey from "../../src/sign/export-signing-key.mjs";
+import exportSigningKey from "../../../../src/sign/repository/publication/export-key.mjs";
 
 test("exports the public signing key without GPG_TTY", async () => {
   const createDirectory = jest.fn(async () => {});

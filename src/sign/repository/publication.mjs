@@ -1,5 +1,5 @@
 import copyStableRepository from "../copy-stable-repository.mjs";
-import exportSigningKey from "../export-signing-key.mjs";
+import exportSigningKey from "./publication/export-key.mjs";
 
 export default async function publishSignedRepository({
   key,

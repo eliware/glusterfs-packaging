@@ -5,7 +5,7 @@ const exportSigningKey = jest.fn(async () => {});
 jest.unstable_mockModule("../../../src/sign/copy-stable-repository.mjs", () => ({
   default: copyStableRepository,
 }));
-jest.unstable_mockModule("../../../src/sign/export-signing-key.mjs", () => ({
+jest.unstable_mockModule("../../../src/sign/repository/publication/export-key.mjs", () => ({
   default: exportSigningKey,
 }));
 const { default: publishSignedRepository } =

@@ -113,6 +113,18 @@ test("wraps manifest errors and uses retry-after for throttled responses", async
     code: "DOCKER_HUB_RATE_LIMIT",
     retryAfterSeconds: 3600,
   });
+  const exhaustedWithQuotaHeaders = jest
+    .fn()
+    .mockResolvedValueOnce(response(200, { token: "access" }))
+    .mockResolvedValueOnce(
+      response(429, {}, { "ratelimit-limit": "100;w=3600", "ratelimit-remaining": "0;w=3600" }),
+    );
+  await expect(
+    checkQuota(["alpine:latest"], exhaustedWithQuotaHeaders, options),
+  ).rejects.toMatchObject({
+    code: "DOCKER_HUB_RATE_LIMIT",
+    retryAfterSeconds: 3600,
+  });
 });
 
 test("reports unavailable manifest responses and missing rate-limit headers", async () => {
@@ -142,6 +154,13 @@ test("applies the configured minimum and parses or defaults the quota window", a
       { ...options, minimumRemaining: 1 },
     ),
   ).rejects.toMatchObject({ code: "DOCKER_HUB_RATE_LIMIT", retryAfterSeconds: 90 });
+  await expect(
+    checkQuota(
+      ["alpine:latest"],
+      readyResponses({ "ratelimit-limit": "100;w=3600", "ratelimit-remaining": "20" }),
+      { ...options, minimumRemaining: 24 },
+    ),
+  ).rejects.toMatchObject({ code: "DOCKER_HUB_RATE_LIMIT", retryAfterSeconds: 3600 });
   await expect(
     checkQuota(
       ["alpine:latest"],

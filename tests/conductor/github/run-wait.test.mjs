@@ -54,6 +54,26 @@ test("finds the matching workflow run and rejects stale or failed runs", async (
   ).rejects.toThrow("no conclusion");
 });
 
+test("matches the full request ID and searches later workflow run pages", async () => {
+  const firstPage = Array.from({ length: 99 }, (_, index) =>
+    completedRun({ id: index, display_title: `Package unrelated-${index}` }),
+  );
+  firstPage.unshift(completedRun({ id: 999, display_title: "Package request-10" }));
+  const request = jest
+    .fn()
+    .mockResolvedValueOnce(response({ workflow_runs: firstPage }))
+    .mockResolvedValueOnce(response({ workflow_runs: [completedRun({ id: 123 })] }));
+  await expect(
+    setup(request)({ workflow: "rpm.yml", requestId: "request-1", workflowRevision: revision }),
+  ).resolves.toMatchObject({ id: 123 });
+  expect(request).toHaveBeenNthCalledWith(1, expect.stringContaining("per_page=100&page=1"), {
+    signal: undefined,
+  });
+  expect(request).toHaveBeenNthCalledWith(2, expect.stringContaining("per_page=100&page=2"), {
+    signal: undefined,
+  });
+});
+
 test("cancels an active run when the conductor signal aborts", async () => {
   const controller = new AbortController();
   const request = jest

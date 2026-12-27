@@ -24,7 +24,7 @@ export default async function prepareSmokeJob({
   extraEnv,
   mkdir,
 }) {
-  const namespace = encodeURIComponent(required(environment, "CONDUCTOR_SMOKE_NAMESPACE"));
+  const namespace = required(environment, "CONDUCTOR_SMOKE_NAMESPACE");
   const pvcName = required(environment, "CONDUCTOR_SMOKE_PVC");
   const workspacePvcSubPath = required(environment, "CONDUCTOR_WORKSPACE_PVC_SUBPATH");
   const resultPvcSubPath = required(environment, "CONDUCTOR_SMOKE_RESULT_PVC_SUBPATH");
@@ -39,7 +39,6 @@ export default async function prepareSmokeJob({
   const candidateRelative = path.relative(workspaceRoot, candidateDir).split(path.sep).join("/");
   const resultRelative = path.posix.join(runId, lane.id, `${requestId}-${stage}`);
   const resultFile = path.join(smokeResultRoot, ...resultRelative.split("/"), "validation.json");
-  await mkdir(path.dirname(resultFile), { recursive: true });
   const identity = createSmokeJobIdentity({ runId, lane, stage, requestId, candidateDigest });
   const body = createSmokeJob({
     name: identity.name,
@@ -61,7 +60,8 @@ export default async function prepareSmokeJob({
     args,
     extraEnv,
   });
-  const collectionUrl = `/apis/batch/v1/namespaces/${namespace}/jobs`;
+  await mkdir(path.dirname(resultFile), { recursive: true });
+  const collectionUrl = `/apis/batch/v1/namespaces/${encodeURIComponent(namespace)}/jobs`;
   return {
     namespace,
     name: identity.name,

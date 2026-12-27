@@ -31,6 +31,10 @@
 - Remove an acquired Kubernetes Lease when renewal setup fails.
 - Stop container smoke checks after 30 minutes.
 - Reject workflow candidate output larger than the archive reader limit.
+- Find package workflow runs by exact request ID across result pages.
+- Preserve the latest lane checkpoint when a lane fails.
+- Validate smoke Job paths before creating result directories.
+- Encode Kubernetes namespace paths when reading smoke logs.
 
 ## 24.0.0 — 2026-12-21
 

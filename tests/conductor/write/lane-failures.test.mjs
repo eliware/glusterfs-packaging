@@ -11,8 +11,8 @@ const setup = (reason) => ({
     { status: "fulfilled", value: { changed: true } },
   ],
   checkpoints: { lane2: { changed: true } },
-  stageCheckpoints: new Map([["lane1", { stage: "image" }]]),
-  previous: { checkpoints: { lane1: { previous: true } } },
+  stageCheckpoints: new Map([["lane1", { stage: "image", recoverable: "new" }]]),
+  previous: { checkpoints: { lane1: { stage: "package", previous: true, recoverable: "old" } } },
   runId: "run-1",
   baseImageReference: () => "base",
   baseDigest: () => "sha256:base",
@@ -26,6 +26,7 @@ test("records failed lane checkpoints and notifies the operator", async () => {
   await recordLaneFailures(input);
   expect(input.checkpoints.lane1).toMatchObject({
     stage: "image",
+    recoverable: "new",
     previous: true,
     status: "failed",
     failed_at: "2026-12-27T08:30:00.000Z",

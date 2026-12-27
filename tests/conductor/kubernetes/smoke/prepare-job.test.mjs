@@ -62,4 +62,18 @@ test("rejects missing configuration and invalid node selectors", async () => {
       environment: { ...environment, CONDUCTOR_SMOKE_NODE_SELECTOR: "[]" },
     }),
   ).rejects.toThrow("must be a JSON object");
+  await expect(
+    prepareSmokeJob({
+      ...options,
+      environment: { ...environment, CONDUCTOR_SMOKE_NODE_SELECTOR: "{" },
+    }),
+  ).rejects.toThrow("must be a JSON object");
+});
+
+test("validates a candidate path before creating the result directory", async () => {
+  const mkdir = jest.fn(async () => {});
+  await expect(
+    prepareSmokeJob({ ...options, candidateDir: "/outside/candidate", mkdir }),
+  ).rejects.toThrow("candidateRelative must be a safe relative path");
+  expect(mkdir).not.toHaveBeenCalled();
 });

@@ -25,6 +25,8 @@ const input = () => ({
 
 test("creates a privileged isolated smoke Job with read-only candidate data", () => {
   const job = createSmokeJob({ ...input(), imagePullSecret: "registry-auth" });
+  expect(job.spec.template.spec.volumes[0].persistentVolumeClaim.claimName).toBe("packaging");
+  expect(job.spec.template.spec.volumes[1].persistentVolumeClaim.claimName).toBe("packaging");
   expect(job.spec.template.spec).toMatchObject({
     automountServiceAccountToken: false,
     nodeSelector: { "eliware.org/pool": "disposable-smoke" },

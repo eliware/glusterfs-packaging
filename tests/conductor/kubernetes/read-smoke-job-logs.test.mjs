@@ -22,3 +22,15 @@ test("returns a clear result when the Job has no pod", async () => {
     "smoke Job has no pod log",
   );
 });
+
+test("encodes the namespace in each API path", async () => {
+  const request = jest
+    .fn()
+    .mockResolvedValueOnce({ items: [{ metadata: { name: "smoke-pod" } }] })
+    .mockResolvedValueOnce("log output");
+  await readSmokeJobLogs({ request, namespace: "smoke/team", name: "job" });
+  expect(request.mock.calls.map(([url]) => url)).toEqual([
+    "/api/v1/namespaces/smoke%2Fteam/pods?labelSelector=job-name%3Djob",
+    "/api/v1/namespaces/smoke%2Fteam/pods/smoke-pod/log?container=smoke",
+  ]);
+});

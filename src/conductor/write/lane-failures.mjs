@@ -19,8 +19,8 @@ export default async function recordLaneFailures({
     log(`${lane.id}: failed`, error.split("\n", 1)[0]);
     await notifyFailure(`${lane.id} failed`, result.reason, [{ name: "Run", value: runId }]);
     checkpoints[lane.id] = {
-      ...stageCheckpoints.get(lane.id),
       ...previous.checkpoints[lane.id],
+      ...stageCheckpoints.get(lane.id),
       status: "failed",
       failed_at: now().toISOString(),
       error,

@@ -28,11 +28,16 @@ export default function createRunWait({
     try {
       while (Date.now() - started < timeoutMs) {
         if (signal?.aborted) throw signal.reason || new Error("GitHub Actions wait was cancelled");
-        const response = await request(url, { signal });
-        const payload = await response.json();
-        const run = (payload.workflow_runs || []).find((candidate) =>
-          candidate.display_title?.includes(requestId),
-        );
+        let page = 1;
+        let run;
+        while (!run) {
+          const response = await request(`${url}&page=${page}`, { signal });
+          const payload = await response.json();
+          const runs = payload.workflow_runs || [];
+          run = runs.find((candidate) => candidate.display_title?.endsWith(requestId));
+          if (run || runs.length < 100) break;
+          page += 1;
+        }
         if (run) {
           activeRun = run;
           if (run.head_sha !== workflowRevision)

@@ -28,6 +28,9 @@
 - Remove stale files when staging package source workspaces.
 - Delete the saved package workflow request when GitHub rejects the request.
 - Fail package workflows when Buildx cleanup fails.
+- Remove an acquired Kubernetes Lease when renewal setup fails.
+- Stop container smoke checks after 30 minutes.
+- Reject workflow candidate output larger than the archive reader limit.
 
 ## 24.0.0 — 2026-12-21
 

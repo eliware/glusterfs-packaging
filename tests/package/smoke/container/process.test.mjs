@@ -74,3 +74,25 @@ test("forwards output and reports process errors or missing exit codes", async (
   failedChild.emit("error", new Error("spawn failed"));
   await expect(failed).resolves.toEqual({ code: 1, stdout: "", stderr: "spawn failed" });
 });
+
+test("stops a container smoke process after its time limit", async () => {
+  jest.useFakeTimers();
+  const child = childProcess();
+  child.kill = jest.fn();
+  spawn.mockReturnValueOnce(child);
+  const resultPromise = runContainerProcess({
+    runtime: "docker",
+    image: "image",
+    shellArgs: ["-lc"],
+    script: "true",
+    timeoutMs: 10,
+  });
+  jest.advanceTimersByTime(10);
+  await expect(resultPromise).resolves.toMatchObject({
+    code: 1,
+    stderr: "container smoke process timed out after 10 ms",
+  });
+  expect(child.kill).toHaveBeenCalledWith("SIGTERM");
+  child.emit("exit", 0);
+  jest.useRealTimers();
+});

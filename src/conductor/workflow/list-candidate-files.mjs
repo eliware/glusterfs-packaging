@@ -5,6 +5,8 @@ export default async function listCandidateFiles({
   root,
   current = root,
   files = [],
+  state = { totalBytes: 0 },
+  maximumBytes = 1024 ** 3,
   readdir,
   readFile,
 }) {
@@ -13,9 +15,20 @@ export default async function listCandidateFiles({
     if (entry.isSymbolicLink())
       throw new Error(`candidate contains a symbolic link: ${entry.name}`);
     if (entry.isDirectory())
-      await listCandidateFiles({ root, current: fullPath, files, readdir, readFile });
+      await listCandidateFiles({
+        root,
+        current: fullPath,
+        files,
+        state,
+        maximumBytes,
+        readdir,
+        readFile,
+      });
     else if (entry.isFile()) {
       const data = await readFile(fullPath);
+      if (state.totalBytes + data.length > maximumBytes)
+        throw new Error("candidate output exceeds the 1 GiB size limit");
+      state.totalBytes += data.length;
       files.push({
         name: path.relative(root, fullPath).split(path.sep).join("/"),
         data,

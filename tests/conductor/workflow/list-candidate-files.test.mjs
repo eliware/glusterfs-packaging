@@ -43,3 +43,14 @@ test("rejects links and special files", async () => {
   ).rejects.toThrow("special file");
   expect(readFile).not.toHaveBeenCalled();
 });
+
+test("rejects output that exceeds the archive reader limit", async () => {
+  await expect(
+    listCandidateFiles({
+      root: "/candidate",
+      maximumBytes: 3,
+      readdir: async () => [entry("package.rpm", "file")],
+      readFile: async () => Buffer.from("four"),
+    }),
+  ).rejects.toThrow("size limit");
+});

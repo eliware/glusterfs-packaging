@@ -2,7 +2,7 @@
 
 ## Project
 
-Maintain GlusterFS package builds, signed repositories, runtime images, and release records.
+Maintain @eliware/glusterfs-packaging package builds, signed repositories, runtime images, and release records.
 
 ## Scope and boundaries
 

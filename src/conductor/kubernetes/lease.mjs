@@ -48,18 +48,34 @@ export default async function acquireKubernetesLease({
     };
     await request(endpoint, { method: "PATCH", body: takeover });
   }
-  const stopRenewal = startKubernetesLeaseRenewal({
-    request,
-    endpoint,
-    identity,
-    name,
-    renewEveryMs,
-    controller,
-    setIntervalObject,
-    clearIntervalObject,
-    createSpec: (time, previous) => leaseSpec(identity, durationSeconds, time, previous),
-    timestamp: () => kubernetesTimestamp(now()),
-  });
+  let stopRenewal;
+  try {
+    stopRenewal = startKubernetesLeaseRenewal({
+      request,
+      endpoint,
+      identity,
+      name,
+      renewEveryMs,
+      controller,
+      setIntervalObject,
+      clearIntervalObject,
+      createSpec: (time, previous) => leaseSpec(identity, durationSeconds, time, previous),
+      timestamp: () => kubernetesTimestamp(now()),
+    });
+  } catch (error) {
+    try {
+      await releaseKubernetesLease({
+        request,
+        endpoint,
+        identity,
+        controller,
+        stopRenewal: () => {},
+      });
+    } catch (releaseError) {
+      throw new AggregateError([error, releaseError], `Kubernetes Lease ${name} cleanup failed`);
+    }
+    throw error;
+  }
   return {
     signal: controller.signal,
     release: () => releaseKubernetesLease({ request, endpoint, identity, controller, stopRenewal }),

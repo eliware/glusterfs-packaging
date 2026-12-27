@@ -5,6 +5,7 @@ export default function runContainerProcess({
   image,
   shellArgs,
   script,
+  timeoutMs = 30 * 60 * 1000,
   onStdout = () => {},
   onStderr = () => {},
 }) {
@@ -16,6 +17,23 @@ export default function runContainerProcess({
     );
     let stdout = "";
     let stderr = "";
+    let completed = false;
+    const finish = (result) => {
+      if (completed) return;
+      completed = true;
+      clearTimeout(timer);
+      resolve(result);
+    };
+    const timer = setTimeout(() => {
+      try {
+        child.kill("SIGTERM");
+      } catch {}
+      finish({
+        code: 1,
+        stdout,
+        stderr: `${stderr}container smoke process timed out after ${timeoutMs} ms`,
+      });
+    }, timeoutMs);
     child.stdout.on("data", (chunk) => {
       stdout += chunk;
       onStdout(chunk);
@@ -24,7 +42,7 @@ export default function runContainerProcess({
       stderr += chunk;
       onStderr(chunk);
     });
-    child.once("error", (error) => resolve({ code: 1, stdout, stderr: error.message }));
-    child.once("exit", (code) => resolve({ code: code ?? 1, stdout, stderr }));
+    child.once("error", (error) => finish({ code: 1, stdout, stderr: error.message }));
+    child.once("exit", (code) => finish({ code: code ?? 1, stdout, stderr }));
   });
 }

@@ -174,3 +174,44 @@ test("validates the Lease settings", async () => {
   await firstRenew;
   await active.release();
 });
+
+test("releases a created Lease when renewal setup fails", async () => {
+  const fake = base();
+  await expect(
+    acquireKubernetesLease(
+      input({
+        ...fake,
+        setIntervalObject: () => {
+          throw new Error("timer unavailable");
+        },
+      }),
+    ),
+  ).rejects.toThrow("timer unavailable");
+  expect(fake.current()).toBeNull();
+  expect(fake.request).toHaveBeenCalledWith(
+    expect.stringContaining("/leases/gluster-packaging"),
+    expect.objectContaining({ method: "DELETE" }),
+  );
+});
+
+test("reports Lease cleanup failure after renewal setup fails", async () => {
+  const fake = base();
+  const originalRequest = fake.request.getMockImplementation();
+  fake.request.mockImplementation(async (url, options = {}) => {
+    if (options.method === "DELETE") throw new Error("delete denied");
+    return originalRequest(url, options);
+  });
+  await expect(
+    acquireKubernetesLease(
+      input({
+        ...fake,
+        setIntervalObject: () => {
+          throw new Error("timer unavailable");
+        },
+      }),
+    ),
+  ).rejects.toMatchObject({
+    message: "Kubernetes Lease gluster-packaging cleanup failed",
+    errors: [expect.objectContaining({ message: "timer unavailable" }), expect.any(Error)],
+  });
+});

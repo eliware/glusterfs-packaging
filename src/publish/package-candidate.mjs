@@ -8,7 +8,7 @@ import { repoRoot } from "../lib/values.mjs";
 import { default as runInteractive } from "../lib/run-interactive.mjs";
 import { appendFile, readFile, writeFile } from "node:fs/promises";
 import { default as assertValidationRecord } from "../validation-schema/assert-record.mjs";
-import { default as markPublicationVerified } from "../validation-schema/mark-publication-verified.mjs";
+import { default as markPublicationVerified } from "../validation-schema/publication-status.mjs";
 export default async function publishPackageCandidate(
   mode,
   candidate,

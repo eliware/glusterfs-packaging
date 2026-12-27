@@ -69,7 +69,7 @@ jest.unstable_mockModule("../../src/validation-schema/assert-record.mjs", () => 
     markPublicationVerified: markVerified,
   }))()["assertValidationRecord"],
 }));
-jest.unstable_mockModule("../../src/validation-schema/mark-publication-verified.mjs", () => ({
+jest.unstable_mockModule("../../src/validation-schema/publication-status.mjs", () => ({
   default: (() => ({
     assertValidationRecord: assertRecord,
     markPublicationVerified: markVerified,

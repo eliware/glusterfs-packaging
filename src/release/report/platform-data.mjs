@@ -1,6 +1,6 @@
-import packageRow from "./platform/package.mjs";
-import imageRow from "./platform/image.mjs";
-import countValidationChecks from "./platform-data/validation.mjs";
+import collectPlatformPackages from "./platform-data/packages.mjs";
+import collectPlatformImages from "./platform-data/images.mjs";
+import collectPlatformFailures from "./platform-data/failures.mjs";
 
 const PLATFORM_LABELS = {
   "centos-stream": "CentOS Stream 10",
@@ -10,14 +10,7 @@ const PLATFORM_LABELS = {
   debian: "Debian 12",
   ubuntu: "Ubuntu 24.04",
 };
-const RPM_PLATFORM_IDS = ["centos-stream", "rocky", "alma", "oracle"];
-
 const short = (value) => String(value).slice(0, 12);
-const imageEntries = (result) => Object.values(result.images || {});
-const packageValidation = (result) => result.package?.validation || result.build?.validation;
-function platformForPackage(result) {
-  return result.build?.package_format === "rpm" ? "centos-stream" : result.build?.distribution;
-}
 
 export default function buildPlatformData(results) {
   const platforms = new Map(
@@ -37,48 +30,25 @@ export default function buildPlatformData(results) {
   const versions = new Set();
   const commits = new Set();
   for (const result of results) {
-    if (
-      result.status !== "published" &&
-      result.status !== "fulfilled" &&
-      result.status !== "partial"
-    ) {
-      const lane = result.id || result.lane || "unknown lane";
-      const target = platforms.get(lane.startsWith("epel") ? "centos-stream" : lane.split("-")[0]);
-      (target || platforms.get("centos-stream")).failures.push(result.error || "lane failed");
+    if (!["published", "fulfilled", "partial"].includes(result.status)) {
+      for (const failure of collectPlatformFailures(result))
+        platforms.get(failure.platformId).failures.push(failure.message);
       continue;
     }
-    const platform = platformForPackage(result);
     const build = result.build || {};
-    const packageTargets =
-      build.package_format === "rpm"
-        ? RPM_PLATFORM_IDS.map((id) => platforms.get(id))
-        : [platforms.get(platform)];
-    for (const packageTarget of packageTargets.filter(Boolean)) {
-      packageTarget.packages.push(packageRow(result));
-    }
+    const packages = collectPlatformPackages(result);
+    for (const { platformId, row } of packages.rows) platforms.get(platformId)?.packages.push(row);
     if (build.version) versions.add(`${build.channel || "release"} ${build.version}`);
     if (build.source_commit || result.source_commit)
       commits.add(short(build.source_commit || result.source_commit));
-    const packageCounts = countValidationChecks(packageValidation(result));
-    passedChecks += packageCounts.passed;
-    totalChecks += packageCounts.total;
-    for (const checkpoint of imageEntries(result)) {
-      const image = checkpoint.result || checkpoint;
-      const imageTarget = platforms.get(image.distribution || checkpoint.distribution);
-      if (!imageTarget) continue;
-      const imageCounts = countValidationChecks(
-        image.container_validation || checkpoint.container_validation,
-      );
-      passedChecks += imageCounts.passed;
-      totalChecks += imageCounts.total;
-      imageTarget.images.push(imageRow(checkpoint, build));
-    }
-    for (const failure of result.image_failures || []) {
-      const failureTarget = platforms.get(failure.distribution);
-      (failureTarget || platforms.get("centos-stream")).failures.push(
-        `${failure.distribution}: ${failure.error || "image target failed"}`,
-      );
-    }
+    passedChecks += packages.passed;
+    totalChecks += packages.total;
+    const images = collectPlatformImages(result);
+    for (const { platformId, row } of images.rows) platforms.get(platformId).images.push(row);
+    passedChecks += images.passed;
+    totalChecks += images.total;
+    for (const failure of collectPlatformFailures(result))
+      platforms.get(failure.platformId).failures.push(failure.message);
   }
   return {
     platforms: [...platforms.values()].filter(

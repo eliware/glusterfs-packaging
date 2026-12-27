@@ -9,7 +9,7 @@ import { default as runInteractive } from "../../lib/run-interactive.mjs";
 import { default as tempDir } from "../../lib/temp-dir.mjs";
 import { METADATA_VERSION } from "../../metadata/version/value.mjs";
 import { default as assertValidationRecord } from "../../validation-schema/assert-record.mjs";
-import { default as markPublicationVerified } from "../../validation-schema/mark-publication-verified.mjs";
+import { default as markPublicationVerified } from "../../validation-schema/publication-status.mjs";
 import { default as notifyConductor } from "../../discord-notifier/notify.mjs";
 import { default as generateReleaseReport } from "../../release/report/generate.mjs";
 import { DockerHubRateLimitError } from "../../docker-hub/quota/errors.mjs";

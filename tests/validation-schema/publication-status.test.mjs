@@ -1,5 +1,5 @@
 import { test, expect } from "@jest/globals";
-import method from "../../src/validation-schema/mark-publication-verified.mjs";
+import method from "../../src/validation-schema/publication-status.mjs";
 
 test("marks a record and every distribution as verified", () => {
   const record = { distributions: [{ name: "debian" }, { name: "ubuntu" }] };

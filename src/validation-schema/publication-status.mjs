@@ -1,4 +1,4 @@
-export default function markPublicationVerified(record, detail) {
+export default function applyPublicationStatus(record, detail) {
   const repositoryIntegrity = {
     status: "passed",
     detail: detail || "published metadata and artifact signatures verified",

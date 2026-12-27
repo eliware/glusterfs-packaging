@@ -9,7 +9,7 @@ import {
 } from "@jest/globals";
 import { CONTAINER_CHECKS as m_src_validation_schema_mjs_CONTAINER_CHECKS } from "../../src/validation-schema/checks.mjs";
 import { PACKAGE_CHECKS as m_src_validation_schema_mjs_PACKAGE_CHECKS } from "../../src/validation-schema/checks.mjs";
-import { default as m_src_validation_schema_mjs_markPublicationVerified } from "../../src/validation-schema/mark-publication-verified.mjs";
+import { default as m_src_validation_schema_mjs_markPublicationVerified } from "../../src/validation-schema/publication-status.mjs";
 import { default as m_src_validation_schema_mjs_assertValidationRecord } from "../../src/validation-schema/assert-record.mjs";
 const m_src_validation_schema_mjs_record = (checks, coreField) => ({
   checks: Object.fromEntries(

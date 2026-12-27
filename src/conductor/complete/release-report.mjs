@@ -7,10 +7,17 @@ export default async function publishReleaseReport({
   generateReleaseReport,
   exists,
   log,
+  publicationValidationFailed = false,
 }) {
   try {
     const publicationRoot = env("PUBLISH_ROOT", "/var/eliware/glusterfs-repository");
-    const report = await generateReleaseReport({ runId, results, outputRoot: publicationRoot });
+    const report = await generateReleaseReport({
+      runId,
+      results,
+      outputRoot: publicationRoot,
+      publicationValidationFailed,
+      updateLatest: !publicationValidationFailed,
+    });
     const files = [
       path.join(publicationRoot, "metadata", "runs", runId, "release-card.png"),
       path.join(publicationRoot, "metadata", "runs", runId, "release-report.json"),

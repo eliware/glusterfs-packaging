@@ -71,7 +71,7 @@ export default async function buildRpms() {
     cwd: sourceDir,
     env: buildEnv,
   });
-  await buildSelinuxRpms({ config, selinuxDir, exists, runInteractive });
+  await buildSelinuxRpms({ config, selinuxDir, exists, list: readdir, remove: rm, runInteractive });
   await collectRpmArtifacts({
     directories: [path.join(sourceDir, "extras/LinuxRPM"), selinuxDir],
     outputDir,

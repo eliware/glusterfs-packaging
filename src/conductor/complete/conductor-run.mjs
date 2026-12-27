@@ -46,6 +46,7 @@ export default async function completeConductorRun({
         generateReleaseReport,
         exists,
         log,
+        publicationValidationFailed,
       });
   const { report, failed: reportFailed } = reportResult;
   if (reportFailed) process.exitCode = 1;

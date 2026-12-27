@@ -10,6 +10,8 @@ export default async function generateReleaseReport({
   results,
   outputRoot = "/var/eliware/glusterfs-repository",
   baseUrl = "https://glusterfs.eliware.org",
+  publicationValidationFailed = false,
+  updateLatest = true,
 }) {
   const directory = path.join(outputRoot, "metadata", "runs", runId);
   await mkdir(directory, { recursive: true });
@@ -26,7 +28,7 @@ export default async function generateReleaseReport({
     reportUrl,
     latestCardUrl,
     createReport,
-  } = buildReleaseReportModel({ runId, results, baseUrl });
+  } = buildReleaseReportModel({ runId, results, baseUrl, publicationValidationFailed });
   const html = buildReleaseCardHtml({
     data,
     status,
@@ -47,6 +49,7 @@ export default async function generateReleaseReport({
     runId,
     reportUrl,
     latestCardUrl,
+    updateLatest,
   });
   return {
     cardUrl,

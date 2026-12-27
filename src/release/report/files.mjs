@@ -10,6 +10,7 @@ export default async function writeReleaseReportFiles({
   runId,
   reportUrl,
   latestCardUrl,
+  updateLatest = true,
 }) {
   const htmlPath = path.join(directory, "release-card.html");
   const pngPath = path.join(directory, "release-card.png");
@@ -18,13 +19,14 @@ export default async function writeReleaseReportFiles({
   await renderReleaseCard({ html, pngPath });
   const report = createReport();
   await writeFile(reportPath, `${JSON.stringify(report, null, 2)}\n`);
-  await updateLatestReleaseArtifacts({
-    outputRoot,
-    pngPath,
-    runId,
-    reportUrl,
-    latestCardUrl,
-    copyFile,
-    writeFile,
-  });
+  if (updateLatest)
+    await updateLatestReleaseArtifacts({
+      outputRoot,
+      pngPath,
+      runId,
+      reportUrl,
+      latestCardUrl,
+      copyFile,
+      writeFile,
+    });
 }

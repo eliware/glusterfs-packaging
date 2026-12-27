@@ -35,3 +35,14 @@ test("distinguishes partial and certified reports", () => {
   expect(certified.status).toBe("✓ PASSED · VALIDATION");
   expect(certified.createReport().status).toBe("certified");
 });
+
+test("marks a failed publication check as an attention report", () => {
+  const model = buildReleaseReportModel({
+    runId: "run",
+    baseUrl: "https://example.test",
+    results: [{ status: "fulfilled" }],
+    publicationValidationFailed: true,
+  });
+  expect(model.status).toBe("✕ VALIDATION FAILED");
+  expect(model.createReport().status).toBe("attention");
+});

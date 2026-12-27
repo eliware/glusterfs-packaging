@@ -7,6 +7,8 @@ function createOptions(present) {
     config: { SELINUX_TAG: "main", SELINUX_REPOSITORY: "https://example.test/selinux" },
     selinuxDir: "selinux",
     exists: jest.fn(async () => present),
+    list: jest.fn(async () => ["stale.rpm", "glusterfs-selinux.spec"]),
+    remove: jest.fn(async () => {}),
     runInteractive: jest.fn(async () => {}),
   };
 }
@@ -24,6 +26,9 @@ test("clones the SELinux source before building its packages", async () => {
     ["make", ["rpms"], { cwd: "selinux" }],
     ["make", ["srcrpm"], { cwd: "selinux" }],
   ]);
+  expect(options.remove).toHaveBeenCalledWith(path.join("selinux", "stale.rpm"), {
+    force: true,
+  });
 });
 
 test("uses the existing SELinux source", async () => {
@@ -34,6 +39,9 @@ test("uses the existing SELinux source", async () => {
     ["make", ["rpms"], { cwd: "selinux" }],
     ["make", ["srcrpm"], { cwd: "selinux" }],
   ]);
+  expect(options.remove).toHaveBeenCalledWith(path.join("selinux", "stale.rpm"), {
+    force: true,
+  });
 });
 
 test("stops the build when source preparation fails", async () => {

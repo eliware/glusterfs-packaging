@@ -4,15 +4,28 @@ import completeLaneImage from "../../../../src/conductor/complete/lane/image.mjs
 const setup = (overrides = {}) => ({
   lane: { id: "lane1", sourceCommit: "abc" },
   distribution: "debian",
+  expectedImage: "ghcr.io/eliware/debian12-gluster:11.2",
+  expectedBaseImage: "base",
+  expectedBaseImageDigest: "sha256:base",
+  fields: {
+    image_tag: "ghcr.io/eliware/debian12-gluster:11.2",
+    package_candidate: "p1",
+    package_provenance: "package-prov",
+    base_image: "base",
+    base_image_digest: "sha256:base",
+  },
   imageResultFile: "/work/result.json",
   packageProvenanceUrl: "package-prov",
   publishedCandidate: "p1",
   skipPublication: false,
   readFile: async () =>
     JSON.stringify({
-      image: "repo:tag",
-      digest: "sha256:a",
+      image: "ghcr.io/eliware/debian12-gluster:11.2",
+      digest: `sha256:${"a".repeat(64)}`,
       container_validation: { status: "passed" },
+      source_commit: "abc",
+      distribution: "debian",
+      package_candidate: "p1",
       base_image: "base",
       base_image_digest: "sha256:base",
     }),
@@ -53,4 +66,45 @@ test("rejects image results without container validation", async () => {
   await expect(
     completeLaneImage(setup({ readFile: async () => JSON.stringify({ image: "repo:tag" }) })),
   ).rejects.toThrow("no container validation");
+});
+
+test("rejects an image result with mismatched lane inputs before publication", async () => {
+  const input = setup({
+    readFile: async () =>
+      JSON.stringify({
+        image: "ghcr.io/eliware/debian12-gluster:wrong",
+        digest: `sha256:${"a".repeat(64)}`,
+        container_validation: { status: "passed" },
+      }),
+  });
+  await expect(completeLaneImage(input)).rejects.toThrow(
+    "image result image does not match the lane",
+  );
+  expect(input.writeImageProvenance).not.toHaveBeenCalled();
+});
+
+test("rejects an invalid published image digest", async () => {
+  const input = setup({
+    readFile: async () =>
+      JSON.stringify({
+        image: "ghcr.io/eliware/debian12-gluster:11.2",
+        digest: "sha256:short",
+        container_validation: { status: "passed" },
+        source_commit: "abc",
+        distribution: "debian",
+        package_candidate: "p1",
+        base_image: "base",
+        base_image_digest: "sha256:base",
+      }),
+  });
+  await expect(completeLaneImage(input)).rejects.toThrow("invalid immutable digest");
+  expect(input.writeImageProvenance).not.toHaveBeenCalled();
+});
+
+test("rejects a missing published image digest", async () => {
+  const result = JSON.parse(await setup().readFile("/work/result.json", "utf8"));
+  delete result.digest;
+  const input = setup({ readFile: async () => JSON.stringify(result) });
+  await expect(completeLaneImage(input)).rejects.toThrow("invalid immutable digest");
+  expect(input.writeImageProvenance).not.toHaveBeenCalled();
 });

@@ -1,14 +1,19 @@
 import buildPlatformData from "./platform-data.mjs";
 import createReleaseReportDocument from "./document.mjs";
 
-export default function buildReleaseReportModel({ runId, results, baseUrl }) {
+export default function buildReleaseReportModel({
+  runId,
+  results,
+  baseUrl,
+  publicationValidationFailed = false,
+}) {
   const successful = results.filter(
     (result) => result.status === "published" || result.status === "fulfilled",
   ).length;
   const partial = results.filter((result) => result.status === "partial").length;
-  const failed = results.filter(
-    (result) => !["published", "fulfilled", "partial"].includes(result.status),
-  ).length;
+  const failed =
+    publicationValidationFailed ||
+    results.some((result) => !["published", "fulfilled", "partial"].includes(result.status));
   const data = buildPlatformData(results);
   const packageCount = results.filter(
     (result) =>

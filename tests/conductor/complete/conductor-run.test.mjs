@@ -97,6 +97,9 @@ test("marks required image and publication failures", async () => {
   expect(input.notifyConductor).toHaveBeenCalledWith(
     expect.objectContaining({ status: "failure" }),
   );
+  expect(input.generateReleaseReport).toHaveBeenCalledWith(
+    expect.objectContaining({ publicationValidationFailed: true, updateLatest: false }),
+  );
   process.exitCode = 0;
 });
 

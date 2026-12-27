@@ -21,6 +21,8 @@ test("publishes a report after confirming both report artifacts", async () => {
     runId: "run-1",
     results: input.results,
     outputRoot: "/var/eliware/glusterfs-repository",
+    publicationValidationFailed: false,
+    updateLatest: true,
   });
   expect(input.exists).toHaveBeenCalledTimes(2);
 });

@@ -1,4 +1,9 @@
 export default function resolvePackageBuilder({ lane, env }) {
+  const supportedDistribution =
+    (lane.format === "rpm" && lane.distribution === "epel10") ||
+    (lane.format === "deb" && ["debian", "ubuntu"].includes(lane.distribution));
+  if (!supportedDistribution)
+    throw new Error(`unsupported package lane: ${lane.format}/${lane.distribution}`);
   const workflow = lane.format === "rpm" ? "rpm-package-build.yml" : "deb-package-build.yml";
   const builderImageVariable =
     lane.format === "rpm"

@@ -4,7 +4,12 @@ import recordLaneImageResults from "../../../../src/conductor/record/lane-image-
 
 const setup = (targets = []) => {
   const recordImage = jest.fn(async () => {});
-  const createImageWorkflowFields = jest.fn(async () => ({ packaging_commit: "commit" }));
+  const createImageWorkflowFields = jest.fn(async () => ({
+    image_tag: "ghcr.io/eliware/gluster-debian:1",
+    package_candidate: "p1",
+    package_provenance: "prov",
+    packaging_commit: "commit",
+  }));
   const runLocalImageBuild = jest.fn(async () => ({ imageResultFile: "/work/result.json" }));
   const completeLaneImage = jest.fn(async () => ({
     distribution: "debian",
@@ -81,7 +86,9 @@ test("builds and records selected image targets", async () => {
   expect(input.createImageWorkflowFields).toHaveBeenCalled();
   expect(input.runLocalImageBuild).toHaveBeenCalled();
   expect(input.completeLaneImage).toHaveBeenCalledWith(
-    expect.objectContaining({ packageProvenanceUrl: "prov", publishedCandidate: "p1" }),
+    expect.objectContaining({
+      fields: expect.objectContaining({ package_provenance: "prov", package_candidate: "p1" }),
+    }),
   );
   expect(input.recordLaneImageResultsMock).toHaveBeenCalled();
 });

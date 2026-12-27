@@ -75,3 +75,21 @@ test("renders partial and failed reports with default paths and closes on render
   );
   expect(browser.close).toHaveBeenCalledTimes(6);
 });
+
+test("writes a failed publication report without replacing latest artifacts", async () => {
+  await generateReleaseReport({
+    runId: "run-publication-failed",
+    outputRoot: "/publish-failed",
+    results: [{ status: "fulfilled" }],
+    publicationValidationFailed: true,
+    updateLatest: false,
+  });
+  const report = JSON.parse(
+    await fs.api.readFile(
+      "/publish-failed/metadata/runs/run-publication-failed/release-report.json",
+      "utf8",
+    ),
+  );
+  expect(report.status).toBe("attention");
+  expect(fs.files.has("/publish-failed/metadata/latest-release-card.png")).toBe(false);
+});

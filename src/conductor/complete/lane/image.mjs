@@ -2,8 +2,7 @@ export default async function completeLaneImage({
   lane,
   distribution,
   imageResultFile,
-  packageProvenanceUrl,
-  publishedCandidate,
+  fields,
   skipPublication,
   readFile,
   assertValidationRecord,
@@ -15,6 +14,19 @@ export default async function completeLaneImage({
   const imageResult = JSON.parse(await readFile(imageResultFile, "utf8"));
   if (!imageResult.container_validation)
     throw new Error(`${lane.id}/${distribution}: no container validation result was returned`);
+  const expectedFields = [
+    ["image", fields.image_tag],
+    ["source_commit", lane.sourceCommit],
+    ["distribution", distribution],
+    ["package_candidate", fields.package_candidate],
+    ["base_image", fields.base_image],
+    ["base_image_digest", fields.base_image_digest],
+  ];
+  for (const [field, expected] of expectedFields)
+    if (imageResult[field] !== expected)
+      throw new Error(`${lane.id}/${distribution}: image result ${field} does not match the lane`);
+  if (!skipPublication && !/^sha256:[a-f0-9]{64}$/.test(imageResult.digest || ""))
+    throw new Error(`${lane.id}/${distribution}: image result has an invalid immutable digest`);
   assertValidationRecord(imageResult.container_validation, {
     coreField: "container_core",
     label: `${lane.id}/${distribution} image`,
@@ -25,16 +37,16 @@ export default async function completeLaneImage({
   );
   const provenance = skipPublication
     ? ""
-    : await writeImageProvenance(lane, imageResult, distribution, packageProvenanceUrl);
+    : await writeImageProvenance(lane, imageResult, distribution, fields.package_provenance);
   if (!skipPublication)
-    await recordImage(imageResult, distribution, provenance, baseKey, packageProvenanceUrl);
+    await recordImage(imageResult, distribution, provenance, baseKey, fields.package_provenance);
   return {
     distribution,
     imageResult: { ...imageResult, provenance },
     imageCheckpoint: {
       status: "published",
       source_commit: lane.sourceCommit,
-      package_candidate: publishedCandidate,
+      package_candidate: fields.package_candidate,
       base_image: imageResult.base_image,
       base_image_digest: imageResult.base_image_digest,
       distribution,

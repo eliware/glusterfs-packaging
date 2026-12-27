@@ -202,7 +202,7 @@ test("records the pending workflow before dispatch and Smoke-1 after validation"
 test("selects the DEB workflow and Debian builder digest for Debian lanes", async () => {
   const setupData = setup();
   const debBuilder = `ghcr.io/eliware/glusterfs-debian-bookworm-package-builder@sha256:${"e".repeat(64)}`;
-  setupData.input.lane = { ...lane, format: "deb", suite: "bookworm" };
+  setupData.input.lane = { ...lane, format: "deb", distribution: "debian", suite: "bookworm" };
   setupData.setLane(setupData.input.lane);
   setupData.values.DEBIAN_BUILDER_IMAGE = debBuilder;
   await runPackageWorkflow(setupData.input);
@@ -210,12 +210,21 @@ test("selects the DEB workflow and Debian builder digest for Debian lanes", asyn
     expect.objectContaining({
       workflow: "deb-package-build.yml",
       inputs: expect.objectContaining({
-        target_os: "epel10",
+        target_os: "debian",
         deb_suite: "bookworm",
         builder_image: debBuilder,
       }),
     }),
   );
+});
+
+test("rejects unsupported package distributions before workflow dispatch", async () => {
+  const setupData = setup();
+  setupData.input.lane = { ...lane, format: "deb", suite: "bookworm" };
+  await expect(runPackageWorkflow(setupData.input)).rejects.toThrow(
+    "unsupported package lane: deb/epel10",
+  );
+  expect(setupData.actions.dispatch).not.toHaveBeenCalled();
 });
 
 test("selects the Ubuntu builder image for Ubuntu lanes", async () => {

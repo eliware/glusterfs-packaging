@@ -23,3 +23,20 @@ test("writes report files and updates latest artifacts", async () => {
   expect(fs.files.has("/publish/metadata/runs/run/release-report.json")).toBe(true);
   expect(fs.files.has("/publish/metadata/latest-release-card.png")).toBe(true);
 });
+
+test("keeps failed publication reports out of latest artifacts", async () => {
+  fs.files.clear();
+  await fs.api.mkdir("/publish/metadata/runs/failed-run", { recursive: true });
+  await writeReleaseReportFiles({
+    directory: "/publish/metadata/runs/failed-run",
+    html: "card",
+    createReport: () => ({ status: "attention" }),
+    outputRoot: "/publish",
+    runId: "failed-run",
+    reportUrl: "/failed-report",
+    latestCardUrl: "/latest-card",
+    updateLatest: false,
+  });
+  expect(fs.files.has("/publish/metadata/runs/failed-run/release-report.json")).toBe(true);
+  expect(fs.files.has("/publish/metadata/latest-release-card.png")).toBe(false);
+});

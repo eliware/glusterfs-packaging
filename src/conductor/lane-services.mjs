@@ -15,7 +15,7 @@ import publishLanePackage from "./publish-lane-package.mjs";
 import createImageWorkflowFields from "./image/workflow-fields.mjs";
 import runLocalImageBuild from "./run/local-image-build.mjs";
 import completeLaneImage from "./complete/lane/image.mjs";
-import recordLaneImageResults from "./record-lane-image-results.mjs";
+import recordLaneImageResults from "./record/lane-image-results.mjs";
 import finishLaneResult from "./finish-lane-result.mjs";
 import prepareLaneImagePublication from "./prepare-lane/image-publication.mjs";
 import selectLaneImageJobs from "./select-lane-image-jobs.mjs";

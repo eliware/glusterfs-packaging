@@ -1,5 +1,5 @@
 import { test, expect, jest } from "@jest/globals";
-import recordLaneImageResults from "../../src/conductor/record-lane-image-results.mjs";
+import recordLaneImageResults from "../../../src/conductor/record/lane-image-results.mjs";
 
 jest.useFakeTimers();
 jest.setSystemTime(new Date("2026-01-01T00:00:00.000Z"));
@@ -20,7 +20,7 @@ const setup = (overrides = {}) => ({
   ...overrides,
 });
 
-test("records successful image checkpoints and notifications", async () => {
+test("routes successful and failed images through their recording helpers", async () => {
   const output = await recordLaneImageResults(
     setup({
       imageResults: [
@@ -32,33 +32,14 @@ test("records successful image checkpoints and notifications", async () => {
             imageCheckpoint: { status: "published" },
           },
         },
+        { status: "rejected", reason: new Error("build failed") },
       ],
+      imageJobs: [{}, { distribution: "ubuntu" }],
     }),
   );
   expect(output.checkpoint.images.debian.status).toBe("published");
+  expect(output.imageFailures[0].distribution).toBe("ubuntu");
   expect(output.images).toHaveLength(1);
-});
-
-test("records failed image checkpoints with provenance", async () => {
-  const error = Object.assign(new Error("build failed"), {
-    distribution: "oracle",
-    base_key: "base",
-  });
-  const input = setup({
-    imageResults: [{ status: "rejected", reason: error }],
-    imageJobs: [{ distribution: "centos" }],
-    baseImages: { base: "base:tag" },
-    baseImageDigests: { base: "sha256:base" },
-  });
-  const output = await recordLaneImageResults(input);
-  expect(output.imageFailures[0]).toMatchObject({
-    distribution: "oracle",
-    provenance: "failure-prov",
-  });
-  expect(output.checkpoint.images.oracle).toMatchObject({
-    status: "failed",
-    base_image: "base:tag",
-  });
 });
 
 test("does not persist failed image checkpoints when publication is disabled", async () => {

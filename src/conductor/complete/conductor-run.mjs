@@ -1,4 +1,4 @@
-import path from "node:path";
+import publishReleaseReport from "./release-report.mjs";
 
 export default async function completeConductorRun({
   results,
@@ -37,29 +37,18 @@ export default async function completeConductorRun({
     "run completed",
     `${results.filter((result) => result.status === "fulfilled").length}/${results.length} lanes successful`,
   );
-  let report = null;
-  let reportFailed = false;
-  if (!dryRun) {
-    try {
-      const publicationRoot = env("PUBLISH_ROOT", "/var/eliware/glusterfs-repository");
-      report = await generateReleaseReport({
+  const reportResult = dryRun
+    ? { report: null, failed: false }
+    : await publishReleaseReport({
         runId,
         results: next.runs.at(-1).results,
-        outputRoot: publicationRoot,
+        env,
+        generateReleaseReport,
+        exists,
+        log,
       });
-      const files = [
-        path.join(publicationRoot, "metadata", "runs", runId, "release-card.png"),
-        path.join(publicationRoot, "metadata", "runs", runId, "release-report.json"),
-      ];
-      if (!(await Promise.all(files.map((file) => exists(file)))).every(Boolean))
-        throw new Error("release report artifacts were not written to the publication root");
-      log("release report published", report.cardUrl);
-    } catch (error) {
-      reportFailed = true;
-      log("release report failed", error.message);
-      process.exitCode = 1;
-    }
-  }
+  const { report, failed: reportFailed } = reportResult;
+  if (reportFailed) process.exitCode = 1;
   if (!dryRun) {
     const failed =
       publicationValidationFailed ||

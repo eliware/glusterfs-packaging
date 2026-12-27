@@ -1,6 +1,6 @@
 import { test, expect, jest } from "@jest/globals";
 import runLaneImages from "../../../../src/conductor/run/lane/images.mjs";
-import recordLaneImageResults from "../../../../src/conductor/record-lane-image-results.mjs";
+import recordLaneImageResults from "../../../../src/conductor/record/lane-image-results.mjs";
 
 const setup = (targets = []) => {
   const recordImage = jest.fn(async () => {});

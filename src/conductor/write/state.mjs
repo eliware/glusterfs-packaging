@@ -1,4 +1,5 @@
 import createPublicState from "../public-state.mjs";
+import persistConductorState from "./persist.mjs";
 
 export default async function writeConductorState({
   metadataVersion,
@@ -31,7 +32,10 @@ export default async function writeConductorState({
       },
     ].slice(-30),
   };
-  const publicState = createPublicState(next);
-  if (!dryRun) await atomicWrite(stateFile, JSON.stringify(publicState, null, 2) + "\n");
-  return publicState;
+  return persistConductorState({
+    dryRun,
+    stateFile,
+    atomicWrite,
+    state: createPublicState(next),
+  });
 }

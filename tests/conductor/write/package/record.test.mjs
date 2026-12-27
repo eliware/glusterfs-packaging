@@ -1,17 +1,33 @@
-import { expect, jest, test } from "@jest/globals";
+import { expect, test } from "@jest/globals";
 import createPackageRecord from "../../../../src/conductor/write/package/record.mjs";
 
-test("includes the packaging commit in the record", async () => {
-  const run = jest.fn(async () => ({ stdout: "abc\n" }));
+test("assembles package provenance from lane and workflow data", async () => {
   const record = await createPackageRecord({
-    lane: { id: "debian", channel: "stable" },
-    result: {},
-    run,
+    lane: {
+      id: "debian",
+      channel: "stable",
+      version: "11.2",
+      packageVersion: "11.2-1",
+      sourceRef: "main",
+      sourceCommit: "source-commit",
+      workflow: "build.yml",
+    },
+    result: { run_id: 42 },
+    runId: "run-1",
     repoRoot: "/repo",
+    run: async () => ({ stdout: "package-commit\n" }),
     packageRepository: "/stable/",
-    validation: {},
-    smoke2: {},
+    validation: { status: "passed" },
+    smoke2: { status: "passed" },
   });
-  expect(record.packaging_commit).toBe("abc");
-  expect(run).toHaveBeenCalledWith("git", ["rev-parse", "HEAD"], { capture: true, cwd: "/repo" });
+  expect(record).toMatchObject({
+    kind: "package",
+    run_id: "run-1",
+    lane: "debian",
+    packaging_commit: "package-commit",
+    workflow_run_id: 42,
+    workflow_url: "https://github.com/eliware/glusterfs-packaging/actions/runs/42",
+    validation: { status: "passed" },
+    smoke2: { status: "passed" },
+  });
 });

@@ -1,3 +1,5 @@
+import readPackagingCommit from "./commit.mjs";
+
 export default async function createPackageRecord({
   lane,
   result,
@@ -19,9 +21,7 @@ export default async function createPackageRecord({
     repository: packageRepository,
     provenance: `${packageRepository}provenance.json`,
     source: { ref: lane.sourceRef, commit: lane.sourceCommit },
-    packaging_commit: (
-      await run("git", ["rev-parse", "HEAD"], { capture: true, cwd: repoRoot })
-    ).stdout.trim(),
+    packaging_commit: await readPackagingCommit({ repoRoot, run }),
     workflow: result.workflow || lane.workflow,
     workflow_run_id: result.run_id || null,
     workflow_url: result.run_id

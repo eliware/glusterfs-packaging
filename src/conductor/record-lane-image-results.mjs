@@ -1,3 +1,5 @@
+import notifyImageCheckpoint from "./notify/image-checkpoint.mjs";
+
 export default async function recordLaneImageResults({
   skipPublication,
   lane,
@@ -65,16 +67,7 @@ export default async function recordLaneImageResults({
     };
     await saveStageCheckpoint(lane, checkpoint);
     log(`${lane.id}: image passed`, distribution);
-    await notifyConductor({
-      title: `${lane.id} ${distribution} image checkpoint passed`,
-      description: "Image build, smoke test, provenance, and publication completed.",
-      status: "success",
-      fields: [
-        { name: "Version", value: lane.version },
-        { name: "Image", value: resultImage.image },
-        { name: "Digest", value: `${resultImage.digest.slice(0, 19)}…` },
-      ],
-    });
+    await notifyImageCheckpoint({ lane, distribution, resultImage, notifyConductor });
   }
   return { checkpoint, images, imageFailures };
 }

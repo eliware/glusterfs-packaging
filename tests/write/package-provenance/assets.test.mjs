@@ -47,22 +47,6 @@ test("continues when generated assets are absent", async () => {
   ).resolves.toEqual([]);
 });
 
-test.each([
-  ["", "/file"],
-  ["label", ""],
-])("rejects invalid supplied assets", async (...asset) => {
-  await expect(
-    stagePackageProvenanceAssets({
-      outputDir: "/output",
-      stagedAssets: "/stage/assets",
-      assets: [asset],
-      list: jest.fn().mockResolvedValue([]),
-      copy: jest.fn(),
-      pathAccess: jest.fn(),
-    }),
-  ).rejects.toThrow("--asset requires LABEL FILE");
-});
-
 test("rejects a supplied asset that duplicates an existing staged name", async () => {
   await expect(
     stagePackageProvenanceAssets({

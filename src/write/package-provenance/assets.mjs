@@ -1,4 +1,5 @@
 import path from "node:path";
+import validatePackageProvenanceAssets from "./asset-inputs.mjs";
 
 export default async function stagePackageProvenanceAssets({
   outputDir,
@@ -8,6 +9,7 @@ export default async function stagePackageProvenanceAssets({
   copy,
   pathAccess,
 }) {
+  assets = validatePackageProvenanceAssets(assets);
   const suppliedNames = new Set(assets.map(([, file]) => path.basename(file)));
   try {
     for (const name of await list(path.join(outputDir, "assets")))
@@ -16,8 +18,7 @@ export default async function stagePackageProvenanceAssets({
   } catch {
     // Continue when the output directory has no generated assets.
   }
-  for (const [label, file] of assets) {
-    if (!label || !file) throw new Error("--asset requires LABEL FILE");
+  for (const [, file] of assets) {
     const destination = path.join(stagedAssets, path.basename(file));
     if (
       await pathAccess(destination)

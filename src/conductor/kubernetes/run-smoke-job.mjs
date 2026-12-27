@@ -1,6 +1,7 @@
 import prepareSmokeJob from "./smoke/prepare-job.mjs";
 import waitForSmokeJob from "./smoke/wait-job.mjs";
 import collectSmokeJobResult from "./smoke/collect-result.mjs";
+import createSmokeRequestWithTimeout from "./smoke/request-timeout.mjs";
 export default async function runKubernetesSmokeJob({
   request,
   environment,
@@ -21,6 +22,7 @@ export default async function runKubernetesSmokeJob({
   sleep,
   now,
   timeoutMs,
+  apiTimeoutMs = 30_000,
   log = console.warn,
   signal,
 }) {
@@ -41,17 +43,18 @@ export default async function runKubernetesSmokeJob({
     mkdir,
   });
   const { identity, name, namespace, body, collectionUrl, jobUrl, resultFile } = prepared;
+  const requestWithTimeout = createSmokeRequestWithTimeout(request, apiTimeoutMs);
   let failure;
   let validation;
   let deleteJob = false;
   try {
     try {
-      await request(collectionUrl, { method: "POST", body, signal });
+      await requestWithTimeout(collectionUrl, { method: "POST", body, signal });
       deleteJob = true;
     } catch (createError) {
       let existing;
       try {
-        existing = await request(jobUrl, { signal });
+        existing = await requestWithTimeout(jobUrl, { signal });
       } catch {
         throw createError;
       }
@@ -62,13 +65,20 @@ export default async function runKubernetesSmokeJob({
       deleteJob = true;
       log(`[conductor] resuming smoke Job ${name}`);
     }
-    await waitForSmokeJob({ request, jobUrl, signal, sleep, timeoutMs, now });
+    await waitForSmokeJob({
+      request: requestWithTimeout,
+      jobUrl,
+      signal,
+      sleep,
+      timeoutMs,
+      now,
+    });
   } catch (error) {
     failure = error;
   }
   try {
     validation = await collectSmokeJobResult({
-      request,
+      request: requestWithTimeout,
       namespace,
       name,
       lane,
@@ -84,7 +94,7 @@ export default async function runKubernetesSmokeJob({
   } finally {
     if (deleteJob) {
       try {
-        await request(jobUrl, {
+        await requestWithTimeout(jobUrl, {
           method: "DELETE",
           body: {
             apiVersion: "v1",

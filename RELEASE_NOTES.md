@@ -61,6 +61,8 @@
 - Keep writable smoke results outside candidate paths.
 - Reject candidate archives with invalid data boundaries.
 - Add Rocky, Alma, and Oracle to the supported platform keywords.
+- Preserve package versions and candidate IDs during catalog rebuilds.
+- Bound Kubernetes API requests during smoke Jobs.
 - Describe Smoke-2 as a Kubernetes Job in the pipeline guides.
 
 ## 24.0.0 — 2026-12-21

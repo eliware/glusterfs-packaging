@@ -10,6 +10,7 @@ export default function mergePackageRecords({
       item.package?.distribution,
       item.package?.suite,
       item.package?.version,
+      item.candidate,
       item.version,
     ]
       .filter(Boolean)

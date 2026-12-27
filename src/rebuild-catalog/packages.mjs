@@ -10,7 +10,15 @@ export default function selectCatalogPackages(stableRecords, previewRecords) {
     return [...selected.values()];
   };
   const packageKey = (record) =>
-    [record.channel, record.package?.format, record.package?.distribution, record.version]
+    [
+      record.channel,
+      record.package?.format,
+      record.package?.distribution,
+      record.package?.suite,
+      record.package?.version,
+      record.candidate,
+      record.version,
+    ]
       .filter(Boolean)
       .join(":");
   const packages = uniqueNewest(packageRecords, packageKey).sort(newestFirst);

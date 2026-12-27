@@ -59,3 +59,19 @@ test("breaks equal timestamps in a stable order", () => {
     selectCatalogPackages([second, first], []).packages[0],
   );
 });
+
+test("keeps package catalog records with distinct suite and package versions", () => {
+  const bookworm = {
+    channel: "preview",
+    version: "11.2",
+    candidate: "debian-rolling-11.2-a",
+    built: "2026-12-27T10:00:00Z",
+    package: { format: "deb", distribution: "debian", suite: "bookworm", version: "11.2-1" },
+  };
+  const trixie = {
+    ...bookworm,
+    candidate: "debian-rolling-11.2-b",
+    package: { ...bookworm.package, suite: "trixie", version: "11.2-2" },
+  };
+  expect(selectCatalogPackages([], [bookworm, trixie]).packages).toHaveLength(2);
+});

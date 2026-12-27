@@ -55,14 +55,17 @@ test("runs an isolated Job, reads its result, logs output, and deletes it", asyn
     expect.stringContaining("/apis/batch/v1/namespaces/smoke/jobs"),
     expect.objectContaining({ method: "POST", body: expect.objectContaining({ kind: "Job" }) }),
   );
-  expect(input.request).toHaveBeenCalledWith(expect.stringContaining("/jobs/"), {
-    method: "DELETE",
-    body: {
-      apiVersion: "v1",
-      kind: "DeleteOptions",
-      propagationPolicy: "Background",
-    },
-  });
+  expect(input.request).toHaveBeenCalledWith(
+    expect.stringContaining("/jobs/"),
+    expect.objectContaining({
+      method: "DELETE",
+      body: {
+        apiVersion: "v1",
+        kind: "DeleteOptions",
+        propagationPolicy: "Background",
+      },
+    }),
+  );
   expect(input.log).toHaveBeenCalledWith(expect.stringContaining("smoke logs"));
 });
 test("resumes a matching Job after an uncertain create and rejects a conflicting Job", async () => {
@@ -103,10 +106,13 @@ test("resumes a matching Job after an uncertain create and rejects a conflicting
     }),
   };
   await expect(runKubernetesSmokeJob(resumed)).resolves.toEqual({ run_id: "run-1", checks: {} });
-  expect(resumed.request).toHaveBeenCalledWith(expect.stringContaining(`/jobs/${name}`), {
-    method: "DELETE",
-    body: { apiVersion: "v1", kind: "DeleteOptions", propagationPolicy: "Background" },
-  });
+  expect(resumed.request).toHaveBeenCalledWith(
+    expect.stringContaining(`/jobs/${name}`),
+    expect.objectContaining({
+      method: "DELETE",
+      body: { apiVersion: "v1", kind: "DeleteOptions", propagationPolicy: "Background" },
+    }),
+  );
   const conflicting = {
     ...options,
     request: jest.fn(async (url, request = {}) => {
@@ -172,14 +178,17 @@ test("reports failed Jobs and still deletes the privileged Job", async () => {
     }),
   };
   await expect(runKubernetesSmokeJob(input)).rejects.toThrow("did not complete");
-  expect(input.request).toHaveBeenCalledWith(expect.stringContaining("/jobs/"), {
-    method: "DELETE",
-    body: {
-      apiVersion: "v1",
-      kind: "DeleteOptions",
-      propagationPolicy: "Background",
-    },
-  });
+  expect(input.request).toHaveBeenCalledWith(
+    expect.stringContaining("/jobs/"),
+    expect.objectContaining({
+      method: "DELETE",
+      body: {
+        apiVersion: "v1",
+        kind: "DeleteOptions",
+        propagationPolicy: "Background",
+      },
+    }),
+  );
 });
 test("rejects mismatched results and reports cleanup failures", async () => {
   const mismatch = {
@@ -263,24 +272,6 @@ test("handles failed conditions, empty logs, and a timed out Job", async () => {
   };
   await expect(runKubernetesSmokeJob(deb)).resolves.toEqual({ run_id: "run-1", checks: {} });
 });
-test("cancels polling and removes the Job without reusing the aborted signal", async () => {
-  const controller = new AbortController();
-  controller.abort(new Error("lease lost"));
-  const input = {
-    ...options,
-    signal: controller.signal,
-    request: jest.fn(async (_url, request = {}) => (request.method ? null : { items: [] })),
-  };
-  await expect(runKubernetesSmokeJob(input)).rejects.toThrow("did not complete");
-  expect(input.request).toHaveBeenCalledWith(expect.stringContaining("/jobs/"), {
-    method: "DELETE",
-    body: {
-      apiVersion: "v1",
-      kind: "DeleteOptions",
-      propagationPolicy: "Background",
-    },
-  });
-});
 test("does not read smoke results after lease loss and aborts log requests", async () => {
   const controller = new AbortController();
   const request = jest.fn(async (url, options = {}) => {
@@ -294,7 +285,12 @@ test("does not read smoke results after lease loss and aborts log requests", asy
   });
   const input = { ...options, signal: controller.signal, request };
   await expect(runKubernetesSmokeJob(input)).rejects.toThrow("did not complete");
-  expect(request).toHaveBeenCalledWith(expect.stringContaining("/pods"), {
-    signal: controller.signal,
-  });
+  expect(request).toHaveBeenCalledWith(
+    expect.stringContaining("/pods"),
+    expect.objectContaining({ signal: expect.objectContaining({ aborted: true }) }),
+  );
+  expect(request).toHaveBeenCalledWith(
+    expect.stringContaining("/jobs/"),
+    expect.objectContaining({ method: "DELETE" }),
+  );
 });

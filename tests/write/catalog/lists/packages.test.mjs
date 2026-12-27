@@ -44,3 +44,17 @@ test("keeps package suites and package versions as separate records", () => {
     mergePackageRecords({ stableRecords: [bookworm, trixie], previewRecords: [] }),
   ).toHaveLength(2);
 });
+
+test("keeps package candidate identities separate", () => {
+  const first = {
+    channel: "preview",
+    candidate: "debian-rolling-11.2-a",
+    package: { format: "deb", distribution: "debian", suite: "bookworm", version: "11.2-1" },
+    version: "11.2",
+    built: "2026-12-27T10:00:00Z",
+  };
+  const second = { ...first, candidate: "debian-rolling-11.2-b" };
+  expect(mergePackageRecords({ stableRecords: [], previewRecords: [first, second] })).toHaveLength(
+    2,
+  );
+});

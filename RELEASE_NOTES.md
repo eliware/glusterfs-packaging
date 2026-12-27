@@ -8,6 +8,7 @@
 - Use lowercase eliware project names in reader-facing text.
 - Remove the obsolete syntax-check command.
 - Add platform keywords for CentOS Stream, Debian, and Ubuntu.
+- Document environment variable names, defaults, and required status in `.env.example`.
 - Send Knit push and version tag events without deployment targets.
 - Add a conductor container based on the shared CentOS Stream 10 Node.js 26 image.
 - Publish a versioned conductor image from the GHCR release workflow.

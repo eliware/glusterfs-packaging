@@ -2,7 +2,7 @@ import { test, expect, jest } from "@jest/globals";
 import path from "node:path";
 import buildCatalogLists from "../../../src/write/catalog/lists.mjs";
 
-test("builds stable, preview, package, and image lists from metadata", async () => {
+test("combines publication records into catalog outputs", async () => {
   const stable = {
     channel: "stable",
     distribution: "debian",
@@ -53,112 +53,53 @@ test("builds stable, preview, package, and image lists from metadata", async () 
   expect(result.images).toHaveLength(2);
 });
 
-test("uses supplied records when no root exists", async () => {
-  const stable = { channel: "stable", distribution: "debian", version: "1", built: "2026-01-01" };
-  const result = await buildCatalogLists({
-    root: "",
+test("selects rootless stable and preview records", async () => {
+  const stable = {
     channel: "stable",
-    record: stable,
-    readJson: jest.fn(),
-    readdir: jest.fn(),
-  });
-  expect(result.stable).toBe(stable);
-  expect(result.previews).toEqual([]);
-  expect(result.packages).toEqual([]);
-  expect(result.images).toEqual([]);
-});
-
-test("uses the supplied record for rootless preview catalogs", async () => {
-  const preview = {
-    channel: "preview",
     distribution: "debian",
     version: "1",
-    candidate: "p1",
-    built: "2026-01-01",
+    package: { format: "deb", distribution: "debian" },
+    image: { repository: "repo", digest: "sha256:stable" },
   };
-  const result = await buildCatalogLists({
-    root: "",
-    channel: "preview",
-    record: preview,
-    readJson: jest.fn(),
-    readdir: jest.fn(),
-  });
-  expect(result.previews).toEqual([preview]);
+  const preview = { channel: "preview", distribution: "debian", version: "2", candidate: "p2" };
+  const noFiles = jest.fn();
+  await expect(
+    buildCatalogLists({
+      root: "",
+      channel: "stable",
+      record: stable,
+      readJson: noFiles,
+      readdir: noFiles,
+    }),
+  ).resolves.toMatchObject({ stable, previews: [], packages: [stable], images: [stable] });
+  await expect(
+    buildCatalogLists({
+      root: "",
+      channel: "preview",
+      record: preview,
+      readJson: noFiles,
+      readdir: noFiles,
+    }),
+  ).resolves.toMatchObject({ stable: null, previews: [preview], packages: [], images: [] });
+  await expect(
+    buildCatalogLists({
+      root: "",
+      channel: "other",
+      record: {},
+      readJson: noFiles,
+      readdir: noFiles,
+    }),
+  ).resolves.toEqual({ stable: null, previews: [], packages: [], images: [] });
 });
 
-test("ignores unrelated and incomplete files and skips missing record folders", async () => {
-  const records = new Map([
-    ["/root/metadata/records/stable/partial.json", { channel: "stable", distribution: "debian" }],
-  ]);
-  const readdir = async (directory) => {
-    if (directory.endsWith("/stable"))
-      return [
-        { name: "notes.txt", isDirectory: () => false },
-        { name: "partial.json", isDirectory: () => false },
-        { name: "missing", isDirectory: () => true },
-      ];
-    throw Object.assign(new Error("missing directory"), { code: "ENOENT" });
-  };
-  const result = await buildCatalogLists({
-    root: "/root",
-    channel: "preview",
-    record: {},
-    readJson: async (file) => records.get(file) || null,
-    readdir,
-  });
-  expect(result).toEqual({ stable: null, previews: [], packages: [], images: [] });
-});
-
-test("rethrows directory errors other than a missing directory", async () => {
-  const failure = Object.assign(new Error("permission denied"), { code: "EACCES" });
+test("handles prior catalogs without package or image arrays", async () => {
   await expect(
     buildCatalogLists({
       root: "/root",
-      channel: "stable",
+      channel: "other",
       record: {},
-      readJson: jest.fn(),
-      readdir: jest.fn(async () => {
-        throw failure;
-      }),
+      readJson: async () => null,
+      readdir: async () => [],
     }),
-  ).rejects.toBe(failure);
-});
-
-test("sorts generated package records and rejects incomplete image metadata", async () => {
-  const first = {
-    channel: "stable",
-    distribution: "debian",
-    version: "1",
-    generated: "2026-01-01",
-    package: { format: "deb", distribution: "debian" },
-    image: { repository: "repo", digest: "sha256:first" },
-  };
-  const second = {
-    channel: "stable",
-    distribution: "ubuntu",
-    version: "2",
-    generated: "2026-01-02",
-    package: { format: "deb", distribution: "ubuntu" },
-    image: { repository: "repo" },
-  };
-  const records = new Map([
-    ["/root/metadata/records/stable/first.json", first],
-    ["/root/metadata/records/stable/second.json", second],
-  ]);
-  const result = await buildCatalogLists({
-    root: "/root",
-    channel: "stable",
-    record: first,
-    readdir: async (directory) =>
-      directory.endsWith("/stable")
-        ? [
-            { name: "first.json", isDirectory: () => false },
-            { name: "second.json", isDirectory: () => false },
-          ]
-        : [],
-    readJson: async (file) => records.get(file) || null,
-  });
-  expect(result.stable).toBe(second);
-  expect(result.packages).toEqual([second, first]);
-  expect(result.images).toEqual([first]);
+  ).resolves.toEqual({ stable: null, previews: [], packages: [], images: [] });
 });

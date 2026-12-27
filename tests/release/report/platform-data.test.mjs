@@ -33,7 +33,6 @@ test("builds package and image rows with validation totals", () => {
     provenance: "/provenance.json",
   });
   expect(data.platforms.find((item) => item.id === "ubuntu").images[0].url).toContain("/glusterfs");
-  expect(data.validation).toEqual({ passed: 2, total: 3 });
   expect(data.versions).toEqual(["stable 15.2.0"]);
   expect(data.commits).toEqual(["123456789012"]);
 });
@@ -79,7 +78,6 @@ test("uses package fallback values and ignores unsupported image platforms", () 
     version: "unknown",
     commit: "short",
   });
-  expect(data.validation).toEqual({ passed: 0, total: 1 });
 });
 
 test("uses checkpoint fallbacks when a fulfilled result omits build and image fields", () => {

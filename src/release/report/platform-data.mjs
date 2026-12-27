@@ -1,5 +1,6 @@
 import packageRow from "./platform/package.mjs";
 import imageRow from "./platform/image.mjs";
+import countValidationChecks from "./platform-data/validation.mjs";
 
 const PLATFORM_LABELS = {
   "centos-stream": "CentOS Stream 10",
@@ -14,15 +15,6 @@ const RPM_PLATFORM_IDS = ["centos-stream", "rocky", "alma", "oracle"];
 const short = (value) => String(value).slice(0, 12);
 const imageEntries = (result) => Object.values(result.images || {});
 const packageValidation = (result) => result.package?.validation || result.build?.validation;
-const checks = (validation) => Object.values(validation?.checks || {});
-const checkCounts = (validation) => {
-  const values = checks(validation);
-  return {
-    passed: values.filter((check) => check?.status === "passed").length,
-    total: values.length,
-  };
-};
-
 function platformForPackage(result) {
   return result.build?.package_format === "rpm" ? "centos-stream" : result.build?.distribution;
 }
@@ -67,14 +59,14 @@ export default function buildPlatformData(results) {
     if (build.version) versions.add(`${build.channel || "release"} ${build.version}`);
     if (build.source_commit || result.source_commit)
       commits.add(short(build.source_commit || result.source_commit));
-    const packageCounts = checkCounts(packageValidation(result));
+    const packageCounts = countValidationChecks(packageValidation(result));
     passedChecks += packageCounts.passed;
     totalChecks += packageCounts.total;
     for (const checkpoint of imageEntries(result)) {
       const image = checkpoint.result || checkpoint;
       const imageTarget = platforms.get(image.distribution || checkpoint.distribution);
       if (!imageTarget) continue;
-      const imageCounts = checkCounts(
+      const imageCounts = countValidationChecks(
         image.container_validation || checkpoint.container_validation,
       );
       passedChecks += imageCounts.passed;

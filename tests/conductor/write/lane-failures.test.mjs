@@ -53,3 +53,11 @@ test("records string failures with a plain error summary", async () => {
   expect(input.checkpoints.lane1.failed_at).toMatch(/^\d{4}-\d\d-\d\dT/);
   expect(input.log).toHaveBeenCalledWith("lane1: failed", "failed");
 });
+
+test("records a failed lane without prior or stage checkpoints", async () => {
+  const input = setup(new Error("lane failed"));
+  input.previous = { checkpoints: {} };
+  input.stageCheckpoints = new Map();
+  await recordLaneFailures(input);
+  expect(input.checkpoints.lane1).toMatchObject({ status: "failed", source_commit: "abc" });
+});

@@ -55,6 +55,9 @@
 - Read failed smoke Job logs after the conductor signal aborts.
 - Check Lease expiry with the API clock.
 - Updated conductor image guidance states the matching version tag rule.
+- Reject GitHub redirects that use HTTP.
+- Clean package source checkouts before staging workspace files.
+- Set the conductor result from current run outcomes.
 - Describe Smoke-2 as a Kubernetes Job in the pipeline guides.
 
 ## 24.0.0 — 2026-12-21

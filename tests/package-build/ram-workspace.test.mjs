@@ -20,6 +20,7 @@ test("copies a matching RPM checkout and cache into RAM without fetching", async
   const options = dependencies();
   await stageRamWorkspace(options);
   expect(options.execute.mock.calls).toEqual([
+    ["git", ["-C", "/checkout", "clean", "-fdx"]],
     ["rsync", ["-a", "--delete", "/checkout/", `${path.join("/workspace", "source-main")}/`]],
     ["rsync", ["-a", "/cache-disk/", `${path.join("/workspace", "ccache")}/`]],
   ]);

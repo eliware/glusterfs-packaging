@@ -76,3 +76,18 @@ test("rejects a response without stable release tags", async () => {
   const input = setup({ run: async () => ({ stdout: "[]" }) });
   await expect(resolveUpstreamInputs(input)).rejects.toThrow("no stable GlusterFS release found");
 });
+
+test("orders two digit minor versions numerically", async () => {
+  const input = setup({
+    run: async (_command, args) =>
+      args[0] === "--fail"
+        ? {
+            stdout: JSON.stringify([
+              { tag_name: "v11.2", draft: false, prerelease: false },
+              { tag_name: "v11.10", draft: false, prerelease: false },
+            ]),
+          }
+        : { stdout: `${commit}\n` },
+  });
+  await expect(resolveUpstreamInputs(input)).resolves.toMatchObject({ stableTag: "v11.10" });
+});

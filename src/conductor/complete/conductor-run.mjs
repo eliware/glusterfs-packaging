@@ -5,6 +5,7 @@ export default async function completeConductorRun({
   lanes,
   next,
   publicationValidationFailed,
+  publicationErrors = [],
   runId,
   dryRun,
   env,
@@ -14,15 +15,13 @@ export default async function completeConductorRun({
   exists,
   notifyConductor,
 }) {
-  if (
-    results.some(
-      (result, index) =>
-        result.status === "rejected" ||
-        (result.status === "fulfilled" &&
-          hasRequiredImageFailure(lanes[index], result.value.image_failures)),
-    )
-  )
-    process.exitCode = 1;
+  const laneFailed = results.some(
+    (result, index) =>
+      result.status === "rejected" ||
+      (result.status === "fulfilled" &&
+        hasRequiredImageFailure(lanes[index], result.value.image_failures)),
+  );
+  if (laneFailed || publicationErrors.length) process.exitCode = 1;
   log(
     "lane summary",
     results
@@ -52,9 +51,7 @@ export default async function completeConductorRun({
   if (reportFailed) process.exitCode = 1;
   if (!dryRun) {
     const failed =
-      publicationValidationFailed ||
-      process.exitCode === 1 ||
-      results.some((result) => result.status === "rejected");
+      publicationValidationFailed || publicationErrors.length > 0 || laneFailed || reportFailed;
     const partial = results.some(
       (result) => result.status === "fulfilled" && result.value.status === "partial",
     );
@@ -92,9 +89,9 @@ export default async function completeConductorRun({
     `run=${runId} lanes=${results.filter((result) => result.status === "fulfilled").length}/${results.length}`,
   );
   const successful =
-    !results.some((result) => result.status === "rejected") && process.exitCode !== 1;
+    !laneFailed && !publicationErrors.length && !publicationValidationFailed && !reportFailed;
   return {
     successful,
-    publicationReady: successful && !publicationValidationFailed && !reportFailed,
+    publicationReady: successful,
   };
 }

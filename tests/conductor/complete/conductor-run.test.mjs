@@ -115,3 +115,27 @@ test("notifies about a rejected lane without result details", async () => {
   );
   process.exitCode = 0;
 });
+
+test("does not use a prior process exit code as this run's result", async () => {
+  process.exitCode = 1;
+  const input = setup();
+  await expect(completeConductorRun(input)).resolves.toMatchObject({
+    successful: true,
+    publicationReady: true,
+  });
+  expect(input.notifyConductor).toHaveBeenCalledWith(
+    expect.objectContaining({ status: "success" }),
+  );
+  process.exitCode = 0;
+});
+
+test("marks current publication queue failures as unsuccessful", async () => {
+  process.exitCode = 0;
+  await expect(
+    completeConductorRun(setup({ publicationErrors: [{ label: "image" }] })),
+  ).resolves.toMatchObject({
+    successful: false,
+    publicationReady: false,
+  });
+  process.exitCode = 0;
+});

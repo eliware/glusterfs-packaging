@@ -168,3 +168,15 @@ test("restores API authorization after a redirect returns to GitHub", async () =
     "Bearer test-token",
   ]);
 });
+
+test("rejects redirects that downgrade to HTTP", async () => {
+  const fetchObject = jest.fn(async () => ({
+    ok: false,
+    status: 302,
+    headers: { get: (name) => (name === "location" ? "http://assets.example/file.zip" : null) },
+  }));
+  await expect(setup(fetchObject).resolveWorkflowRevision("main")).rejects.toThrow(
+    "redirects must use HTTPS",
+  );
+  expect(fetchObject).toHaveBeenCalledTimes(1);
+});

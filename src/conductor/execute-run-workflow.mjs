@@ -83,6 +83,7 @@ export default async function executeRunWorkflow({
     lanes,
     next,
     publicationValidationFailed: publicationFailed,
+    publicationErrors,
     runId,
     dryRun,
     env: services.env,

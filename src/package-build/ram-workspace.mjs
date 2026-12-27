@@ -32,8 +32,8 @@ export default async function stageRamWorkspace({
   if (current !== sourceCommit) {
     await git(["fetch", "--depth", "1", "origin", sourceCommit]);
     await git(["reset", "--hard", "FETCH_HEAD"]);
-    await git(["clean", "-fdx"]);
   }
+  await git(["clean", "-fdx"]);
   const destination = path.join(workspace, format === "rpm" ? "source-main" : "source");
   const cache = path.join(workspace, "ccache");
   await makeDirectory(destination, { recursive: true });

@@ -1,6 +1,10 @@
 import { test, expect } from "@jest/globals";
-import method from "../../src/conductor-status/progress.mjs";
-import { default as formatStatusProgress } from "../../src/conductor-status/progress.mjs";
+import formatStatusProgress from "../../src/conductor-status/progress.mjs";
 
-test("exports the progress formatter through the public module", () =>
-  expect(formatStatusProgress).toBe(method));
+test("formats build progress and image log counts", () => {
+  expect(formatStatusProgress({ percent: 42, eta: "3m", log: "120/8533" })).toBe(
+    "42% eta=3m log=120/8533",
+  );
+  expect(formatStatusProgress({ image_log: "12/40" })).toBe("image-log=12/40");
+  expect(formatStatusProgress({})).toBe("0% eta=pending log=0/0");
+});

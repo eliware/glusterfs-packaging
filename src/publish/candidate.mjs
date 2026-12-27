@@ -17,6 +17,7 @@ import publishFullCandidateCatalog from "./candidate/full-catalog.mjs";
 import publishPackageCatalog from "./candidate/package/catalog.mjs";
 import readCandidateOptions from "./candidate/options.mjs";
 import publishCandidatePackages from "./candidate/package/artifacts.mjs";
+import withCandidatePublicationLock from "./candidate/lock.mjs";
 export default async function publishCandidate() {
   const {
     candidate,
@@ -58,81 +59,82 @@ export default async function publishCandidate() {
   const removeMisplacedDebPreview = () => removeMisplacedDebPreviewFromRoot(retentionOptions);
   const removeExpiredPreviewGenerations = () =>
     removeExpiredPreviewGenerationsFromRoot(retentionOptions);
-  const releaseLock = await acquirePublicationLock(publishRoot);
-  try {
-    await mkdir(path.join(publishRoot, "keys"), {
-      recursive: true,
-    });
-    await mkdir(path.join(publishRoot, "metadata"), {
-      recursive: true,
-    });
-    await mkdir(generationRoot, {
-      recursive: true,
-    });
-    const validationFile = await publishCandidatePackages({
-      candidate,
-      containerValidationFile: env("CONTAINER_VALIDATION_FILE", ""),
-      copyOptional,
-      copyProvenance,
-      copyRelease,
-      debRoot,
-      distribution,
-      suite,
-      env,
-      exists,
-      mode,
-      readdir,
-      releaseTarget,
-      rpmDir,
-      switchTarget,
-      version,
-    });
-    const containerValidationFile = env("CONTAINER_VALIDATION_FILE", "");
-    if (mode === "preview") await removeExpiredPreviewGenerations();
-    if (!rpmOnly && !packageOnly)
-      await publishFullCandidateCatalog({
-        candidate,
-        containerValidationFile,
-        digest,
-        generation,
-        image,
-        mode,
-        provenanceUrl,
-        publishRoot,
-        repoRoot,
-        removeMisplacedDebPreview,
-        runInteractive,
-        validationFile,
-        version,
-        env,
+  await withCandidatePublicationLock({
+    publishRoot,
+    acquireLock: acquirePublicationLock,
+    publish: async () => {
+      await mkdir(path.join(publishRoot, "keys"), {
+        recursive: true,
       });
-    if (packageOnly)
-      await publishPackageCatalog({
-        candidate,
-        generation,
-        mode,
-        packageFormat,
-        provenanceUrl,
-        publishRoot,
-        repoRoot,
-        runInteractive,
-        validationFile: env("VALIDATION_FILE", ""),
-        version,
-        env,
+      await mkdir(path.join(publishRoot, "metadata"), {
+        recursive: true,
       });
-    await copyOptional(
-      path.join(repoRoot, "artifacts/keys/RPM-GPG-KEY-ELIWARE-GLUSTER"),
-      path.join(publishRoot, "keys/RPM-GPG-KEY-ELIWARE-GLUSTER"),
-    );
-    await writeGenerationRecord();
-    await writeActiveGeneration({
-      metadataPath: path.join(publishRoot, "metadata/active-generation.json"),
-      generation,
-    });
-    console.log(
-      `${rpmOnly ? "Published RPM candidate" : "Published candidate"} ${candidate} as generation ${generation}`,
-    );
-  } finally {
-    await releaseLock();
-  }
+      await mkdir(generationRoot, {
+        recursive: true,
+      });
+      const validationFile = await publishCandidatePackages({
+        candidate,
+        containerValidationFile: env("CONTAINER_VALIDATION_FILE", ""),
+        copyOptional,
+        copyProvenance,
+        copyRelease,
+        debRoot,
+        distribution,
+        suite,
+        env,
+        exists,
+        mode,
+        readdir,
+        releaseTarget,
+        rpmDir,
+        switchTarget,
+        version,
+      });
+      const containerValidationFile = env("CONTAINER_VALIDATION_FILE", "");
+      if (mode === "preview") await removeExpiredPreviewGenerations();
+      if (!rpmOnly && !packageOnly)
+        await publishFullCandidateCatalog({
+          candidate,
+          containerValidationFile,
+          digest,
+          generation,
+          image,
+          mode,
+          provenanceUrl,
+          publishRoot,
+          repoRoot,
+          removeMisplacedDebPreview,
+          runInteractive,
+          validationFile,
+          version,
+          env,
+        });
+      if (packageOnly)
+        await publishPackageCatalog({
+          candidate,
+          generation,
+          mode,
+          packageFormat,
+          provenanceUrl,
+          publishRoot,
+          repoRoot,
+          runInteractive,
+          validationFile: env("VALIDATION_FILE", ""),
+          version,
+          env,
+        });
+      await copyOptional(
+        path.join(repoRoot, "artifacts/keys/RPM-GPG-KEY-ELIWARE-GLUSTER"),
+        path.join(publishRoot, "keys/RPM-GPG-KEY-ELIWARE-GLUSTER"),
+      );
+      await writeGenerationRecord();
+      await writeActiveGeneration({
+        metadataPath: path.join(publishRoot, "metadata/active-generation.json"),
+        generation,
+      });
+      console.log(
+        `${rpmOnly ? "Published RPM candidate" : "Published candidate"} ${candidate} as generation ${generation}`,
+      );
+    },
+  });
 }

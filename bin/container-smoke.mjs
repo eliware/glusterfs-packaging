@@ -1,8 +1,7 @@
 #!/usr/bin/env node
 import { spawn } from "node:child_process";
 import { writeFile } from "node:fs/promises";
-import recordContainerSmokeRun from "../src/package/smoke/container/runner.mjs";
-import recordContainerSmokeResult from "../src/package/smoke/container/record.mjs";
+import recordRpmContainerSmokeRun from "../src/package/smoke/container/rpm-runner.mjs";
 
 const smokeMount = "/" + ["tmp", "gluster-smoke"].join("/");
 const smokeBrick = "/" + ["var", "lib", "gluster", "smoke-brick"].join("/");
@@ -10,20 +9,6 @@ const image = process.env.IMAGE_TAG;
 const resultFile = process.env.CONTAINER_VALIDATION_FILE || "validation.json";
 const distribution = process.env.IMAGE_DISTRIBUTION || "centos-stream";
 const conductorRunId = process.env.CONDUCTOR_RUN_ID;
-const distributionId =
-  {
-    "centos-stream": "centos-stream-10",
-    rocky: "rocky-10",
-    alma: "almalinux-10",
-    oracle: "oracle-linux-10",
-  }[distribution] || distribution;
-const label =
-  {
-    "centos-stream": "CentOS Stream 10",
-    rocky: "Rocky Linux 10",
-    alma: "AlmaLinux 10",
-    oracle: "Oracle Linux 10",
-  }[distribution] || distribution;
 if (!image) throw new Error("IMAGE_TAG is required");
 if (!conductorRunId) throw new Error("CONDUCTOR_RUN_ID is required");
 
@@ -67,17 +52,14 @@ const coreScript = [
 const core = await runContainer(
   coreScript.replaceAll("MOUNT_PATH", smokeMount).replaceAll("%BRICK_PATH%", smokeBrick),
 );
-await recordContainerSmokeRun({
+await recordRpmContainerSmokeRun({
   code: core.code,
   stdout: core.stdout,
   stderr: core.stderr,
   runId: conductorRunId,
   resultFile,
-  distribution: distributionId,
-  label,
-  repositoryDetail: "verified by the conductor against the package repository",
-  provenanceDetail: "generated and verified by the conductor after image publication",
-  record: (input) => recordContainerSmokeResult({ ...input, write: writeFile }),
+  distribution,
+  write: writeFile,
   log: console.log,
   setExitCode: (code) => {
     process.exitCode = code;

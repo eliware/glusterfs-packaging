@@ -1,12 +1,8 @@
 import { test, expect } from "@jest/globals";
-import method from "../../src/conductor-status/filter.mjs";
-
-test("exposes the filter status reports method", () => expect(typeof method).toBe("function"));
-
-import filterDisplayedStatusReportsMoved from "../../src/conductor-status/filter.mjs";
+import filterDisplayedStatusReports from "../../src/conductor-status/filter.mjs";
 test("status reports omit successful lanes but retain queued, active, and failed lanes", () => {
   expect(
-    filterDisplayedStatusReportsMoved([
+    filterDisplayedStatusReports([
       {
         label: "done",
         state: "success",

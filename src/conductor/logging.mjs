@@ -1,37 +1,11 @@
 import writeLocalStatus from "../conductor-status/write.mjs";
-import { readdir, readFile } from "node:fs/promises";
-import path from "node:path";
-import { default as compareStatusReports } from "../conductor-status/compare.mjs";
-import { default as filterDisplayedStatusReports } from "../conductor-status/filter.mjs";
-import { default as formatStatusLine } from "../conductor-status/line.mjs";
-export default function createConductorStatus({ directory, runId, log }) {
+import createConductorStatusReporter from "./status/reporter.mjs";
+export default function createConductorStatus(
+  { directory, runId, log },
+  { createReporter = createConductorStatusReporter } = {},
+) {
   let reporter;
-  const report = async () => {
-    let reports = [];
-    try {
-      reports = await Promise.all(
-        (await readdir(directory))
-          .filter((name) => name.endsWith(".json"))
-          .map(async (name) => {
-            const value = JSON.parse(await readFile(path.join(directory, name), "utf8"));
-            if (value.log_file) {
-              try {
-                const contents = await readFile(value.log_file, "utf8");
-                value.log = `${contents.split(/\r?\n/).filter(Boolean).length}`;
-              } catch {}
-            }
-            return value;
-          }),
-      );
-    } catch {
-      return;
-    }
-    reports = filterDisplayedStatusReports(reports).sort(compareStatusReports);
-    if (!reports.length) return;
-    log("status report");
-    for (const value of reports) log(formatStatusLine(value));
-    console.log("====================================");
-  };
+  const report = createReporter({ directory, log });
   const localStatus = (key, label, stage) => {
     return {
       update: (status) => writeLocalStatus({ directory, key, label, stage, runId, status }),

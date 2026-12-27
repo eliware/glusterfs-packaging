@@ -38,50 +38,41 @@ afterEach(() => {
   jest.restoreAllMocks();
 });
 
-test("writes local status and reports sorted visible status files", async () => {
+test("writes local status and starts the report lifecycle", async () => {
   const log = jest.fn();
-  const output = jest.spyOn(console, "log").mockImplementation(() => {});
-  const status = createConductorStatus({ directory: root, runId: "run-1", log });
+  const report = jest.fn(async () => {});
+  const createReporter = jest.fn(() => report);
+  const status = createConductorStatus(
+    { directory: root, runId: "run-1", log },
+    { createReporter },
+  );
   await status.localStatus("lane / stable", "Lane A", "build").update("in_progress");
   const documentPath = path.join(root, "local-lane-stable.json");
   const document = JSON.parse(files.get(documentPath));
   expect(document).toMatchObject({ label: "Lane A", stage: "build", run_id: "run-1" });
 
-  files.set(path.join(root, "b.json"), JSON.stringify({ state: "queued", label: "B" }));
-  files.set(
-    path.join(root, "a.json"),
-    JSON.stringify({ state: "in_progress", label: "A", log_file: path.join(root, "run.log") }),
-  );
-  files.set(path.join(root, "run.log"), "one\n\ntwo\n");
-  files.set(path.join(root, "ignored.json"), JSON.stringify({ state: "completed" }));
-
   process.env.CONDUCTOR_STATUS_REPORTS = "1";
   status.start();
   await jest.advanceTimersByTimeAsync(10000);
   status.stop();
-
-  expect(log).toHaveBeenNthCalledWith(1, "status report");
-  expect(log).toHaveBeenNthCalledWith(2, expect.stringContaining("lane=A"));
-  expect(log).toHaveBeenNthCalledWith(3, expect.stringContaining("lane=B"));
-  expect(output).toHaveBeenCalledWith("====================================");
+  expect(createReporter).toHaveBeenCalledWith({ directory: root, log });
+  expect(report).toHaveBeenCalledTimes(1);
 });
 
-test("ignores a missing log file and stops when the report directory is absent", async () => {
-  jest.spyOn(console, "log").mockImplementation(() => {});
+test("stops the reporter when the status lifecycle stops", async () => {
   const log = jest.fn();
-  const status = createConductorStatus({ directory: root, runId: "run-2", log });
-  files.set(
-    path.join(root, "a.json"),
-    JSON.stringify({ state: "failure", label: "A", log_file: path.join(root, "missing.log") }),
+  const report = jest.fn(async () => {});
+  const status = createConductorStatus(
+    { directory: root, runId: "run-2", log },
+    { createReporter: () => report },
   );
   process.env.CONDUCTOR_STATUS_REPORTS = "1";
   status.start();
   await jest.advanceTimersByTimeAsync(10000);
-  expect(log).toHaveBeenCalledWith("status report");
-
-  directories.delete(root);
-  await jest.advanceTimersByTimeAsync(10000);
   status.stop();
+  const callsAfterStop = report.mock.calls.length;
+  await jest.advanceTimersByTimeAsync(10000);
+  expect(report).toHaveBeenCalledTimes(callsAfterStop);
 });
 
 test("skips disabled and empty reports and logs report failures", async () => {
@@ -98,13 +89,17 @@ test("skips disabled and empty reports and logs report failures", async () => {
   empty.stop();
   expect(log).not.toHaveBeenCalled();
 
-  const brokenLog = jest.fn((message) => {
-    if (message === "status report") throw new Error("logger failed");
-  });
-  const broken = createConductorStatus({ directory: root, runId: "run-4", log: brokenLog });
-  files.set(path.join(root, "broken.json"), JSON.stringify({ state: "queued" }));
+  const brokenLog = jest.fn();
+  const broken = createConductorStatus(
+    { directory: root, runId: "run-4", log: brokenLog },
+    {
+      createReporter: () => async () => {
+        throw new Error("report failed");
+      },
+    },
+  );
   broken.start();
   await jest.advanceTimersByTimeAsync(10000);
   broken.stop();
-  expect(brokenLog).toHaveBeenCalledWith("status report failed", "logger failed");
+  expect(brokenLog).toHaveBeenCalledWith("status report failed", "report failed");
 });

@@ -26,7 +26,7 @@ directives:
       - Before acquisition, limit retries for worker contention.
       - After an interrupted build or export, apply the cancellation rules in E-7001.5.
       - Before using a saved candidate again, verify its files and matching smoke results.
-      - After private staging, verify the remote manifest digest before continuing.
+      - Before using a staged image again, verify private visibility and the remote manifest digest.
       - After uncertain publication, compare the destination with the intended artifact before
         retrying.
       - After an interrupted commit or push, compare local and remote Git history before repeating

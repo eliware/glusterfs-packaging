@@ -45,7 +45,8 @@ directives:
       - Require a private GHCR package in `CONDUCTOR_SMOKE_REGISTRY_REPOSITORY` for scheduled
         image staging.
       - Keep staging images and temporary tags outside all release packages.
-      - Use Skopeo to copy images only after confirming that the GHCR package is private.
+      - Before each Skopeo staging copy, verify that the exact GHCR package is private.
+      - If visibility is unknown or the target matches a release package, stop before writing.
       - Verify the destination manifest against the export before handing its immutable registry
         reference to Kubernetes.
       - Limit staging writes to the conductor and give smoke workers only pull access.

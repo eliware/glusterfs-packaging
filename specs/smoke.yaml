@@ -15,8 +15,8 @@ directives:
       - Confine UID 0 and both capabilities to the GlusterFS container.
       - Disable automatic API token mounts.
       - Attach candidate inputs as read-only data.
-      - Separate Job names and result paths by run, lane, request ID, `attempt`, target
-        `distribution` and stage.
+      - Derive Job names and result paths from all identity fields in E-7001.10.
+      - Keep the full identity in Job annotations and result records.
       - Use local `emptyDir` storage for bricks and FUSE paths.
       - Enforce deadlines and clean temporary resources after success, failure or cancellation.
       - If configuration, admission or device allocation fails, report the failure and stop the
@@ -26,6 +26,8 @@ directives:
       - Do not attach production storage or expose publication credentials.
   - id: E-7001.10
     dos:
+      - For Docker checks, use disposable inputs without cluster access or release credentials.
+      - Verify package installation, FUSE mounts, file operations and cleanup locally.
       - For Smoke-1, verify candidate installation in isolation and store results under
         `CONDUCTOR_SMOKE_RESULT_ROOT`.
       - For Smoke-2, copy signed packages to a separate workspace for each RPM or DEB target.
@@ -38,6 +40,7 @@ directives:
       - If any identity field differs or is missing, reject the result.
       - If a result fails or lacks required proof, stop the corresponding publication.
     donts:
+      - Do not use local Docker results to satisfy scheduled smoke checks or release checkpoints.
       - Do not replace image checks with package results.
       - Do not use results from a different candidate.
   - id: E-7001.11

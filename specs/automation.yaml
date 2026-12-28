@@ -14,8 +14,10 @@ directives:
       - Send Discord notifications for failed phases and completed live runs.
       - Read one comma-delimited list from `CONDUCTOR_DISCORD_WEBHOOK`, with `DISCORD_WEBHOOK` as
         the fallback.
-      - Remove spaces around each URL and skip empty entries and duplicates.
-      - Call `sendMessage` from `@eliware/discord-webhook` for each unique URL with the same body.
+      - Remove whitespace around each URL and skip empty entries and duplicates.
+      - If the primary list has no entries, use the fallback list alone.
+      - For each unique URL, call `sendMessage({ url, body })` from `@eliware/discord-webhook`.
+      - Use the same body for all destinations.
       - If one request fails, send to all other destinations.
       - Report failures without exposing URLs or secrets.
     donts:

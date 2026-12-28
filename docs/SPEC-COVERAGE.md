@@ -24,13 +24,15 @@ Unit tests use isolated fixtures and mocks where a directive touches external se
 | E-7001.16 | `src/conductor/stage/checkpoints.mjs`, `src/conductor/package/workflow-checkpoints.mjs`, `src/conductor/prepare-lane/package.mjs`, `src/conductor/cleanup-run.mjs`                                                                                                                                  | `tests/conductor/stage/checkpoints.test.mjs`, `tests/conductor/package/workflow-checkpoints.test.mjs`, `tests/conductor/prepare-lane/package.test.mjs`, `tests/conductor/cleanup-run.test.mjs`                                                                                                                                                                 |
 | E-7001.17 | `src/conductor/run/package/buildkit.mjs`, `src/conductor/image/publish-oci.mjs`, `src/conductor/image/reconcile-publication.mjs`, `src/conductor/select-lane-image-jobs.mjs`, `src/commit-publish-repository.mjs`, `src/commit-publish-repository/git-history.mjs`, `src/conductor/cleanup-run.mjs` | `tests/conductor/run/package/buildkit.test.mjs`, `tests/conductor/image/publish-oci.test.mjs`, `tests/conductor/image/reconcile-publication.test.mjs`, `tests/conductor/select-lane-image-jobs.test.mjs`, `tests/commit-publish-repository.test.mjs`, `tests/commit-publish-repository/git-history.test.mjs`, `tests/conductor/cleanup-run.test.mjs`           |
 
-## Pending external checks
+## Smoke results and external checks
 
-⛔ Local Docker Engine smoke checks remain paused at the user's direction.
-Do not run these checks until the user resumes them.
+✅ Docker Engine 29.10.2 smoke checks passed for CentOS Stream 10 RPM and Debian 12 DEB installs.
+Both runs checked GlusterFS startup, FUSE mounts, file operations, and cleanup.
+Issue 19 records the results and validation details.
+
+The smoke runs used public stable package repositories and disposable containers.
+The RPM run skipped signature checks, and the DEB run used the trusted local repository fallback.
+Automated tests cover provenance and signature validation separately.
 
 Kubernetes API, admission, device allocation, and connected runner checks require the target cluster.
-Local unit tests cannot confirm those results.
-
-Issue 19 records the final commit and passing GitHub Actions results.
-Local Docker Engine smoke checks remain pending until the user resumes them.
+Local checks cannot confirm those results.

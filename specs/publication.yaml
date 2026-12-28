@@ -20,6 +20,7 @@ directives:
     dos:
       - Serialize shared updates through the publication queue and root lock.
       - Store repositories and release metadata under `PUBLISH_ROOT`.
+      - Preserve every historical generation byte for byte.
       - Preserve stable and preview URLs, package names, versions, layouts and links to earlier
         generations.
       - Keep catalog, index, manifest and HTTP readers compatible with historical and direct

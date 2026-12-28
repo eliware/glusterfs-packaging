@@ -12,6 +12,7 @@ directives:
       - If any guard fails, stop new work and cancel active builds.
       - Reject late results after ownership loss.
       - Send Discord notifications for failed phases and completed live runs.
+      - Keep destination selection in deployment configuration.
       - Read one comma-delimited list from `CONDUCTOR_DISCORD_WEBHOOK`, with `DISCORD_WEBHOOK` as
         the fallback.
       - Remove whitespace around each URL and skip empty entries and duplicates.

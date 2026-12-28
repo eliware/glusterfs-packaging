@@ -10,7 +10,8 @@ directives:
       - Keep credentials, private paths, server addresses and coordination state outside Git.
       - Use external storage and backup services without managing their infrastructure.
       - Declare `@eliware/common` as a direct dependency for new pipeline identifiers.
-      - Use `createSnowflakeGenerator` for new run, request and reservation holder IDs.
+      - Use `createSnowflakeGenerator` for every new unique pipeline ID.
+      - Include run IDs, request IDs and reservation holder IDs.
       - Give each concurrent generator a unique worker and process ID pair.
       - Preserve Snowflake IDs as decimal strings across JSON, logs, checkpoints and retries.
       - Keep external IDs, content digests and historical identifiers in their initial formats.

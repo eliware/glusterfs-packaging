@@ -1,9 +1,11 @@
 import { test, expect, jest } from "@jest/globals";
 import path from "node:path";
-import selectLaneImageJobs from "../../src/conductor/select-lane-image-jobs.mjs";
+import runSelectLaneImageJobs from "../../src/conductor/select-lane-image-jobs.mjs";
 import createImageResult from "../../test-fixtures/image-result.mjs";
 
 const runId = "1234567890123";
+const selectLaneImageJobs = (input) =>
+  runSelectLaneImageJobs({ ...input, packagingCommit: input.packagingCommit ?? "c".repeat(40) });
 const lane = { id: "lane1", version: "1", format: "deb", sourceCommit: "a".repeat(40) };
 const targets = [
   ["debian", "debian", "gluster-debian"],

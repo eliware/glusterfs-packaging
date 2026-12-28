@@ -57,6 +57,8 @@ export default function validateImageSmoke({
     !validExpectedIdentity ||
     !observed ||
     Object.entries(expected).some(([field, value]) => observed[field] !== value) ||
+    observed.checks?.image_labels?.status !== "passed" ||
+    observed.checks.image_labels.digest !== expected.candidate_digest ||
     (requireStoredIdentity && !validation.smoke_identity) ||
     (validation.smoke_identity &&
       Object.entries(expected).some(
@@ -70,6 +72,6 @@ export default function validateImageSmoke({
     throw new Error(
       `${lane.id}/${distribution} Smoke-3 validation identity does not match its request`,
     );
-  validation.smoke_identity = { ...observed };
+  validation.smoke_identity = { ...expected };
   return validation;
 }

@@ -1,45 +1,51 @@
 import { test, expect, jest } from "@jest/globals";
 import completeLaneImage from "../../../../src/conductor/complete/lane/image.mjs";
+import createImageBuildRecord from "../../../../test-fixtures/image-build-record.mjs";
 
 const commit = "a".repeat(40);
 const requestId = "1234567890124";
 const digest = `sha256:${"a".repeat(64)}`;
-const buildFor = (overrides = {}) => ({
-  schema: 1,
-  provider: "buildkit",
-  request_id: requestId,
-  attempt: 1,
-  lane: "lane1",
-  source_commit: commit,
-  manifest_digest: digest,
-  inputs: {
-    format: "deb",
+const packagingCommit = "c".repeat(40);
+const buildFor = (overrides = {}) =>
+  createImageBuildRecord({
+    lane: { id: "lane1", format: "deb", sourceCommit: commit },
     distribution: "debian",
-    version: "11.2",
-    image_tag: "ghcr.io/eliware/debian12-gluster:11.2",
-    base_image: "base",
-    base_image_digest: "sha256:base",
-    package_candidate: "p1",
-    package_provenance: "package-prov",
-    repository_url: "https://repo/deb",
-    repository_metadata_sha256: "",
-  },
-  ...overrides,
-});
+    result: {
+      image: "ghcr.io/eliware/debian12-gluster:11.2",
+      digest,
+      version: "11.2",
+      request_id: requestId,
+      attempt: 1,
+      base_image: "base",
+      base_image_digest: `sha256:${"d".repeat(64)}`,
+      package_candidate: "p1",
+      package_provenance: "package-prov",
+      source_ref: "main",
+      source_commit: commit,
+      packaging_commit: packagingCommit,
+      deb_repo_url: "https://repo/deb",
+      rpm_repo_url: "",
+      rpm_metadata_sha256: "",
+    },
+    changes: overrides,
+  });
 const setup = (overrides = {}) => ({
   lane: { id: "lane1", format: "deb", sourceCommit: commit },
   runId: "run-1",
   distribution: "debian",
   expectedImage: "ghcr.io/eliware/debian12-gluster:11.2",
   expectedBaseImage: "base",
-  expectedBaseImageDigest: "sha256:base",
+  expectedBaseImageDigest: `sha256:${"d".repeat(64)}`,
   fields: {
     image_tag: "ghcr.io/eliware/debian12-gluster:11.2",
     version: "11.2",
     package_candidate: "p1",
     package_provenance: "package-prov",
     base_image: "base",
-    base_image_digest: "sha256:base",
+    base_image_digest: `sha256:${"d".repeat(64)}`,
+    source_ref: "main",
+    source_commit: commit,
+    packaging_commit: packagingCommit,
   },
   imageResultFile: "/work/result.json",
   packageProvenanceUrl: "package-prov",
@@ -76,14 +82,19 @@ const setup = (overrides = {}) => ({
           image_labels: { status: "passed", digest },
         },
         distributions: [{ id: "debian-bookworm", container_core: { status: "passed" } }],
-        smoke_job_result: identity,
+        smoke_job_result: {
+          ...identity,
+          checks: { image_labels: { status: "passed", digest } },
+        },
         smoke_identity: identity,
       },
       source_commit: commit,
+      source_ref: "main",
+      packaging_commit: packagingCommit,
       distribution: "debian",
       package_candidate: "p1",
       base_image: "base",
-      base_image_digest: "sha256:base",
+      base_image_digest: `sha256:${"d".repeat(64)}`,
       version: "11.2",
       package_provenance: "package-prov",
       rpm_repo_url: "",
@@ -268,10 +279,11 @@ test("rejects an invalid published image digest", async () => {
         digest: "sha256:short",
         container_validation: { status: "passed" },
         source_commit: commit,
+        packaging_commit: packagingCommit,
         distribution: "debian",
         package_candidate: "p1",
         base_image: "base",
-        base_image_digest: "sha256:base",
+        base_image_digest: `sha256:${"d".repeat(64)}`,
       }),
   });
   await expect(completeLaneImage(input)).rejects.toThrow("invalid immutable digest");

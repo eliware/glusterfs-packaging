@@ -23,6 +23,7 @@ export default async function completeLaneImage({
   const expectedFields = [
     ["image", fields.image_tag],
     ["source_commit", lane.sourceCommit],
+    ["packaging_commit", fields.packaging_commit],
     ["distribution", distribution],
     ["package_candidate", fields.package_candidate],
     ["base_image", fields.base_image],
@@ -39,6 +40,7 @@ export default async function completeLaneImage({
       lane,
       distribution,
       runId,
+      packagingCommit: fields.packaging_commit,
       recoveryIdentity,
       recovered: Boolean(recoveredImageResult),
     });

@@ -68,6 +68,8 @@
 - Reject outer validation and saved build identity mismatches before publication and during recovery.
 - Require each BuildKit record to match the candidate lane, request identity, retry number, inputs, and digest.
 - Pass RPM and DEB launcher validation through the shared result writer.
+- Validate every direct BuildKit proof field, recompute input hashes, and compare the packaging revision before publication or recovery writes.
+- Reject nested Smoke-3 label checks that conflict with the candidate digest.
 - Reject invalid repository backup retry counts.
 - Remove stale files when staging package source workspaces.
 - Remove an acquired Kubernetes Lease when renewal setup fails.

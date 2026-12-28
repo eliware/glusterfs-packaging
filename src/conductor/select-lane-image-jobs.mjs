@@ -10,6 +10,7 @@ import verifyPendingImageBuild from "./select-lane-image-jobs/verify-build-proof
 export default async function selectLaneImageJobs({
   lane,
   runId,
+  packagingCommit,
   checkpoint,
   targets,
   imageInputsMatch,
@@ -31,6 +32,7 @@ export default async function selectLaneImageJobs({
         runId,
         lane,
         distribution,
+        packagingCommit,
       });
       await verifyPendingImageBuild({ pendingResult, readFile, run, verifyBuildProof });
       const recoveredResult = await reconcileImagePublication({
@@ -78,7 +80,13 @@ export default async function selectLaneImageJobs({
           },
           requireStoredIdentity: true,
         });
-        validateImageBuildRecord({ build: result.build, lane, distribution, result });
+        validateImageBuildRecord({
+          build: result.build,
+          lane,
+          distribution,
+          result,
+          packagingCommit,
+        });
       } catch {
         identityValid = false;
       }

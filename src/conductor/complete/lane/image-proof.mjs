@@ -6,6 +6,7 @@ export default function validateCompletedLaneImage({
   lane,
   distribution,
   runId,
+  packagingCommit,
   recoveryIdentity,
   recovered,
 }) {
@@ -18,6 +19,7 @@ export default function validateCompletedLaneImage({
     lane,
     distribution,
     result: imageResult,
+    packagingCommit,
   });
   if (recovered && !recoveryIdentity)
     throw new Error(

@@ -1,7 +1,8 @@
 import { expect, jest, test } from "@jest/globals";
 import getImageRecoveryIdentity from "../../../src/conductor/select-lane-image-jobs/recovery-identity.mjs";
-import selectLaneImageJobs from "../../../src/conductor/select-lane-image-jobs.mjs";
+import runSelectLaneImageJobs from "../../../src/conductor/select-lane-image-jobs.mjs";
 import createImageResult from "../../../test-fixtures/image-result.mjs";
+import createImageBuildRecord from "../../../test-fixtures/image-build-record.mjs";
 
 const runId = "1234567890123";
 const requestId = "1234567890124";
@@ -17,6 +18,8 @@ const result = () => {
     version: "1",
     distribution: "debian",
     source_commit: lane.sourceCommit,
+    source_ref: "main",
+    packaging_commit: "c".repeat(40),
     base_image: "debian:12",
     base_image_digest: `sha256:${"c".repeat(64)}`,
     package_candidate: "candidate",
@@ -47,33 +50,19 @@ const result = () => {
       image_labels: { status: "passed", digest },
     },
     distributions: [{ id: "debian-bookworm", container_core: { status: "passed" } }],
-    smoke_job_result: identity,
+    smoke_job_result: {
+      ...identity,
+      checks: { image_labels: { status: "passed", digest } },
+    },
     smoke_identity: identity,
   };
-  value.build = {
-    schema: 1,
-    provider: "buildkit",
-    request_id: requestId,
-    attempt: 2,
-    lane: lane.id,
-    source_commit: lane.sourceCommit,
-    manifest_digest: digest,
-    inputs: {
-      format: "deb",
-      distribution: "debian",
-      version: value.version,
-      image_tag: value.image,
-      base_image: value.base_image,
-      base_image_digest: value.base_image_digest,
-      package_candidate: value.package_candidate,
-      package_provenance: value.package_provenance,
-      repository_url: value.deb_repo_url,
-      repository_metadata_sha256: "",
-    },
-  };
+  value.build = createImageBuildRecord({ lane, distribution: "debian", result: value });
   return value;
 };
-const options = { runId, lane, distribution: "debian" };
+const packagingCommit = "c".repeat(40);
+const options = { runId, lane, distribution: "debian", packagingCommit };
+const selectLaneImageJobs = (input) =>
+  runSelectLaneImageJobs({ ...input, packagingCommit: input.packagingCommit ?? packagingCommit });
 
 test("returns matching durable request and build identities", () => {
   expect(getImageRecoveryIdentity(result(), options)).toEqual({
@@ -100,22 +89,29 @@ test.each([
 });
 
 const targetCases = [
-  ["centos-stream", "centos-stream", "gluster-centos"],
-  ["rocky", "rocky", "gluster-rocky"],
-  ["alma", "alma", "gluster-alma"],
-  ["oracle", "oracle", "gluster-oracle"],
-  ["debian", "debian", "gluster-debian"],
-  ["ubuntu", "ubuntu", "gluster-ubuntu"],
+  ["centos-stream", "centos-stream", "gluster-centos", "rpm"],
+  ["rocky", "rocky", "gluster-rocky", "rpm"],
+  ["alma", "alma", "gluster-alma", "rpm"],
+  ["oracle", "oracle", "gluster-oracle", "rpm"],
+  ["debian", "debian", "gluster-debian", "deb"],
+  ["ubuntu", "ubuntu", "gluster-ubuntu", "deb"],
 ];
-const selection = ({ distribution, repositoryName, result, runId = "1234567890123" }) => {
+const selection = ({
+  distribution,
+  repositoryName,
+  result,
+  format = "deb",
+  runId = "1234567890123",
+}) => {
   const imageInputsMatch = jest.fn(() => true);
   const run = jest.fn(async () => ({ stdout: "verified" }));
   return {
     imageInputsMatch,
     run,
     select: selectLaneImageJobs({
-      lane: { id: "lane1", version: "1", format: "deb", sourceCommit: "b".repeat(40) },
+      lane: { id: "lane1", version: "1", format, sourceCommit: "b".repeat(40) },
       runId,
+      packagingCommit,
       targets: [[distribution, distribution, repositoryName]],
       checkpoint: {
         images: {
@@ -153,9 +149,9 @@ const selection = ({ distribution, repositoryName, result, runId = "123456789012
 
 test.each(targetCases)(
   "rejects a matching substituted run before checkpoint reuse for %s",
-  async (distribution, _baseKey, repositoryName) => {
+  async (distribution, _baseKey, repositoryName, format) => {
     const value = createImageResult({
-      lane: { id: "lane1", version: "1", format: "deb", sourceCommit: "b".repeat(40) },
+      lane: { id: "lane1", version: "1", format, sourceCommit: "b".repeat(40) },
       distribution,
       repositoryName,
       provider: "buildkit",
@@ -165,7 +161,22 @@ test.each(targetCases)(
     value.container_validation.run_id = substitute;
     value.container_validation.smoke_job_result.run_id = substitute;
     value.container_validation.smoke_identity.run_id = substitute;
-    const state = selection({ distribution, repositoryName, result: value });
+    const state = selection({ distribution, repositoryName, result: value, format });
+    const selected = await state.select;
+    expect(selected.images).toHaveLength(0);
+    expect(selected.imageJobs).toHaveLength(1);
+    expect(state.imageInputsMatch).not.toHaveBeenCalled();
+    expect(state.run).not.toHaveBeenCalled();
+  },
+);
+
+test.each(targetCases)(
+  "rebuilds %s when nested label evidence conflicts",
+  async (distribution, _base, repositoryName, format) => {
+    const lane = { id: "lane1", version: "1", format, sourceCommit: "b".repeat(40) };
+    const value = createImageResult({ lane, distribution, repositoryName });
+    value.container_validation.smoke_job_result.checks.image_labels.digest = `sha256:${"9".repeat(64)}`;
+    const state = selection({ distribution, repositoryName, result: value, format });
     const selected = await state.select;
     expect(selected.images).toHaveLength(0);
     expect(selected.imageJobs).toHaveLength(1);

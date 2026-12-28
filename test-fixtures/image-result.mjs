@@ -1,3 +1,5 @@
+import createImageBuildRecord from "./image-build-record.mjs";
+
 const targetIds = {
   "centos-stream": "centos-stream-10",
   rocky: "rocky-10",
@@ -27,6 +29,8 @@ export default function createImageResult({
     attempt,
     distribution,
     source_commit: sourceCommit,
+    source_ref: "main",
+    packaging_commit: "c".repeat(40),
     base_image: "debian:12",
     base_image_digest: `sha256:${"c".repeat(64)}`,
     package_candidate: `${lane.id}-${lane.version}`,
@@ -60,32 +64,24 @@ export default function createImageResult({
         image_labels: { status: "passed", digest },
       },
       distributions: [{ id: targetIds[distribution], container_core: { status: "passed" } }],
-      smoke_job_result: identity,
+      smoke_job_result: {
+        ...identity,
+        checks: { image_labels: { status: "passed", digest } },
+      },
       smoke_identity: identity,
     },
     ...(provider
       ? {
-          build: {
-            schema: 1,
-            provider,
-            request_id: requestId,
-            attempt,
-            lane: lane.id,
-            source_commit: sourceCommit,
-            manifest_digest: digest,
-            inputs: {
-              format: lane.format || "deb",
-              distribution,
-              version: lane.version,
-              image_tag: image,
-              base_image: fields.base_image,
-              base_image_digest: fields.base_image_digest,
-              package_candidate: fields.package_candidate,
-              package_provenance: fields.package_provenance,
-              repository_url: fields.deb_repo_url,
-              repository_metadata_sha256: "",
+          build: createImageBuildRecord({
+            lane: { ...lane, format: lane.format || "deb" },
+            distribution,
+            result: {
+              ...fields,
+              source_ref: "main",
+              packaging_commit: "c".repeat(40),
             },
-          },
+            changes: { provider },
+          }),
         }
       : {}),
   };

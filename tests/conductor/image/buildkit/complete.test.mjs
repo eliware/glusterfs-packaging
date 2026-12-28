@@ -3,6 +3,7 @@ import completeImageBuild from "../../../../src/conductor/image/buildkit/complet
 import runImageSmoke from "../../../../src/conductor/run/image/buildkit/smoke.mjs";
 import recordContainerSmokeResult from "../../../../src/package/smoke/container/record.mjs";
 import validateImageLabels from "../../../../src/image/labels/validate.mjs";
+import createImageBuildRecord from "../../../../test-fixtures/image-build-record.mjs";
 
 const digest = `sha256:${"a".repeat(64)}`;
 const validationFor = ({ attempt = 1, digestValue = digest, failed = false } = {}) => ({
@@ -45,12 +46,12 @@ const validationFor = ({ attempt = 1, digestValue = digest, failed = false } = {
     stage: "smoke-3",
     source_commit: "b".repeat(40),
     candidate_digest: digestValue,
+    checks: { image_labels: { status: "passed", digest: digestValue } },
   },
 });
-const input = (overrides = {}) => ({
-  lane: { id: "debian-stable", format: "deb", sourceCommit: "b".repeat(40) },
-  distribution: "debian",
-  fields: {
+const input = (overrides = {}) => {
+  const lane = { id: "debian-stable", format: "deb", sourceCommit: "b".repeat(40) };
+  const fields = {
     image_tag: "ghcr.io/eliware/gluster-debian:27.0.0",
     version: "27.0.0",
     package_candidate: "candidate",
@@ -63,47 +64,46 @@ const input = (overrides = {}) => ({
     rpm_repo_url: "",
     rpm_metadata_sha256: "",
     deb_repo_url: "https://repo/deb",
-  },
-  runId: "run-1",
-  imageResultFile: "/work/image.json",
-  imageBuildLog: "/work/image.log",
-  requestId: "1234567890124",
-  attempt: 1,
-  build: {
-    schema: 1,
-    provider: "buildkit",
-    request_id: "1234567890124",
-    lane: "debian-stable",
-    attempt: 1,
-    source_commit: "b".repeat(40),
-    manifest_digest: digest,
-    inputs: {
-      format: "deb",
-      distribution: "debian",
-      version: "27.0.0",
-      image_tag: "ghcr.io/eliware/gluster-debian:27.0.0",
-      base_image: "debian:12",
-      base_image_digest: digest,
-      package_candidate: "candidate",
-      package_provenance: "package-proof",
-      repository_url: "https://repo/deb",
-      repository_metadata_sha256: "",
+  };
+  const build = createImageBuildRecord({
+    lane,
+    distribution: "debian",
+    result: {
+      ...fields,
+      image: fields.image_tag,
+      digest,
+      request_id: "1234567890124",
+      attempt: 1,
     },
-  },
-  output: "/work/image.oci.tar",
-  proofDirectory: "/work/proof",
-  proofFiles: { proofPath: "/work/proof/build.json", signaturePath: "/work/proof/build.json.asc" },
-  validation: validationFor(),
-  source: "oci-archive:/work/image.oci.tar:latest",
-  sourceImage: { digest },
-  labels: { version: "27.0.0" },
-  smokeEnvironment: { CONDUCTOR_GHCR_AUTH_FILE: "/auth.json" },
-  skipPublication: false,
-  publishImage: jest.fn(async () => digest),
-  run: jest.fn(),
-  writeFile: jest.fn(async () => {}),
-  ...overrides,
-});
+  });
+  return {
+    lane,
+    distribution: "debian",
+    fields,
+    runId: "run-1",
+    imageResultFile: "/work/image.json",
+    imageBuildLog: "/work/image.log",
+    requestId: "1234567890124",
+    attempt: 1,
+    build,
+    output: "/work/image.oci.tar",
+    proofDirectory: "/work/proof",
+    proofFiles: {
+      proofPath: "/work/proof/build.json",
+      signaturePath: "/work/proof/build.json.asc",
+    },
+    validation: validationFor(),
+    source: "oci-archive:/work/image.oci.tar:latest",
+    sourceImage: { digest },
+    labels: { version: "27.0.0" },
+    smokeEnvironment: { CONDUCTOR_GHCR_AUTH_FILE: "/auth.json" },
+    skipPublication: false,
+    publishImage: jest.fn(async () => digest),
+    run: jest.fn(),
+    writeFile: jest.fn(async () => {}),
+    ...overrides,
+  };
+};
 
 test("writes a verified image result after publication", async () => {
   const values = input();

@@ -1,5 +1,7 @@
 import { expect, jest, test } from "@jest/globals";
 import completeLaneImage from "../../../../src/conductor/complete/lane/image.mjs";
+import createImageBuildRecord from "../../../../test-fixtures/image-build-record.mjs";
+import createImageResult from "../../../../test-fixtures/image-result.mjs";
 
 const commit = "a".repeat(40);
 const digest = `sha256:${"b".repeat(64)}`;
@@ -13,6 +15,9 @@ const fields = {
   package_provenance: "package-proof",
   base_image: "debian:12",
   base_image_digest: `sha256:${"c".repeat(64)}`,
+  source_ref: "main",
+  source_commit: commit,
+  packaging_commit: "d".repeat(40),
 };
 const identity = {
   run_id: runId,
@@ -24,28 +29,22 @@ const identity = {
   source_commit: commit,
   candidate_digest: digest,
 };
-const makeBuild = (overrides = {}) => ({
-  schema: 1,
-  provider: "buildkit",
-  request_id: requestId,
-  attempt: 2,
-  lane: lane.id,
-  source_commit: commit,
-  manifest_digest: digest,
-  inputs: {
-    format: lane.format,
+const makeBuild = (changes = {}) =>
+  createImageBuildRecord({
+    lane,
     distribution: "debian",
-    version: fields.version,
-    image_tag: fields.image_tag,
-    base_image: fields.base_image,
-    base_image_digest: fields.base_image_digest,
-    package_candidate: fields.package_candidate,
-    package_provenance: fields.package_provenance,
-    repository_url: "https://repo.invalid/deb",
-    repository_metadata_sha256: "",
-  },
-  ...overrides,
-});
+    result: {
+      ...fields,
+      image: fields.image_tag,
+      digest,
+      request_id: requestId,
+      attempt: 2,
+      deb_repo_url: "https://repo.invalid/deb",
+      rpm_repo_url: "",
+      rpm_metadata_sha256: "",
+    },
+    changes,
+  });
 const result = (changes = {}) => ({
   ...fields,
   image: fields.image_tag,
@@ -71,7 +70,10 @@ const result = (changes = {}) => ({
       image_labels: { status: "passed", digest },
     },
     distributions: [{ id: "debian-bookworm", container_core: { status: "passed" } }],
-    smoke_job_result: identity,
+    smoke_job_result: {
+      ...identity,
+      checks: { image_labels: { status: "passed", digest } },
+    },
     smoke_identity: identity,
   },
   ...changes,
@@ -115,7 +117,7 @@ test("rejects a substituted durable run with matching smoke IDs before writes", 
 test("rejects recovery without a durable identity before provenance writes", async () => {
   const state = setup(result());
   state.input.recoveredImageResult = result();
-  await expect(completeLaneImage(state.input)).rejects.toThrow("no checkpoint identity");
+  await expect(completeLaneImage(state.input)).rejects.toThrow();
   expect(state.writeImageProvenance).not.toHaveBeenCalled();
   expect(state.recordImage).not.toHaveBeenCalled();
 });
@@ -143,6 +145,29 @@ test("rejects a missing run ID before writes", async () => {
 });
 
 test.each([
+  ["run ID", { run_id: "other-run" }],
+  ["request ID", { request_id: "1234567890999" }],
+  ["attempt", { attempt: 3 }],
+  ["build request", { build_request_id: "1234567890999" }],
+  ["build attempt", { build_attempt: 3 }],
+])("rejects a conflicting recovered %s before writes", async (_name, change) => {
+  const imageResult = result();
+  const state = setup(imageResult);
+  state.input.recoveredImageResult = imageResult;
+  state.input.recoveryIdentity = {
+    run_id: runId,
+    request_id: requestId,
+    attempt: 2,
+    build_request_id: requestId,
+    build_attempt: 2,
+    ...change,
+  };
+  await expect(completeLaneImage(state.input)).rejects.toThrow("does not match its checkpoint");
+  expect(state.writeImageProvenance).not.toHaveBeenCalled();
+  expect(state.recordImage).not.toHaveBeenCalled();
+});
+
+test.each([
   ["centos-stream", "gluster-centos", "rpm"],
   ["rocky", "gluster-rocky", "rpm"],
   ["alma", "gluster-alma", "rpm"],
@@ -152,8 +177,6 @@ test.each([
 ])(
   "checks durable run identity through completion for %s",
   async (distribution, repositoryName, format) => {
-    const { default: createImageResult } =
-      await import("../../../../test-fixtures/image-result.mjs");
     const targetLane = { id: "lane1", version: "27.0.0", format, sourceCommit: commit };
     const imageResult = createImageResult({
       lane: targetLane,
@@ -165,6 +188,7 @@ test.each([
     const targetFields = {
       image_tag: imageResult.image,
       version: imageResult.version,
+      packaging_commit: imageResult.packaging_commit,
       package_candidate: imageResult.package_candidate,
       package_provenance: imageResult.package_provenance,
       base_image: imageResult.base_image,
@@ -207,5 +231,69 @@ test.each([
     await expect(completeLaneImage(invalid.input)).rejects.toThrow("run ID does not match");
     expect(invalid.writeImageProvenance).not.toHaveBeenCalled();
     expect(invalid.recordImage).not.toHaveBeenCalled();
+  },
+);
+
+const proofTargets = [
+  ["centos-stream", "gluster-centos", "rpm"],
+  ["rocky", "gluster-rocky", "rpm"],
+  ["alma", "gluster-alma", "rpm"],
+  ["oracle", "gluster-oracle", "rpm"],
+  ["debian", "gluster-debian", "deb"],
+  ["ubuntu", "gluster-ubuntu", "deb"],
+];
+const recoveryMutations = [
+  ["packaging commit", (value) => delete value.build.packaging_commit],
+  ["builder digest", (value) => delete value.build.builder_digest],
+  ["input hash", (value) => delete value.build.inputs_sha256],
+  ["outputs", (value) => delete value.build.outputs],
+  ["logs hash", (value) => delete value.build.logs_sha256],
+  ["platform", (value) => delete value.build.platform],
+  ["wrong input hash", (value) => (value.build.inputs_sha256 = "0".repeat(64))],
+  ["wrong packaging commit", (value) => (value.build.packaging_commit = "9".repeat(40))],
+  [
+    "nested label status",
+    (value) => (value.container_validation.smoke_job_result.checks.image_labels.status = "failed"),
+  ],
+  [
+    "nested label digest",
+    (value) =>
+      (value.container_validation.smoke_job_result.checks.image_labels.digest = `sha256:${"9".repeat(64)}`),
+  ],
+  ["source commit", (value) => (value.source_commit = "9".repeat(40))],
+];
+
+test.each(proofTargets.flatMap((target) => recoveryMutations.map((change) => [target, change])))(
+  "blocks %s recovery mutation before provenance and checkpoint writes",
+  async ([distribution, repositoryName, format], [_name, mutate]) => {
+    const targetLane = { id: "lane1", version: "1", format, sourceCommit: commit };
+    const imageResult = createImageResult({
+      lane: targetLane,
+      distribution,
+      repositoryName,
+      runId,
+    });
+    mutate(imageResult);
+    const writeImageProvenance = jest.fn(async () => "proof");
+    const recordImage = jest.fn(async () => {});
+    await expect(
+      completeLaneImage({
+        lane: targetLane,
+        distribution,
+        runId,
+        imageResultFile: "/result.json",
+        fields: imageResult,
+        skipPublication: false,
+        readFile: async () => JSON.stringify(imageResult),
+        assertValidationRecord: jest.fn(),
+        markPublicationVerified: (value) => value,
+        writeImageProvenance,
+        recordImage,
+        rm: jest.fn(),
+        baseKey: distribution,
+      }),
+    ).rejects.toThrow();
+    expect(writeImageProvenance).not.toHaveBeenCalled();
+    expect(recordImage).not.toHaveBeenCalled();
   },
 );

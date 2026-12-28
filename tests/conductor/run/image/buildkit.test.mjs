@@ -71,6 +71,7 @@ const createInput = (overrides = {}) => {
               stage: "smoke-3",
               source_commit: selectedLane.sourceCommit,
               candidate_digest: digest,
+              checks: { image_labels: { status: "passed", digest } },
             },
             checks: {
               ...Object.fromEntries(CONTAINER_CHECKS.map((name) => [name, { status: "passed" }])),

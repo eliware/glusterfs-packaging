@@ -1,5 +1,5 @@
 import runSelectedLaneImages from "./images/build-selected.mjs";
-
+import readPackagingCommit from "../../write/package/commit.mjs";
 export default async function runLaneImages({
   lane,
   checkpoint,
@@ -78,9 +78,11 @@ export default async function runLaneImages({
     run,
     log,
   });
+  const packagingCommit = await readPackagingCommit({ repoRoot, run });
   const selected = await selectLaneImageJobs({
     lane,
     runId,
+    packagingCommit,
     checkpoint,
     targets: imageTargetsForLane(lane),
     imageInputsMatch,

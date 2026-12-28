@@ -13,6 +13,7 @@ const record = () => ({
     stage: "smoke-3",
     source_commit: "a".repeat(40),
     candidate_digest: `sha256:${"b".repeat(64)}`,
+    checks: { image_labels: { status: "passed", digest: `sha256:${"b".repeat(64)}` } },
   },
   checks: {
     ...Object.fromEntries(CONTAINER_CHECKS.map((name) => [name, { status: "passed" }])),

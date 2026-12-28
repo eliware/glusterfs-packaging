@@ -31,7 +31,8 @@ The conductor image copies `patches/` into `/app`. A local image check assembled
 Smoke-3 tests send generated Job results through collection, writing, and validation for all six targets.
 RPM and DEB launcher tests verify the recorded label digest against the candidate digest.
 Recovery checks the durable run ID and rejects missing or unsupported direct build providers.
-Final checks verify typed identities and compare the BuildKit record with the candidate before publication or provenance writes.
+Final checks verify every BuildKit field, recalculate its input hash, and compare its packaging revision with the conductor revision before publication or provenance writes.
+Tests reject eight record mutations and nested label conflicts across both writer paths for all six targets.
 
 Retry tests preserve request IDs, increment retry counts, and stop when an earlier export or proof needs recovery.
 

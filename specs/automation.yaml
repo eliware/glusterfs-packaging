@@ -26,7 +26,7 @@ directives:
       - Build `ubuntu-stable` Ubuntu 24.04 Noble DEBs from the stable tag.
       - Build `ubuntu-rolling` Ubuntu 24.04 Noble DEB previews from `devel`.
       - Build RPM and Debian package candidates with GitHub Actions workflows.
-      - Run package workflows on nonroot `centos10-node26` ARC runners.
+      - Run package workflows on nonroot `glusterfs-build` ARC runners.
       - Build package candidates with remote TLS BuildKit workers.
       - Check out and verify the exact workflow and conductor commits.
       - Return complete candidate archives with build logs and SHA-256 manifests.

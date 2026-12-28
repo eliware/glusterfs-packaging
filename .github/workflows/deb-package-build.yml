@@ -51,7 +51,7 @@ permissions:
 jobs:
   build:
     if: github.ref == 'refs/heads/main'
-    runs-on: centos10-node26
+    runs-on: glusterfs-build
     timeout-minutes: 120
     concurrency:
       group: gluster-package-buildkit-shared

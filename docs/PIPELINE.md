@@ -33,7 +33,7 @@ Keep the conductor and ARC runners unprivileged.
 Give the conductor access to the Kubernetes API token and CA certificate.
 Grant the conductor permission to manage its Lease and create, read, and delete smoke Jobs.
 
-Start one package workflow for each changed lane. Run workflows on nonroot `centos10-node26` ARC runners.
+Start one package workflow for each changed lane. Run workflows on nonroot `glusterfs-build` ARC runners.
 Check out the exact workflow and conductor commits before each build.
 Reserve a shared TLS BuildKit worker only during package or image builds.
 

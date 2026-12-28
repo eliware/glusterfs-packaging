@@ -11,27 +11,10 @@ jest.unstable_mockModule("node:fs/promises", () => ({
   }),
 }));
 const { default: lifecycle } = await import("../../../src/conductor/kubernetes/lifecycle.mjs");
-test("requires the original smoke identity", async () => {
+test("requires the original smoke identity through the lifecycle coordinator", async () => {
   await expect(lifecycle({ runId: "one", target: "test" })).rejects.toThrow(
     "complete smoke identity environment is required",
   );
-});
-test("rejects a conflicting Smoke-3 target distribution", async () => {
-  const environment = {
-    CONDUCTOR_SMOKE_REQUEST_ID: "1234567890124",
-    CONDUCTOR_SMOKE_ATTEMPT: "1",
-    CONDUCTOR_SMOKE_STAGE: "smoke-3",
-    CONDUCTOR_SMOKE_LANE: "rpm-stable",
-    CONDUCTOR_SMOKE_DISTRIBUTION: "debian",
-    CONDUCTOR_SOURCE_REVISION: "a".repeat(40),
-    CONDUCTOR_SMOKE_EXPECTED_LABELS: "{}",
-  };
-  await expect(
-    lifecycle(
-      { runId: "one", target: "ubuntu" },
-      { environment, read: async () => "token", stage: jest.fn() },
-    ),
-  ).rejects.toThrow("target distribution is missing or conflicting");
 });
 test.each(["/packages", undefined])("isolates the smoke workspace for %s", async (repoDir) => {
   const submit = jest.fn(async () => ({ output: "checked", validation: { checks: {} } }));

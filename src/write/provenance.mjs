@@ -7,12 +7,13 @@ import {
   stat as statPath,
   writeFile as writeFileText,
 } from "node:fs/promises";
-import path from "node:path";
 import { default as env } from "../lib/env.mjs";
 import { default as runInteractive } from "../lib/run-interactive.mjs";
 import withMetadataVersion from "../metadata/version/with-version.mjs";
 import signProvenance from "./provenance/sign.mjs";
 import collectProvenanceFiles from "./provenance/files.mjs";
+import createProvenanceDocument from "./provenance/document.mjs";
+import persistProvenance from "./provenance/persist.mjs";
 
 export default async function writeProvenance(
   { outputDir, recordFile, assets = [], trees = [], treeRoots = [] } = {},
@@ -49,22 +50,24 @@ export default async function writeProvenance(
     stat,
     createHash,
   });
-  const checksums = `${files.map((file) => `${file.sha256}  ${file.path}`).join("\n")}\n`;
-  const checksumHash = createHash("sha256").update(checksums).digest("hex");
-  const generated = now()
-    .toISOString()
-    .replace(/\.\d{3}Z$/, "Z");
-  const provenance = addMetadataVersion({
-    schema: 1,
-    generated,
+  const { checksums, provenance } = createProvenanceDocument({
     record,
     files,
-    checksums_sha256: checksumHash,
+    createHash,
+    addMetadataVersion,
+    now,
   });
-  await createDir(outputDir, { recursive: true });
-  await writeFile(path.join(outputDir, "checksums.sha256"), checksums);
-  const provenanceFile = path.join(outputDir, "provenance.json");
-  await writeFile(provenanceFile, `${JSON.stringify(provenance, null, 2)}\n`);
-  await signProvenance({ readEnv, environment, executeInteractive, provenanceFile, warn });
+  await persistProvenance({
+    outputDir,
+    checksums,
+    provenance,
+    createDir,
+    writeFile,
+    sign: signProvenance,
+    readEnv,
+    environment,
+    executeInteractive,
+    warn,
+  });
   log(`Wrote provenance record with ${files.length} files to ${outputDir}`);
 }

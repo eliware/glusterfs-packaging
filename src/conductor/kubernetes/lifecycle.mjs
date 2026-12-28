@@ -1,8 +1,9 @@
 import { cp, mkdir, readFile, rm } from "node:fs/promises";
-import path from "node:path";
 import createClient from "./client.mjs";
 import createLifecycleClient from "./lifecycle/client.mjs";
+import createSmokeIdentity from "./lifecycle/identity.mjs";
 import createLifecycleImageStage from "./lifecycle/image-stage.mjs";
+import createSmokeCandidatePath from "./lifecycle/paths.mjs";
 import runJob from "./run-smoke-job.mjs";
 import stageImage from "./stage-image.mjs";
 
@@ -22,36 +23,13 @@ export default async function runLifecycle(
     client = createClient,
   } = {},
 ) {
-  const requestId = environment.CONDUCTOR_SMOKE_REQUEST_ID;
-  const attempt = Number(environment.CONDUCTOR_SMOKE_ATTEMPT);
-  const smokeStage = environment.CONDUCTOR_SMOKE_STAGE;
-  const laneId = environment.CONDUCTOR_SMOKE_LANE;
-  const sourceCommit = environment.CONDUCTOR_SOURCE_REVISION;
-  if (
-    !requestId ||
-    !Number.isSafeInteger(attempt) ||
-    attempt < 1 ||
-    !smokeStage ||
-    !laneId ||
-    !sourceCommit
-  )
-    throw new Error("complete smoke identity environment is required");
-  if (!target || target !== environment.CONDUCTOR_SMOKE_DISTRIBUTION)
-    throw new Error("Smoke-3 target distribution is missing or conflicting");
+  const identity = createSmokeIdentity({ environment, target });
+  const { requestId, attempt, stage: smokeStage, laneId, sourceCommit } = identity;
   const workspaceRoot =
     environment.CONDUCTOR_WORKSPACE_ROOT || "/var/lib/gluster-packaging/workspaces";
   const smokeResultRoot =
     environment.CONDUCTOR_SMOKE_RESULT_ROOT || "/var/lib/gluster-packaging/smoke-results";
-  const candidateDir = path.join(
-    workspaceRoot,
-    "isolated-smoke",
-    runId,
-    laneId,
-    requestId,
-    String(attempt),
-    target,
-    smokeStage,
-  );
+  const candidateDir = createSmokeCandidatePath({ workspaceRoot, runId, identity });
   const request = await createLifecycleClient({ environment, read, client });
   const expectedLabels = getExpectedImageLabels(smokeStage, environment);
   const pinned = await stageCandidateImage({

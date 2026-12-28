@@ -76,6 +76,18 @@ test("uses the information color for unknown statuses", async () => {
   expect(sendMessage.mock.calls[0][0].body.embeds[0].color).toBe(0x3498db);
 });
 
+test("uses the warning color for a partial run", async () => {
+  webhook = "https://discord.example/webhook";
+  await expect(
+    notifyConductor({
+      title: "Partial run",
+      description: "An optional target failed",
+      status: "warning",
+    }),
+  ).resolves.toBe(true);
+  expect(sendMessage.mock.calls[0][0].body.embeds[0].color).toBe(0xf5c451);
+});
+
 test("returns false and warns when formatting fails", async () => {
   webhook = "https://discord.example/webhook";
   truncateFunction = () => {

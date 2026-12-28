@@ -2,18 +2,8 @@ import path from "node:path";
 import listCandidateFiles from "../../workflow/candidate-files.mjs";
 import resolvePackageBuilder from "../../package/builder.mjs";
 import completePackageBuild from "./buildkit/complete.mjs";
-import verifyPackageMetadata from "./buildkit/verify/package-metadata.mjs";
-
-const verifyPackageFiles = (lane, files) => {
-  const names = files.map(({ name }) => name);
-  const suffix = lane.format === "rpm" ? ".rpm" : ".deb";
-  if (!names.some((name) => name.endsWith(suffix)))
-    throw new Error(`${lane.id} BuildKit export has no ${suffix} package`);
-  if (lane.format === "rpm" && !names.includes("repodata/repomd.xml"))
-    throw new Error(`${lane.id} BuildKit export has no RPM repository metadata`);
-  if (lane.format === "deb" && !names.some((name) => name.includes("/Packages.gz")))
-    throw new Error(`${lane.id} BuildKit export has no DEB repository index`);
-};
+import verifyPackageFiles from "./buildkit/verify/files.mjs";
+import verifyPackageMetadata from "./buildkit/verify/package/metadata.mjs";
 
 export default async function runPackageBuildKit({
   lane,

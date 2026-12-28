@@ -50,6 +50,34 @@ test("reads, migrates, and validates a metadata document", async () => {
   expect(atomicWrite).not.toHaveBeenCalled();
 });
 
+test("preserves historical Actions fields when workflow data is absent or null", async () => {
+  const workflowFields = [
+    {
+      workflow: "deb-package-build.yml",
+      workflow_run_id: 32103942055,
+      workflow_url: "https://github.com/eliware/glusterfs-packaging/actions/runs/32103942055",
+    },
+    { workflow_run_id: null, workflow_url: null },
+  ];
+  for (const fields of workflowFields) {
+    const document = {
+      metadata_version: "0.1.0",
+      schema: 1,
+      record: { kind: "package", run_id: "historical-run", ...fields },
+      files: [],
+      checksums_sha256: "e49ae5dfaabe9ac3e1c8f7ed6fd401ef42bfbf39a225a044df13a6f186aed091",
+    };
+    fs.readFile.mockResolvedValueOnce(JSON.stringify(document));
+    migrateMetadata.mockResolvedValueOnce({ document, changed: false });
+    await expect(
+      readMetadata("/historical/provenance.json", {
+        required: ["schema", "record", "files", "checksums_sha256"],
+      }),
+    ).resolves.toEqual(document);
+  }
+  expect(atomicWrite).not.toHaveBeenCalled();
+});
+
 test("writes a document when migration changes its contents", async () => {
   const document = { metadata_version: "15.2.0", packages: [] };
   const migrated = { ...document, migrated: true };

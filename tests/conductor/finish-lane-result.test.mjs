@@ -63,3 +63,9 @@ test("removes the candidate when no build log exists", async () => {
   await finishLaneResult(data);
   expect(data.rm).toHaveBeenCalledTimes(1);
 });
+
+test("removes validation data when candidate cleanup fails", async () => {
+  const data = input({ rm: jest.fn().mockRejectedValueOnce(new Error("cleanup failed")) });
+  await expect(finishLaneResult(data)).rejects.toThrow("cleanup failed");
+  expect(data.rm).toHaveBeenCalledWith("/tmp/validation", { recursive: true, force: true });
+});

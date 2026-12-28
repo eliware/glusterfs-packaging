@@ -38,9 +38,13 @@ export default function createActionsClient({
       if (target.protocol !== "https:") throw new Error("GitHub Actions redirects must use HTTPS");
       const allowedRedirectHost =
         target.origin === apiOrigin ||
-        ["github.com", "githubusercontent.com", "blob.core.windows.net"].some(
-          (domain) => target.hostname === domain || target.hostname.endsWith(`.${domain}`),
-        );
+        [
+          "github.com",
+          "release-assets.githubusercontent.com",
+          "objects.githubusercontent.com",
+          "pipelines.actions.githubusercontent.com",
+        ].includes(target.hostname) ||
+        /^productionresultssa\d+\.blob\.core\.windows\.net$/.test(target.hostname);
       if (
         target.origin !== apiOrigin &&
         !["GET", "HEAD"].includes(String(options.method || "GET").toUpperCase())

@@ -15,12 +15,15 @@ export default async function finishLaneResult({
   baseImageReference,
   baseDigest,
 }) {
-  if (!dryRun && !skipPublication && candidate) {
-    await rm(candidate, { recursive: true, force: true });
-    if (result.build_log) await rm(result.build_log, { force: true });
-    log(`${lane.id}: cleaned candidate and build log`);
+  try {
+    if (!dryRun && !skipPublication && candidate) {
+      await rm(candidate, { recursive: true, force: true });
+      if (result.build_log) await rm(result.build_log, { force: true });
+      log(`${lane.id}: cleaned candidate and build log`);
+    }
+  } finally {
+    if (validationTemp) await rm(validationTemp, { recursive: true, force: true });
   }
-  if (validationTemp) await rm(validationTemp, { recursive: true, force: true });
   return {
     id: lane.id,
     status: imageFailures.length ? "partial" : "published",

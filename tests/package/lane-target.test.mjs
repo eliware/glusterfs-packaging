@@ -73,3 +73,15 @@ test("package smoke target records a failure before it throws", async () => {
   expect(status.update).toHaveBeenLastCalledWith(expect.objectContaining({ state: "failure" }));
   fs.failure = false;
 });
+
+test("identifies Kubernetes checks", async () => {
+  delete fs.failure;
+  process.env.KUBERNETES_SERVICE_HOST = "cluster";
+  try {
+    await expect(runPackageSmoke2Target(input())).resolves.toMatchObject({
+      workflow: "kubernetes",
+    });
+  } finally {
+    delete process.env.KUBERNETES_SERVICE_HOST;
+  }
+});

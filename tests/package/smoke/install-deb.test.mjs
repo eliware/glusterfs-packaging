@@ -1,5 +1,9 @@
 import { expect, jest, test } from "@jest/globals";
-import runDebSmoke from "../../../src/package/smoke/install-deb.mjs";
+const lifecycleJob = jest.fn(async () => ({ stdout: "ok" }));
+jest.unstable_mockModule("../../../src/conductor/kubernetes/lifecycle.mjs", () => ({
+  default: lifecycleJob,
+}));
+const { default: runDebSmoke } = await import("../../../src/package/smoke/install-deb.mjs");
 
 const input = {
   repoDir: "/repo",
@@ -80,4 +84,18 @@ test("rejects invalid settings and writes failure validation when configured", a
     ),
   ).rejects.toThrow("install failed");
   expect(writeValidation).not.toHaveBeenCalled();
+});
+
+test("uses a Kubernetes Job in the cluster", async () => {
+  process.env.KUBERNETES_SERVICE_HOST = "cluster";
+  try {
+    await runDebSmoke(input, {
+      writeValidation: jest.fn(),
+      buildLifecycle: () => "script",
+      log: jest.fn(),
+    });
+    expect(lifecycleJob).toHaveBeenCalledTimes(1);
+  } finally {
+    delete process.env.KUBERNETES_SERVICE_HOST;
+  }
 });

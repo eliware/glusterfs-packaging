@@ -22,6 +22,7 @@ export default async function runKubernetesSmokeJob({
   mkdir,
   sleep,
   now,
+  captureLogs,
   timeoutMs,
   apiTimeoutMs = 30_000,
   log = console.warn,
@@ -88,6 +89,7 @@ export default async function runKubernetesSmokeJob({
       readFile,
       signal,
       log,
+      captureLogs,
       readResult: !failure,
     });
   } catch (error) {

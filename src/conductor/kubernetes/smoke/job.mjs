@@ -92,7 +92,11 @@ export default function createSmokeJob({
                 limits: { cpu: "4", memory: "8Gi" },
               },
               volumeMounts: [
-                { name: "candidate", mountPath: "/candidate", readOnly: true },
+                {
+                  name: "candidate",
+                  mountPath: stage === "smoke-2" ? "/repo" : "/candidate",
+                  readOnly: true,
+                },
                 { name: "result", mountPath: "/result" },
                 { name: "scratch", mountPath: "/scratch" },
               ],

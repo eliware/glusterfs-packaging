@@ -1,3 +1,4 @@
+import runLifecycle from "../../../conductor/kubernetes/lifecycle.mjs";
 import { spawn } from "node:child_process";
 import captureContainerOutput from "./output.mjs";
 
@@ -10,6 +11,14 @@ export default function runContainerProcess({
   onStdout,
   onStderr,
 }) {
+  if (process.env.KUBERNETES_SERVICE_HOST)
+    return runLifecycle({
+      image,
+      script,
+      format: process.env.PACKAGE_FORMAT,
+      target: process.env.IMAGE_DISTRIBUTION,
+      runId: process.env.CONDUCTOR_RUN_ID,
+    });
   return new Promise((resolve) => {
     const child = spawn(
       runtime,

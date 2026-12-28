@@ -76,3 +76,24 @@ saved_test("a smoke-test failure stops before label verification or publication"
   saved_expect(calls[0][1]).toBe("node");
   saved_expect(saved_logicalPath(calls[0][2][0])).toBe("/repo/bin/container-smoke-deb.mjs");
 });
+
+test("loads remote builds only with a selected builder", async () => {
+  process.env.KUBERNETES_SERVICE_HOST = "cluster";
+  try {
+    const options = config({ runtime: "docker" });
+    delete process.env.BUILDX_BUILDER;
+    await expect(buildLocalImage(options)).rejects.toThrow("BUILDX_BUILDER");
+    process.env.BUILDX_BUILDER = "remote";
+    await buildLocalImage(options);
+    expect(options.loggedRun.mock.calls.at(-1)[1].slice(0, 5)).toEqual([
+      "buildx",
+      "build",
+      "--builder",
+      "remote",
+      "--load",
+    ]);
+  } finally {
+    delete process.env.KUBERNETES_SERVICE_HOST;
+    delete process.env.BUILDX_BUILDER;
+  }
+});

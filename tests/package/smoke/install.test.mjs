@@ -1,5 +1,9 @@
 import { expect, jest, test } from "@jest/globals";
-import runRpmSmoke from "../../../src/package/smoke/install.mjs";
+const lifecycleJob = jest.fn(async () => ({ stdout: "ok" }));
+jest.unstable_mockModule("../../../src/conductor/kubernetes/lifecycle.mjs", () => ({
+  default: lifecycleJob,
+}));
+const { default: runRpmSmoke } = await import("../../../src/package/smoke/install.mjs");
 
 const target = { id: "centos-stream-10", image: "centos:stream10", repositories: ["repo"] };
 const setup = (overrides = {}) => {
@@ -88,4 +92,15 @@ test("records target failures before rejecting the smoke run", async () => {
   expect(state.dependencies.logError).toHaveBeenCalledWith(
     "[centos-stream-10] package core failed: install failed",
   );
+});
+
+test("uses a Kubernetes Job in the cluster", async () => {
+  process.env.KUBERNETES_SERVICE_HOST = "cluster";
+  try {
+    const { input, dependencies } = setup();
+    await runRpmSmoke(input, dependencies);
+    expect(lifecycleJob).toHaveBeenCalledTimes(1);
+  } finally {
+    delete process.env.KUBERNETES_SERVICE_HOST;
+  }
 });

@@ -1,0 +1,50 @@
+import { expect, jest, test } from "@jest/globals";
+jest.unstable_mockModule("node:fs/promises", () => ({
+  appendFile: jest.fn(),
+  cp: jest.fn(),
+  readdir: jest.fn(async () => []),
+  mkdir: jest.fn(),
+  rm: jest.fn(),
+  readFile: jest.fn(async () => {
+    throw new Error("missing token");
+  }),
+}));
+const { default: lifecycle } = await import("../../../src/conductor/kubernetes/lifecycle.mjs");
+test("stops before staging when the account file is unavailable", async () => {
+  await expect(lifecycle({})).rejects.toThrow("missing token");
+});
+test.each(["/packages", undefined])("isolates the smoke workspace for %s", async (repoDir) => {
+  const submit = jest.fn(async () => "checked");
+  const copy = jest.fn(),
+    remove = jest.fn(),
+    make = jest.fn();
+  const environment = repoDir
+    ? {}
+    : {
+        CONDUCTOR_WORKSPACE_ROOT: "/work",
+        CONDUCTOR_SMOKE_RESULT_ROOT: "/out",
+        CONDUCTOR_KUBERNETES_API: "https://api",
+        CONDUCTOR_KUBERNETES_TOKEN_FILE: "/token",
+      };
+  const options = {
+    environment,
+    submit,
+    copy,
+    remove,
+    make,
+    read: async () => "token",
+    stage: async () => "registry/image@sha256:" + "b".repeat(64),
+    client: jest.fn(),
+  };
+  const input = { repoDir, script: "check", image: "example", runId: "one", target: "test" };
+  await expect(lifecycle(input, options)).resolves.toMatchObject({ stdout: "checked", code: 0 });
+  const job = submit.mock.calls[0][0];
+  expect(job.stage).toBe(repoDir ? "smoke-2" : "smoke-3");
+  expect(job.candidateDigest).toMatch(/^sha256:[a-f0-9]{64}$/);
+  expect(job.args[0]).toContain("check");
+  expect(copy).toHaveBeenCalledTimes(repoDir ? 1 : 0);
+  expect(remove).toHaveBeenCalledWith(job.candidateDir, { recursive: true, force: true });
+  submit.mockRejectedValueOnce(new Error("failed"));
+  await expect(lifecycle(input, options)).rejects.toThrow("failed");
+  expect(remove).toHaveBeenCalledTimes(2);
+});

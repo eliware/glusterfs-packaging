@@ -21,7 +21,10 @@
 - Build RPM and DEB package candidates with protected GitHub Actions workflows and remote BuildKit.
 - Hold a Kubernetes Lease during conductor runs and cancel active package workflows after Lease loss.
 - Run Smoke-1 in isolated privileged Jobs.
-- Keep Smoke-2 and Smoke-3 integration checks for the Kubernetes rollout checklist.
+- Run Smoke-2 and Smoke-3 in isolated Kubernetes Jobs with read-only candidate mounts.
+- Use a remote Buildx builder and a private staging registry for Kubernetes image checks.
+- Include runtime Dockerfiles and assets in the conductor image.
+- Read the packaging revision from the release checkout without a runtime Git checkout.
 
 ### Security
 

@@ -65,7 +65,32 @@ The conductor holds a Kubernetes Lease and cancels an active package workflow wh
 Smoke-1 uses short-lived privileged Kubernetes Jobs on nodes selected for disposable smoke work.
 The Smoke-1 Jobs disable API token mounts and attach candidate files read-only.
 
-Smoke-2 runs in Kubernetes Jobs for RPM and DEB packages. Runtime image builds and Smoke-3 continue to use local Docker.
+In Kubernetes, Smoke-2 copies signed packages into a separate workspace for each target.
+The Job reads that copy at `/repo`.
+Smoke-3 tests the runtime image by digest in a separate Job before GHCR publication.
+Outside Kubernetes, both checks use the local container runtime.
+
+## Configure image builds in Kubernetes
+
+Use the default container entrypoint for scheduled runs.
+The release build reads the detached Git `HEAD` without copying Git metadata into the image.
+For a branch build, pass the full commit with `--build-arg CONDUCTOR_SOURCE_REVISION=<sha>`.
+If you override the revision at runtime, match the full commit to the deployed image.
+
+1. Set `DOCKER_HOST` to a dedicated remote Docker Engine with mutual TLS.
+2. Set `DOCKER_TLS_VERIFY=1` and configure `DOCKER_CERT_PATH` for the client.
+3. Provide a writable Docker configuration with a remote Buildx builder.
+4. Set `BUILDX_BUILDER` to that builder name.
+5. Set `CONDUCTOR_SMOKE_REGISTRY_REPOSITORY` to a private repository such as `registry.example.org/qa/gluster`.
+6. Grant the conductor push access and the smoke workers pull access to that repository.
+7. Configure short retention for temporary tags after the Jobs complete.
+
+Buildx loads the result into the remote engine for label checks, staging and publication.
+Do not attach the worker Docker socket in the conductor.
+The staging registry must remain separate from GHCR.
+Use disposable workers for all three smoke stages.
+Give staging registry access only to the build and smoke components.
+
 Local checks cover the same-image offline operation and the unchanged default startup path.
 No Kubernetes development environment exists, so local tests cannot prove Kubernetes API behavior.
 

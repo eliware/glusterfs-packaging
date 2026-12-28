@@ -96,3 +96,11 @@ test.each([
 ])("rejects overlapping smoke PVC subpaths", (changes) => {
   expect(() => createSmokeJob({ ...input(), ...changes })).toThrow("must not overlap");
 });
+
+test("attaches signed packages at the Smoke-2 path", () => {
+  const job = createSmokeJob({ ...input(), stage: "smoke-2" });
+  expect(job.spec.template.spec.containers[0].volumeMounts[0]).toMatchObject({
+    mountPath: "/repo",
+    readOnly: true,
+  });
+});

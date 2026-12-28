@@ -60,7 +60,12 @@ export default async function runPackageSmoke2Target({
     coreField: "package_core",
     label: `${lane.id}/${target_os} smoke-2`,
   });
-  const record = { target_os, validation, workflow: "local-docker", run_id: runId };
+  const record = {
+    target_os,
+    validation,
+    workflow: process.env.KUBERNETES_SERVICE_HOST ? "kubernetes" : "local-docker",
+    run_id: runId,
+  };
   await onResult(record, mergePackageSmoke2Records(lane, priorRecords, [record]));
   return record;
 }

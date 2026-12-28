@@ -1,3 +1,4 @@
+import runLifecycle from "../../conductor/kubernetes/lifecycle.mjs";
 export default async function runDebSmoke(
   { repoDir, target, resultFile, conductorRunId, runtime },
   { run, writeValidation, buildLifecycle, log },
@@ -33,17 +34,27 @@ export default async function runDebSmoke(
       ].map((name) => [name, { status }]),
     );
   try {
-    await run(runtime, [
-      "run",
-      "--rm",
-      "--privileged",
-      "--volume",
-      repoDir + ":/repo:ro",
-      selected.image,
-      "bash",
-      "-euc",
-      lifecycle,
-    ]);
+    if (process.env.KUBERNETES_SERVICE_HOST)
+      await runLifecycle({
+        image: selected.image,
+        script: lifecycle,
+        repoDir,
+        format: "deb",
+        target,
+        runId: conductorRunId,
+      });
+    else
+      await run(runtime, [
+        "run",
+        "--rm",
+        "--privileged",
+        "--volume",
+        repoDir + ":/repo:ro",
+        selected.image,
+        "bash",
+        "-euc",
+        lifecycle,
+      ]);
     result.package_core = { status: "passed" };
   } catch (error) {
     result.package_core = { status: "failed", detail: error.message };

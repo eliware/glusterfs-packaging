@@ -1,3 +1,4 @@
+import readPackagingCommit from "../../write/package/commit.mjs";
 export default async function createImageWorkflowEnvironment({
   lane,
   image,
@@ -13,9 +14,7 @@ export default async function createImageWorkflowEnvironment({
   run,
   repoRoot,
 }) {
-  const packagingCommit = (
-    await run("git", ["rev-parse", "HEAD"], { capture: true, cwd: repoRoot })
-  ).stdout.trim();
+  const packagingCommit = await readPackagingCommit({ repoRoot, run });
   return {
     channel: lane.channel === "preview" ? "preview" : "stable",
     version: lane.version,

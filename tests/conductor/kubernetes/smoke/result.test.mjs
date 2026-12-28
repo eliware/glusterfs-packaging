@@ -87,3 +87,7 @@ test("preserves an aborted log request when the result is still required", async
     ),
   ).rejects.toThrow("aborted");
 });
+
+test("returns lifecycle output from the Job", async () => {
+  await expect(collectSmokeJobResult(input({ captureLogs: true }))).resolves.toBe("smoke output");
+});

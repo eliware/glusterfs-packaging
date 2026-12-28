@@ -1,3 +1,4 @@
+import runLifecycle from "../../conductor/kubernetes/lifecycle.mjs";
 import path from "node:path";
 
 export default async function runRpmSmoke(
@@ -19,21 +20,30 @@ export default async function runRpmSmoke(
         selinuxCheck: selinuxCheck.script,
         gpgCheck: unsignedCandidate ? "0" : "1",
       });
-      const output = await run(
-        runtime,
-        [
-          "run",
-          "--rm",
-          "--privileged",
-          "--volume",
-          `${repoDir}:/repo:ro,Z`,
-          target.image,
-          "bash",
-          "-euc",
-          script,
-        ],
-        { capture: true },
-      );
+      const output = process.env.KUBERNETES_SERVICE_HOST
+        ? await runLifecycle({
+            image: target.image,
+            script,
+            repoDir,
+            format: "rpm",
+            target: target.id,
+            runId: conductorRunId,
+          })
+        : await run(
+            runtime,
+            [
+              "run",
+              "--rm",
+              "--privileged",
+              "--volume",
+              `${repoDir}:/repo:ro,Z`,
+              target.image,
+              "bash",
+              "-euc",
+              script,
+            ],
+            { capture: true },
+          );
       const { status, detail } = selinuxCheck.parse(output.stdout);
       log(`[${target.id}] package core passed; SELinux ${status}`);
       return {

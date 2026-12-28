@@ -2,6 +2,10 @@ import { EventEmitter } from "node:events";
 import { PassThrough } from "node:stream";
 import { test, expect, jest } from "@jest/globals";
 
+const lifecycleJob = jest.fn(async () => ({ stdout: "ok" }));
+jest.unstable_mockModule("../../../../src/conductor/kubernetes/lifecycle.mjs", () => ({
+  default: lifecycleJob,
+}));
 const spawn = jest.fn();
 jest.unstable_mockModule("node:child_process", () => ({ spawn }));
 const { default: runContainerProcess } =
@@ -104,4 +108,14 @@ test("stops a container smoke process after its time limit", async () => {
   jest.advanceTimersByTime(5_000);
   await expect(stuck).resolves.toMatchObject({ code: 1 });
   jest.useRealTimers();
+});
+
+test("uses a Kubernetes Job in the cluster", async () => {
+  process.env.KUBERNETES_SERVICE_HOST = "cluster";
+  try {
+    await runContainerProcess({ image: "example", script: "check" });
+    expect(lifecycleJob).toHaveBeenCalledTimes(1);
+  } finally {
+    delete process.env.KUBERNETES_SERVICE_HOST;
+  }
 });

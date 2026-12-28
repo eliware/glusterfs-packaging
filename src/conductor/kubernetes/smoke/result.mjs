@@ -10,6 +10,7 @@ export default async function collectSmokeJobResult({
   readFile,
   signal,
   log,
+  captureLogs,
   readResult = true,
 }) {
   try {
@@ -19,9 +20,10 @@ export default async function collectSmokeJobResult({
       name,
       signal: readResult ? signal : undefined,
     });
+    if (captureLogs) return output;
     if (output) log(`[conductor] ${lane.id} smoke Job ${name}: ${output}`);
   } catch (error) {
-    if (signal?.aborted) throw error;
+    if (captureLogs || signal?.aborted) throw error;
     log(`[conductor] ${lane.id} smoke Job ${name} log retrieval failed: ${error.message}`);
   }
   if (!readResult) return undefined;

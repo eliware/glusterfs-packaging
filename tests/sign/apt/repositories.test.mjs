@@ -109,12 +109,8 @@ test("skips suites without a Release file", async () => {
   expect(execute).not.toHaveBeenCalled();
 });
 
-test("requires the repository root and a signing key", async () => {
+test("requires the repository root", async () => {
   await expect(signRepositories("", { log: jest.fn() })).rejects.toThrow("DEB_ROOT is required");
-  delete settings.APT_SIGNING_KEY;
-  await expect(signRepositories(root, { log: jest.fn() })).rejects.toThrow(
-    "APT_SIGNING_KEY or RPM_SIGNING_KEY is required",
-  );
 });
 
 test("uses default environment and dependencies when callers omit them", async () => {

@@ -35,16 +35,22 @@ directives:
     dos:
       - Build final images from matching signed repositories after package validation.
       - Preserve the local `bin/build-publish-image-local.mjs` interface.
+      - Support isolated local smoke checks with Docker Engine without staging or publishing
+        artifacts.
+      - Keep local Docker execution separate from scheduled Kubernetes execution.
       - Build RPM images for CentOS Stream, Rocky Linux, AlmaLinux and Oracle Linux.
       - Match each DEB image to its Debian or Ubuntu target.
       - Export OCI images through BuildKit.
       - Use Skopeo to verify manifests, platform, immutable provenance labels and digests.
-      - Copy verified images to `CONDUCTOR_SMOKE_REGISTRY_REPOSITORY` with Skopeo.
+      - Require a private GHCR package in `CONDUCTOR_SMOKE_REGISTRY_REPOSITORY` for scheduled
+        image staging.
+      - Keep staging images and temporary tags outside all release packages.
+      - Use Skopeo to copy images only after confirming that the GHCR package is private.
       - Verify the destination manifest against the export before handing its immutable registry
         reference to Kubernetes.
       - Limit staging writes to the conductor and give smoke workers only pull access.
       - Use daemonless transport for staging, publication, digest lookup, retries and recovery.
     donts:
       - Do not install packages from the live HTTP repository during image builds.
-      - Do not use GHCR for private staging.
+      - Do not require a separate registry or stage images outside GHCR.
       - Do not give Kubernetes a local archive or a mutable tag as the image reference.

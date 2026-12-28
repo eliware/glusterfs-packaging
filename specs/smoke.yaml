@@ -14,8 +14,9 @@ directives:
       - Drop all capabilities before adding only `SYS_ADMIN` and `DAC_OVERRIDE`.
       - Confine UID 0 and both capabilities to the GlusterFS container.
       - Disable automatic API token mounts.
-      - Attach candidate inputs as read-only data and isolate results by request, build number,
-        target and stage.
+      - Attach candidate inputs as read-only data.
+      - Separate Job names and result paths by run, lane, request ID, `attempt`, target
+        `distribution` and stage.
       - Use local `emptyDir` storage for bricks and FUSE paths.
       - Enforce deadlines and clean temporary resources after success, failure or cancellation.
       - If configuration, admission or device allocation fails, report the failure and stop the
@@ -29,10 +30,12 @@ directives:
         `CONDUCTOR_SMOKE_RESULT_ROOT`.
       - For Smoke-2, copy signed packages to a separate workspace for each RPM or DEB target.
       - Verify installation from the signed repository for each target.
-      - For Smoke-3, check the exact staged image digest before GHCR publication.
+      - For Smoke-3, check the exact staged image digest before public GHCR publication.
       - Check installed packages, commands, daemons, volume creation, FUSE mounts, file operations
         and cleanup.
-      - Match each result to the run, lane, stage, source and candidate digest.
+      - Match every result to its run ID, lane, request ID, `attempt`, target `distribution`, stage,
+        source commit and candidate digest.
+      - If any identity field differs or is missing, reject the result.
       - If a result fails or lacks required proof, stop the corresponding publication.
     donts:
       - Do not replace image checks with package results.
@@ -56,3 +59,4 @@ directives:
       - If compatibility changes, report the conflict without relaxing permissions.
     donts:
       - Do not apply these results to a different cluster or version.
+      - Do not use local Docker smoke results as Kubernetes admission or device allocation proof.

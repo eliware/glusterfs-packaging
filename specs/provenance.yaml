@@ -27,7 +27,11 @@ directives:
     dos:
       - Keep the conductor run ID separate from the build provider identity.
       - Keep the outer `metadata_version` separate from the application version and inner schema.
-      - Preserve readers for valid historical Actions proof alongside new direct records.
+      - Read historical records with Actions proof, historical records without workflow
+        identifiers and direct BuildKit records.
+      - Read each historical record with its own schema.
+      - Preserve missing workflow names and null workflow run IDs or URLs without inventing values.
+      - Require the complete nested `build` object only for direct records.
       - Require ordered migrations for changes to mutable metadata formats.
       - Verify each migration before atomically replacing mutable state.
       - If a pending checkpoint uses an unsupported format, preserve it and report the required

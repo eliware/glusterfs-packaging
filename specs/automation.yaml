@@ -11,8 +11,15 @@ directives:
         run.
       - If any guard fails, stop new work and cancel active builds.
       - Reject late results after ownership loss.
-      - Report failed phases and completed live runs through Discord without exposing secrets.
+      - Send Discord notifications for failed phases and completed live runs.
+      - Read one comma-delimited list from `CONDUCTOR_DISCORD_WEBHOOK`, with `DISCORD_WEBHOOK` as
+        the fallback.
+      - Remove spaces around each URL and skip empty entries and duplicates.
+      - Call `sendMessage` from `@eliware/discord-webhook` for each unique URL with the same body.
+      - If one request fails, send to all other destinations.
+      - Report failures without exposing URLs or secrets.
     donts:
+      - Do not add destination-specific settings, routing or payload formats.
       - Do not reserve workers, build, launch Jobs, publish or change outputs during a dry run.
       - Do not start, monitor or cancel Actions runs from the scheduled conductor.
       - Do not require Actions credentials, artifact downloads, ARC helpers or dedicated runners

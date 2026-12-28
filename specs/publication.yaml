@@ -11,7 +11,7 @@ directives:
       - Require passing Smoke-3, lifecycle checks and immutable labels before publishing runtime
         images.
       - Preserve existing destinations, tags, credential boundaries and publication permissions.
-      - Independently verify the GHCR digest against the approved artifact.
+      - Independently verify the public GHCR digest against the approved artifact.
       - Record each digest and its validation proof in the catalog.
     donts:
       - Do not publish an unchecked artifact.
@@ -33,6 +33,7 @@ directives:
       - Verify the live generation and published paths before reporting success.
       - If synchronization fails, preserve the last valid live generation.
     donts:
-      - Do not rewrite immutable generations, signatures, historical records or validation proof.
+      - Do not rewrite historical package bytes, signed metadata, signatures, provenance or
+        validation proof in immutable generations.
       - Do not expose incomplete work or change public references after failed verification.
       - Do not rewrite release metadata on unchanged runs.

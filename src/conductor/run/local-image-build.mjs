@@ -57,7 +57,7 @@ export default async function runLocalImageBuild({
     log: "0/0",
     log_file: imageBuildLog,
   });
-  log(`${lane.id}: local image build starting`, `${distribution} ${image}`);
+  log(`${lane.id}: image build starting`, `${distribution} ${image}`);
   try {
     await withLocalStageLock("image-build", async () => {
       await status.update({

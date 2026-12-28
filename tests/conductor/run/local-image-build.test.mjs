@@ -41,6 +41,7 @@ test("runs a local image build and reports success", async () => {
   const output = await runLocalImageBuild(input);
   expect(output.imageResultFile).toContain("image-centos.json");
   expect(input.updates.map((item) => item.state)).toEqual(["queued", "in_progress", "success"]);
+  expect(input.log).toHaveBeenCalledWith("lane1: image build starting", "centos repo:tag");
   expect(input.command.mock.calls[0][2].env).toMatchObject({
     IMAGE: "repo:tag",
     CONTAINER_RUNTIME: "docker",

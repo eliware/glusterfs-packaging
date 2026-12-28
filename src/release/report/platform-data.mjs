@@ -1,5 +1,5 @@
-import collectPlatformPackages from "./platform-data/packages.mjs";
-import collectPlatformImages from "./platform-data/images.mjs";
+import summarizePackages from "./platform-data/packages-summary.mjs";
+import summarizeImages from "./platform-data/images-summary.mjs";
 import collectPlatformFailures from "./platform-data/failures.mjs";
 
 const PLATFORM_LABELS = {
@@ -25,10 +25,12 @@ export default function buildPlatformData(results) {
       },
     ]),
   );
-  let passedChecks = 0;
-  let totalChecks = 0;
   const versions = new Set();
   const commits = new Set();
+  const packages = summarizePackages(results);
+  const images = summarizeImages(results);
+  for (const { platformId, row } of packages.rows) platforms.get(platformId)?.packages.push(row);
+  for (const { platformId, row } of images.rows) platforms.get(platformId)?.images.push(row);
   for (const result of results) {
     if (!["published", "fulfilled", "partial"].includes(result.status)) {
       for (const failure of collectPlatformFailures(result))
@@ -36,17 +38,9 @@ export default function buildPlatformData(results) {
       continue;
     }
     const build = result.build || {};
-    const packages = collectPlatformPackages(result);
-    for (const { platformId, row } of packages.rows) platforms.get(platformId)?.packages.push(row);
     if (build.version) versions.add(`${build.channel || "release"} ${build.version}`);
     if (build.source_commit || result.source_commit)
       commits.add(short(build.source_commit || result.source_commit));
-    passedChecks += packages.passed;
-    totalChecks += packages.total;
-    const images = collectPlatformImages(result);
-    for (const { platformId, row } of images.rows) platforms.get(platformId).images.push(row);
-    passedChecks += images.passed;
-    totalChecks += images.total;
     for (const failure of collectPlatformFailures(result))
       platforms.get(failure.platformId).failures.push(failure.message);
   }
@@ -56,6 +50,6 @@ export default function buildPlatformData(results) {
     ),
     versions: [...versions],
     commits: [...commits],
-    validation: { passed: passedChecks, total: totalChecks },
+    validation: { passed: packages.passed + images.passed, total: packages.total + images.total },
   };
 }

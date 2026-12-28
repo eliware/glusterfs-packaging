@@ -23,14 +23,3 @@ test("rejects a changelog without a GlusterFS version header", async () => {
     }),
   ).rejects.toThrow("no GlusterFS package version header");
 });
-
-test("rejects a changelog without a GlusterFS version header", async () => {
-  await expect(
-    updateDebChangelog({
-      sourceDir: "/source",
-      packageVersion: "16.0.0-1",
-      read: async () => "not a GlusterFS changelog\n",
-      write: jest.fn(),
-    }),
-  ).rejects.toThrow("no GlusterFS package version header");
-});

@@ -92,7 +92,7 @@ export default async function runKubernetesSmokeJob({
   } catch (error) {
     failure ||= error;
   } finally {
-    if (deleteJob) {
+    if (deleteJob && !signal?.aborted) {
       try {
         await requestWithTimeout(jobUrl, {
           method: "DELETE",

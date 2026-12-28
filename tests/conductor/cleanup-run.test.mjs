@@ -47,7 +47,7 @@ test("retries publication for a no-op run", async () => {
   expect(input.run).toHaveBeenCalled();
 });
 
-test("reports commit failures and removes the lock", async () => {
+test("reports commit failures and preserves the lock for retry", async () => {
   process.exitCode = 0;
   const input = setup({
     run: async () => {
@@ -60,7 +60,7 @@ test("reports commit failures and removes the lock", async () => {
     "Repository commit/push failed",
     expect.any(Error),
   );
-  expect(input.rm).toHaveBeenCalledTimes(1);
+  expect(input.rm).not.toHaveBeenCalledWith("/state/lock", { recursive: true, force: true });
   expect(process.exitCode).toBe(1);
   process.exitCode = 0;
 });

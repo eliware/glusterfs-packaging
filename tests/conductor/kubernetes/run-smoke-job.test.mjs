@@ -272,7 +272,7 @@ test("handles failed conditions, empty logs, and a timed out Job", async () => {
   };
   await expect(runKubernetesSmokeJob(deb)).resolves.toEqual({ run_id: "run-1", checks: {} });
 });
-test("does not read smoke results after lease loss and aborts log requests", async () => {
+test("preserves the smoke Job after lease loss and aborts log requests", async () => {
   const controller = new AbortController();
   const request = jest.fn(async (url, options = {}) => {
     if (options.method) return null;
@@ -289,8 +289,5 @@ test("does not read smoke results after lease loss and aborts log requests", asy
     expect.stringContaining("/pods"),
     expect.objectContaining({ signal: expect.objectContaining({ aborted: true }) }),
   );
-  expect(request).toHaveBeenCalledWith(
-    expect.stringContaining("/jobs/"),
-    expect.objectContaining({ method: "DELETE" }),
-  );
+  expect(request.mock.calls.some(([, options]) => options.method === "DELETE")).toBe(false);
 });

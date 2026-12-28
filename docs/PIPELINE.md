@@ -34,6 +34,10 @@ Start one package workflow for each changed lane. Run workflows on nonroot `cent
 Check out the exact workflow and conductor commits before each build.
 Reserve a shared TLS BuildKit worker only during package or image builds.
 
+Connect the smoke PVC at `CONDUCTOR_WORKSPACE_ROOT` in the conductor.
+Set `CONDUCTOR_WORKSPACE_PVC_SUBPATH` to the matching directory inside that PVC.
+Smoke Jobs read candidate files from that PVC path without copying them.
+
 Do not reserve a worker while a workflow waits, a smoke Job runs, or a different worker is busy.
 Return a candidate archive with packages, hashes, readiness records, build details, and logs.
 Identify each archive by request, lane, source commit, workflow revision, run, and try number.

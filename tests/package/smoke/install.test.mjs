@@ -42,6 +42,7 @@ test("runs selected RPM smoke checks and writes validation", async () => {
     expect.objectContaining({
       resultFile: "/result",
       record: expect.objectContaining({
+        run_id: "run-1",
         distributions: [expect.objectContaining({ package_core: { status: "passed" } })],
       }),
     }),

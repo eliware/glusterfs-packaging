@@ -2,6 +2,7 @@ import readZipEntry from "./entry-reader.mjs";
 import readZipDirectory from "./directory.mjs";
 import readZipEntryRecord from "./entry.mjs";
 import addCandidateArchiveBytes from "./size.mjs";
+import assertNonOverlappingRange from "./range-policy.mjs";
 
 export default function readZipEntries({ bytes, maximumBytes = 1024 ** 3 }) {
   if (!Buffer.isBuffer(bytes)) throw new Error("candidate archive must be a buffer");
@@ -24,8 +25,7 @@ export default function readZipEntries({ bytes, maximumBytes = 1024 ** 3 }) {
       dataEnd,
       localOffset,
     } = entry;
-    if (localRanges.some(([start, end]) => localOffset < end && dataEnd > start))
-      throw new Error("candidate archive local entries overlap");
+    assertNonOverlappingRange(localRanges, localOffset, dataEnd);
     localRanges.push([localOffset, dataEnd]);
     const { data, sha256 } = readZipEntry({
       name,

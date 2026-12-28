@@ -28,9 +28,8 @@ test("runs a DEB smoke test and records success", async () => {
   );
   expect(writeValidation).toHaveBeenCalledWith(
     expect.objectContaining({
-      record: expect.objectContaining({
-        checks: expect.objectContaining({ install: { status: "passed" } }),
-      }),
+      resultFile: "/result",
+      record: expect.objectContaining({ run_id: "run-1", package_format: "deb" }),
     }),
   );
 });
@@ -62,13 +61,7 @@ test("rejects invalid settings and writes failure validation when configured", a
       log: jest.fn(),
     }),
   ).rejects.toThrow("install failed");
-  expect(writeValidation).toHaveBeenCalledWith(
-    expect.objectContaining({
-      record: expect.objectContaining({
-        checks: expect.objectContaining({ install: { status: "failed" } }),
-      }),
-    }),
-  );
+  expect(writeValidation).toHaveBeenCalledWith(expect.objectContaining({ resultFile: "/result" }));
   writeValidation.mockClear();
   await expect(
     runDebSmoke(

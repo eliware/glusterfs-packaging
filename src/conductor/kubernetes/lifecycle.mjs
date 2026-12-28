@@ -1,10 +1,13 @@
-import listFiles from "../../candidate-readiness/files.mjs";
-import { createHash } from "node:crypto";
 import { cp, mkdir, readFile, rm } from "node:fs/promises";
 import path from "node:path";
 import createClient from "./client.mjs";
+import createLifecycleClient from "./lifecycle/client.mjs";
+import createLifecycleImageStage from "./lifecycle/image-stage.mjs";
 import runJob from "./run-smoke-job.mjs";
 import stageImage from "./stage-image.mjs";
+
+const { getCandidateDigest, getExpectedImageLabels, recordImageLabelProof, stageCandidateImage } =
+  createLifecycleImageStage();
 
 export default async function runLifecycle(
   { image, script, repoDir, format, target, runId },
@@ -49,35 +52,20 @@ export default async function runLifecycle(
     target,
     smokeStage,
   );
-  const token = await read(
-    environment.CONDUCTOR_KUBERNETES_TOKEN_FILE ||
-      "/var/run/secrets/kubernetes.io/serviceaccount/token",
-    "utf8",
-  );
-  const request = client({
-    apiRoot: environment.CONDUCTOR_KUBERNETES_API || "https://kubernetes.default.svc:443",
-    token: token.trim(),
+  const request = await createLifecycleClient({ environment, read, client });
+  const expectedLabels = getExpectedImageLabels(smokeStage, environment);
+  const pinned = await stageCandidateImage({
+    stage,
+    image,
+    repoDir,
+    requestId,
+    environment,
+    expectedLabels,
   });
-  let expectedLabels = {};
-  if (smokeStage === "smoke-3") {
-    try {
-      expectedLabels = JSON.parse(environment.CONDUCTOR_SMOKE_EXPECTED_LABELS || "");
-    } catch (error) {
-      throw new Error("Smoke-3 expected image labels are required", { cause: error });
-    }
-    if (!expectedLabels || typeof expectedLabels !== "object" || Array.isArray(expectedLabels))
-      throw new Error("Smoke-3 expected image labels must be an object");
-  }
-  const pinned = await stage({ image, repoDir, requestId, environment, expectedLabels });
   try {
     await make(candidateDir, { recursive: true });
     if (repoDir) await copy(repoDir, candidateDir, { recursive: true });
-    const candidateDigest = repoDir
-      ? "sha256:" +
-        createHash("sha256")
-          .update(JSON.stringify(await listFiles(candidateDir)))
-          .digest("hex")
-      : pinned.split("@")[1];
+    const candidateDigest = await getCandidateDigest({ repoDir, candidateDir, pinned });
     const result = await submit({
       request,
       environment,
@@ -105,19 +93,8 @@ export default async function runLifecycle(
       captureLogs: true,
     });
     const smokeValidation = result.validation?.validation || result.validation;
-    if (smokeStage === "smoke-3") {
-      const digest = pinned.split("@")[1];
-      if (!/^sha256:[a-f0-9]{64}$/.test(digest || ""))
-        throw new Error("Smoke-3 staged image has no verified digest");
-      if (!smokeValidation.checks) smokeValidation.checks = {};
-      if (typeof smokeValidation.checks !== "object" || Array.isArray(smokeValidation.checks))
-        throw new Error("Smoke-3 result checks must be an object");
-      smokeValidation.checks.image_labels = {
-        status: "passed",
-        digest,
-        fields: Object.keys(expectedLabels),
-      };
-    }
+    if (smokeStage === "smoke-3")
+      recordImageLabelProof({ smokeValidation, pinned, expectedLabels });
     return { code: 0, stdout: result.output, stderr: "", validation: smokeValidation };
   } finally {
     await remove(candidateDir, { recursive: true, force: true });

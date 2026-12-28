@@ -4,6 +4,7 @@ import { default as run } from "../lib/run.mjs";
 import { default as runInteractive } from "../lib/run-interactive.mjs";
 import readImagePublicationCredentials from "./image/credentials.mjs";
 import pushImage from "./image/push.mjs";
+import readPushedImageDigest from "./image/digest.mjs";
 
 export default async function publishImage(image = process.argv[2]) {
   image = required(image, "usage: publish-image.mjs IMAGE");
@@ -18,17 +19,6 @@ export default async function publishImage(image = process.argv[2]) {
     input: token,
   });
   await pushImage(image, runtime, runInteractive);
-  const digest = (
-    await run(
-      runtime,
-      ["image", "inspect", image, "--format", "{{range .RepoDigests}}{{println .}}{{end}}"],
-      { capture: true },
-    )
-  ).stdout
-    .split("\n")
-    .map((line) => line.trim())
-    .find((line) => line.startsWith(`${repository}@sha256:`))
-    ?.split("@")[1];
-  if (!digest) throw new Error(`could not determine pushed digest for ${image}`);
+  const digest = await readPushedImageDigest({ image, repository, runtime, execute: run });
   console.log(digest);
 }

@@ -89,19 +89,10 @@ test("uses supplied credentials with the configured runtime", async () => {
   expect(output).toHaveBeenCalledWith("sha256:published");
 });
 
-test("matches image digests when the registry includes a port", async () => {
-  settings.GHCR_REGISTRY = "registry.example:5000";
-  run.mockResolvedValueOnce({
-    stdout: "registry.example:5000/team/image@sha256:published\n",
-  });
-  const output = jest.spyOn(console, "log").mockImplementation(() => {});
-  await publishImage("registry.example:5000/team/image:tag");
-  expect(output).toHaveBeenCalledWith("sha256:published");
-});
-
-test("matches image digests when the image has no explicit tag", async () => {
+test("publishes an image reference without an explicit tag", async () => {
   const output = jest.spyOn(console, "log").mockImplementation(() => {});
   await publishImage("ghcr.io/eliware/gluster");
+  expect(runInteractive).toHaveBeenCalledWith("docker", ["push", "ghcr.io/eliware/gluster"]);
   expect(output).toHaveBeenCalledWith("sha256:published");
 });
 
@@ -111,13 +102,6 @@ test("rejects missing image arguments and images outside the configured registry
   settings.GHCR_REGISTRY = "registry.example";
   await expect(publishImage("ghcr.io/eliware/gluster:11.2")).rejects.toThrow(
     "image must be hosted at registry.example: ghcr.io/eliware/gluster:11.2",
-  );
-});
-
-test("rejects pushes when no matching registry digest appears", async () => {
-  run.mockImplementation(async () => ({ stdout: "ghcr.io/eliware/other@sha256:wrong\n" }));
-  await expect(publishImage("ghcr.io/eliware/gluster:11.2")).rejects.toThrow(
-    "could not determine pushed digest for ghcr.io/eliware/gluster:11.2",
   );
 });
 

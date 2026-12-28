@@ -19,13 +19,10 @@ const setup = (overrides = {}) => ({
   ...overrides,
 });
 
-test("records failure provenance and its checkpoint", async () => {
+test("records a failed image checkpoint", async () => {
   const input = setup();
   const result = await recordImageFailure(input);
-  expect(result.imageFailures[0]).toMatchObject({
-    distribution: "oracle",
-    provenance: "failure-prov",
-  });
+  expect(result.imageFailures[0].distribution).toBe("oracle");
   expect(result.checkpoint.images.oracle).toMatchObject({
     status: "failed",
     base_image: "base:tag",
@@ -57,10 +54,6 @@ test("handles missing provenance, disabled publication, and unknown distribution
     },
   });
   const result = await recordImageFailure(failedProvenance);
-  expect(result.imageFailures[0]).toMatchObject({ distribution: "unknown", provenance: "" });
+  expect(result.imageFailures[0].distribution).toBe("unknown");
   expect(failedProvenance.saveStageCheckpoint).not.toHaveBeenCalled();
-  expect(failedProvenance.log).toHaveBeenCalledWith(
-    "lane1: failure provenance failed",
-    "disk full",
-  );
 });

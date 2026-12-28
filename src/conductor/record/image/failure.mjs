@@ -1,3 +1,5 @@
+import recordImageFailureProvenance from "./failure-provenance.mjs";
+
 export default async function recordImageFailure({
   skipPublication,
   lane,
@@ -15,17 +17,14 @@ export default async function recordImageFailure({
   const error = imageResult.reason;
   const message = error?.stack || String(error);
   const distribution = error?.distribution || imageJob?.distribution || "unknown";
-  let failureProvenance = "";
-  try {
-    failureProvenance = await writeImageFailureProvenance(
-      lane,
-      distribution,
-      publishedCandidate,
-      error,
-    );
-  } catch (provenanceError) {
-    log(`${lane.id}: failure provenance failed`, provenanceError.message);
-  }
+  const failureProvenance = await recordImageFailureProvenance({
+    lane,
+    distribution,
+    publishedCandidate,
+    error,
+    writeImageFailureProvenance,
+    log,
+  });
   imageFailures.push({
     distribution,
     status: "failed",

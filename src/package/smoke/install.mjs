@@ -1,5 +1,6 @@
 import runLifecycle from "../../conductor/kubernetes/lifecycle.mjs";
 import createSmokePaths from "./paths.mjs";
+import createRpmSmokeValidation from "./install/validation.mjs";
 
 export default async function runRpmSmoke(
   { repoDir, runtime, conductorRunId, targets, resultFile, unsignedCandidate },
@@ -67,20 +68,7 @@ export default async function runRpmSmoke(
   const results = await Promise.all(targets.map(runTarget));
   await writeValidation({
     resultFile,
-    record: {
-      run_id: conductorRunId,
-      generated: new Date().toISOString().replace(/\.\d{3}Z$/, "Z"),
-      required_baseline: "centos-stream-10",
-      checks: {
-        install: { status: "passed" },
-        service_start: { status: "passed" },
-        volume_create_mount: { status: "passed" },
-        file_lifecycle: { status: "passed" },
-        volume_unmount_delete: { status: "passed" },
-        service_shutdown: { status: "passed" },
-      },
-      distributions: results,
-    },
+    record: createRpmSmokeValidation({ conductorRunId, results }),
   });
   const baseline = results.find((result) => result.id === "centos-stream-10");
   const coreFailures = results.filter((result) => result.package_core?.status !== "passed");

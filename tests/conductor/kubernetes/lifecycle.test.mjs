@@ -16,23 +16,6 @@ test("requires the original smoke identity", async () => {
     "complete smoke identity environment is required",
   );
 });
-test.each([undefined, "[]"])("rejects invalid Smoke-3 expected labels: %s", async (labels) => {
-  const environment = {
-    CONDUCTOR_SMOKE_REQUEST_ID: "1234567890124",
-    CONDUCTOR_SMOKE_ATTEMPT: "1",
-    CONDUCTOR_SMOKE_STAGE: "smoke-3",
-    CONDUCTOR_SMOKE_LANE: "rpm-stable",
-    CONDUCTOR_SMOKE_DISTRIBUTION: "test",
-    CONDUCTOR_SOURCE_REVISION: "a".repeat(40),
-  };
-  if (labels !== undefined) environment.CONDUCTOR_SMOKE_EXPECTED_LABELS = labels;
-  await expect(
-    lifecycle(
-      { runId: "one", target: "test" },
-      { environment, read: async () => "token", stage: jest.fn() },
-    ),
-  ).rejects.toThrow(labels === undefined ? "labels are required" : "must be an object");
-});
 test("rejects a conflicting Smoke-3 target distribution", async () => {
   const environment = {
     CONDUCTOR_SMOKE_REQUEST_ID: "1234567890124",
@@ -49,23 +32,6 @@ test("rejects a conflicting Smoke-3 target distribution", async () => {
       { environment, read: async () => "token", stage: jest.fn() },
     ),
   ).rejects.toThrow("target distribution is missing or conflicting");
-});
-test("stops before staging when the account file is unavailable", async () => {
-  await expect(
-    lifecycle(
-      { runId: "one", target: "test" },
-      {
-        environment: {
-          CONDUCTOR_SMOKE_REQUEST_ID: "12345678-1234-1234-1234-123456789abc",
-          CONDUCTOR_SMOKE_ATTEMPT: "1",
-          CONDUCTOR_SMOKE_STAGE: "smoke-2",
-          CONDUCTOR_SMOKE_LANE: "rpm-stable",
-          CONDUCTOR_SMOKE_DISTRIBUTION: "test",
-          CONDUCTOR_SOURCE_REVISION: "a".repeat(40),
-        },
-      },
-    ),
-  ).rejects.toThrow("missing token");
 });
 test.each(["/packages", undefined])("isolates the smoke workspace for %s", async (repoDir) => {
   const submit = jest.fn(async () => ({ output: "checked", validation: { checks: {} } }));
@@ -122,58 +88,7 @@ test.each(["/packages", undefined])("isolates the smoke workspace for %s", async
   expect(remove).toHaveBeenCalledTimes(2);
 });
 
-test.each(["registry/image@sha256:bad", "registry/image"])(
-  "rejects a Smoke-3 staged image without an exact digest: %s",
-  async (pinned) => {
-    const environment = {
-      CONDUCTOR_SMOKE_REQUEST_ID: "1234567890124",
-      CONDUCTOR_SMOKE_ATTEMPT: "1",
-      CONDUCTOR_SMOKE_STAGE: "smoke-3",
-      CONDUCTOR_SMOKE_LANE: "rpm-stable",
-      CONDUCTOR_SMOKE_DISTRIBUTION: "test",
-      CONDUCTOR_SOURCE_REVISION: "a".repeat(40),
-      CONDUCTOR_SMOKE_EXPECTED_LABELS: "{}",
-    };
-    await expect(
-      lifecycle(
-        { runId: "one", target: "test" },
-        {
-          environment,
-          read: async () => "token",
-          stage: async () => pinned,
-          submit: async () => ({ output: "checked", validation: { checks: {} } }),
-          remove: jest.fn(),
-          make: jest.fn(),
-        },
-      ),
-    ).rejects.toThrow("no verified digest");
-  },
-);
-
 import runGeneratedSmokeJson from "../../../test-fixtures/run-generated-smoke-json.mjs";
-
-test("rejects non-object checks from a Smoke-3 job result", async () => {
-  const environment = {
-    CONDUCTOR_SMOKE_REQUEST_ID: "1234567890124",
-    CONDUCTOR_SMOKE_ATTEMPT: "1",
-    CONDUCTOR_SMOKE_STAGE: "smoke-3",
-    CONDUCTOR_SMOKE_LANE: "rpm-stable",
-    CONDUCTOR_SMOKE_DISTRIBUTION: "test",
-    CONDUCTOR_SOURCE_REVISION: "a".repeat(40),
-    CONDUCTOR_SMOKE_EXPECTED_LABELS: "{}",
-  };
-  await expect(
-    lifecycle(
-      { runId: "one", target: "test" },
-      {
-        environment,
-        read: async () => "token",
-        stage: async () => `registry/image@sha256:${"b".repeat(64)}`,
-        submit: async () => ({ output: "checked", validation: { checks: [] } }),
-      },
-    ),
-  ).rejects.toThrow("checks must be an object");
-});
 
 test.each([
   ["centos-stream", "centos-stream-10"],

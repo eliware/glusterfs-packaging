@@ -1,8 +1,9 @@
-import validateImageSmoke from "../../run/image/buildkit/validation.mjs";
+import validateCompletedLaneImage from "./image-proof.mjs";
 
 export default async function completeLaneImage({
   lane,
   distribution,
+  runId,
   imageResultFile,
   recoveredImageResult,
   recoveryIdentity,
@@ -33,37 +34,13 @@ export default async function completeLaneImage({
   if (!skipPublication && !/^sha256:[a-f0-9]{64}$/.test(imageResult.digest || ""))
     throw new Error(`${lane.id}/${distribution}: image result has an invalid immutable digest`);
   if (!skipPublication) {
-    if (recoveredImageResult?.build?.provider === "buildkit" && !recoveryIdentity)
-      throw new Error(
-        `${lane.id}/${distribution}: recovered image request has no checkpoint identity`,
-      );
-    if (
-      recoveryIdentity &&
-      (recoveryIdentity.request_id !== imageResult.request_id ||
-        recoveryIdentity.attempt !== imageResult.attempt ||
-        recoveryIdentity.build_request_id !== imageResult.build?.request_id ||
-        recoveryIdentity.build_attempt !== imageResult.build?.attempt)
-    )
-      throw new Error(
-        `${lane.id}/${distribution}: recovered image request does not match its checkpoint`,
-      );
-    const expectedIdentity = {
-      run_id: imageResult.run_id,
-      lane: lane.id,
-      request_id: imageResult.request_id,
-      attempt: imageResult.attempt,
-      distribution,
-      stage: "smoke-3",
-      source_commit: lane.sourceCommit,
-      candidate_digest: imageResult.digest,
-    };
-    validateImageSmoke({
-      validation: imageResult.container_validation,
-      runId: imageResult.run_id,
+    imageResult.container_validation = validateCompletedLaneImage({
+      imageResult,
       lane,
       distribution,
-      identity: expectedIdentity,
-      requireStoredIdentity: true,
+      runId,
+      recoveryIdentity,
+      recovered: Boolean(recoveredImageResult),
     });
   }
   assertValidationRecord(imageResult.container_validation, {

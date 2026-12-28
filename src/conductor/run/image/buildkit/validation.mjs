@@ -38,7 +38,23 @@ export default function validateImageSmoke({
     source_commit: identity.source_commit,
     candidate_digest: identity.candidate_digest,
   };
+  const validExpectedIdentity =
+    typeof runId === "string" &&
+    runId.trim() !== "" &&
+    typeof identity.run_id === "string" &&
+    identity.run_id === runId &&
+    typeof identity.lane === "string" &&
+    identity.lane === lane.id &&
+    /^\d+$/.test(identity.request_id || "") &&
+    Number.isSafeInteger(identity.attempt) &&
+    identity.attempt > 0 &&
+    typeof identity.distribution === "string" &&
+    identity.distribution === distribution &&
+    identity.stage === "smoke-3" &&
+    /^[a-f0-9]{40}$/i.test(identity.source_commit || "") &&
+    /^sha256:[a-f0-9]{64}$/.test(identity.candidate_digest || "");
   if (
+    !validExpectedIdentity ||
     !observed ||
     Object.entries(expected).some(([field, value]) => observed[field] !== value) ||
     (requireStoredIdentity && !validation.smoke_identity) ||

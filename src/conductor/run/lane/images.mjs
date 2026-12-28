@@ -80,6 +80,7 @@ export default async function runLaneImages({
   });
   const selected = await selectLaneImageJobs({
     lane,
+    runId,
     checkpoint,
     targets: imageTargetsForLane(lane),
     imageInputsMatch,

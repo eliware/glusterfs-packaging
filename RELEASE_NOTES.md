@@ -66,6 +66,8 @@
 - Use shared scratch paths for Kubernetes Smoke-2 mounts and bricks.
 - Initialize missing Smoke-3 checks after image labels and the staged digest pass.
 - Reject outer validation and saved build identity mismatches before publication and during recovery.
+- Require each BuildKit record to match the candidate lane, request identity, retry number, inputs, and digest.
+- Pass RPM and DEB launcher validation through the shared result writer.
 - Reject invalid repository backup retry counts.
 - Remove stale files when staging package source workspaces.
 - Remove an acquired Kubernetes Lease when renewal setup fails.

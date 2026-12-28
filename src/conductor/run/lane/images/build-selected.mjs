@@ -91,6 +91,7 @@ export default async function runSelectedLaneImages({
         return completeLaneImage({
           lane,
           distribution,
+          runId,
           imageResultFile,
           recoveredImageResult: recoveredResult,
           recoveryIdentity,

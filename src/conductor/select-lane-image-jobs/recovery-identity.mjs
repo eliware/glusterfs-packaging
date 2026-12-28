@@ -1,8 +1,31 @@
-export default function getImageRecoveryIdentity(result) {
-  if (result?.build?.provider !== "buildkit") return undefined;
-  if (result.request_id !== result.build.request_id || result.attempt !== result.build.attempt)
-    throw new Error("pending image request or build attempt does not match its checkpoint");
+import validateImageSmoke from "../run/image/buildkit/validation.mjs";
+import validateImageBuildRecord from "../image/buildkit/validate-build-record.mjs";
+
+export default function getImageRecoveryIdentity(result, { runId, lane, distribution }) {
+  if (result?.build?.provider !== "buildkit")
+    throw new Error("pending direct image build has no supported BuildKit provider");
+  if (result.run_id !== runId)
+    throw new Error("pending image result run ID does not match its durable checkpoint");
+  validateImageBuildRecord({ build: result.build, lane, distribution, result });
+  validateImageSmoke({
+    validation: result.container_validation,
+    runId,
+    lane,
+    distribution,
+    identity: {
+      run_id: runId,
+      lane: lane.id,
+      request_id: result.request_id,
+      attempt: result.attempt,
+      distribution,
+      stage: "smoke-3",
+      source_commit: lane.sourceCommit,
+      candidate_digest: result.digest,
+    },
+    requireStoredIdentity: true,
+  });
   return {
+    run_id: result.run_id,
     request_id: result.request_id,
     attempt: result.attempt,
     build_request_id: result.build.request_id,

@@ -38,13 +38,17 @@ test.each([
   ).rejects.toThrow(message);
 });
 
-test("skips verification for a historical image result", async () => {
-  const verifyBuildProof = jest.fn();
-  await expect(
-    verifyPendingImageBuild({
-      pendingResult: { build: { provider: "actions" } },
-      verifyBuildProof,
-    }),
-  ).resolves.toBeUndefined();
-  expect(verifyBuildProof).not.toHaveBeenCalled();
-});
+test.each([undefined, "actions", "unknown"])(
+  "rejects a pending image result with provider %s",
+  async (provider) => {
+    const result = pending({ build: provider ? { provider } : {} });
+    await expect(
+      verifyPendingImageBuild({
+        pendingResult: result,
+        readFile: async () => JSON.stringify(result.build),
+        run: jest.fn(),
+        verifyBuildProof: jest.fn(),
+      }),
+    ).rejects.toThrow("no supported BuildKit provider");
+  },
+);

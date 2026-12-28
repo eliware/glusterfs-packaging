@@ -1,6 +1,6 @@
 #!/usr/bin/env node
 import { writeFile } from "node:fs/promises";
-import recordRpmContainerSmokeRun from "../src/package/smoke/container/rpm-runner.mjs";
+import recordRpmSmokeOutput from "../src/package/smoke/container/launch/rpm.mjs";
 import runContainerProcess from "../src/package/smoke/container/process.mjs";
 import createRpmSmokeScript from "../src/package/smoke/container/scripts/rpm.mjs";
 import createSmokePaths from "../src/package/smoke/paths.mjs";
@@ -19,11 +19,8 @@ const core = await runContainerProcess({
   shellArgs: ["-lc"],
   script: createRpmSmokeScript({ smokeMount, smokeBrick }),
 });
-await recordRpmContainerSmokeRun({
-  code: core.code,
-  stdout: core.stdout,
-  stderr: core.stderr,
-  smokeValidation: core.validation,
+await recordRpmSmokeOutput({
+  core,
   runId: conductorRunId,
   resultFile,
   distribution,

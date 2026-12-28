@@ -69,7 +69,27 @@ const input = (overrides = {}) => ({
   imageBuildLog: "/work/image.log",
   requestId: "1234567890124",
   attempt: 1,
-  build: { provider: "buildkit", manifest_digest: digest },
+  build: {
+    schema: 1,
+    provider: "buildkit",
+    request_id: "1234567890124",
+    lane: "debian-stable",
+    attempt: 1,
+    source_commit: "b".repeat(40),
+    manifest_digest: digest,
+    inputs: {
+      format: "deb",
+      distribution: "debian",
+      version: "27.0.0",
+      image_tag: "ghcr.io/eliware/gluster-debian:27.0.0",
+      base_image: "debian:12",
+      base_image_digest: digest,
+      package_candidate: "candidate",
+      package_provenance: "package-proof",
+      repository_url: "https://repo/deb",
+      repository_metadata_sha256: "",
+    },
+  },
   output: "/work/image.oci.tar",
   proofDirectory: "/work/proof",
   proofFiles: { proofPath: "/work/proof/build.json", signaturePath: "/work/proof/build.json.asc" },
@@ -100,6 +120,20 @@ test("writes a verified image result after publication", async () => {
     values.imageResultFile,
     expect.stringContaining(`"digest": "${digest}"`),
   );
+});
+
+test.each([
+  ["request_id", "9999999999999"],
+  ["attempt", 2],
+  ["lane", "other-lane"],
+  ["manifest_digest", `sha256:${"c".repeat(64)}`],
+])("rejects a BuildKit record with conflicting %s before publication", async (field, value) => {
+  const build = input().build;
+  build[field] = value;
+  const values = input({ build });
+  await expect(completeImageBuild(values)).rejects.toThrow("BuildKit record does not match");
+  expect(values.publishImage).not.toHaveBeenCalled();
+  expect(values.writeFile).not.toHaveBeenCalled();
 });
 
 test("keeps an uncertain publication candidate in the thrown error", async () => {
@@ -250,7 +284,7 @@ test.each(["missing", "stale", "failed", "mismatched"])(
   "rejects %s writer proof before the mock publisher",
   async (variant) => {
     const validation = await smokeOutput(variant);
-    const values = input({ attempt: 2, validation });
+    const values = input({ attempt: 2, build: { ...input().build, attempt: 2 }, validation });
     await expect(completeImageBuild(values)).rejects.toThrow();
     expect(values.publishImage).not.toHaveBeenCalled();
     expect(values.writeFile).not.toHaveBeenCalled();
@@ -259,7 +293,7 @@ test.each(["missing", "stale", "failed", "mismatched"])(
 
 test("publishes the valid writer proof control once", async () => {
   const validation = await smokeOutput("valid");
-  const values = input({ attempt: 2, validation });
+  const values = input({ attempt: 2, build: { ...input().build, attempt: 2 }, validation });
   await completeImageBuild(values);
   expect(values.publishImage).toHaveBeenCalledTimes(1);
 });

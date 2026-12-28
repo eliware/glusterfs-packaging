@@ -3,10 +3,13 @@ import path from "node:path";
 import verifyBuildProof from "../verify/build-proof.mjs";
 import reconcileImagePublication from "./image/reconcile-publication.mjs";
 import getImageRecoveryIdentity from "./select-lane-image-jobs/recovery-identity.mjs";
+import validateImageSmoke from "./run/image/buildkit/validation.mjs";
+import validateImageBuildRecord from "./image/buildkit/validate-build-record.mjs";
 import verifyPendingImageBuild from "./select-lane-image-jobs/verify-build-proof.mjs";
 
 export default async function selectLaneImageJobs({
   lane,
+  runId,
   checkpoint,
   targets,
   imageInputsMatch,
@@ -24,7 +27,11 @@ export default async function selectLaneImageJobs({
     const expectedImage = `ghcr.io/eliware/${repositoryName}:${lane.version}`;
     if (imageCheckpoint?.pending_publication) {
       const pendingResult = imageCheckpoint.pending_publication.result;
-      const recoveryIdentity = getImageRecoveryIdentity(pendingResult);
+      const recoveryIdentity = getImageRecoveryIdentity(pendingResult, {
+        runId,
+        lane,
+        distribution,
+      });
       await verifyPendingImageBuild({ pendingResult, readFile, run, verifyBuildProof });
       const recoveredResult = await reconcileImagePublication({
         pending: imageCheckpoint.pending_publication,
@@ -50,8 +57,36 @@ export default async function selectLaneImageJobs({
           publicationFile(env("PUBLISH_ROOT", "/var/eliware/glusterfs-repository"), provenance),
         )
       : false;
+    let identityValid = true;
+    const result = imageCheckpoint?.result;
+    if (result?.build?.provider === "buildkit") {
+      try {
+        validateImageSmoke({
+          validation: result.container_validation,
+          runId,
+          lane,
+          distribution,
+          identity: {
+            run_id: runId,
+            lane: lane.id,
+            request_id: result.request_id,
+            attempt: result.attempt,
+            distribution,
+            stage: "smoke-3",
+            source_commit: lane.sourceCommit,
+            candidate_digest: result.digest,
+          },
+          requireStoredIdentity: true,
+        });
+        validateImageBuildRecord({ build: result.build, lane, distribution, result });
+      } catch {
+        identityValid = false;
+      }
+    } else if (result?.build && result.build.provider !== "actions") {
+      identityValid = false;
+    }
     let provenanceValid = false;
-    if (provenanceExists && run && readFile && repoRoot) {
+    if (identityValid && provenanceExists && run && readFile && repoRoot) {
       try {
         const directory = path.dirname(
           publicationFile(env("PUBLISH_ROOT", "/var/eliware/glusterfs-repository"), provenance),
@@ -79,7 +114,9 @@ export default async function selectLaneImageJobs({
         provenanceValid = false;
       }
     }
-    if (
+    const inputsMatch =
+      imageCheckpoint &&
+      identityValid &&
       imageInputsMatch({
         checkpoint: imageCheckpoint,
         lane,
@@ -91,8 +128,8 @@ export default async function selectLaneImageJobs({
           `${lane.id}-${lane.version}`,
         provenanceExists: provenanceValid,
         expectedImage,
-      })
-    ) {
+      });
+    if (inputsMatch) {
       images.push(imageCheckpoint.result);
       log(`${lane.id}: image skipped`, `${distribution} checkpoint valid`);
       continue;

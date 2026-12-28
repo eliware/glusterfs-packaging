@@ -1,4 +1,5 @@
 import validateImageSmoke from "../../run/image/buildkit/validation.mjs";
+import validateImageBuildRecord from "./validate-build-record.mjs";
 
 export default async function completeImageBuild({
   lane,
@@ -33,6 +34,25 @@ export default async function completeImageBuild({
     source_commit: lane.sourceCommit,
     candidate_digest: sourceImage.digest,
   };
+  validateImageBuildRecord({
+    build,
+    lane,
+    distribution,
+    result: {
+      image: fields.image_tag,
+      digest: sourceImage.digest,
+      version: fields.version,
+      request_id: requestId,
+      attempt,
+      base_image: fields.base_image,
+      base_image_digest: fields.base_image_digest,
+      package_candidate: fields.package_candidate,
+      package_provenance: fields.package_provenance,
+      rpm_repo_url: fields.rpm_repo_url,
+      rpm_metadata_sha256: fields.rpm_metadata_sha256,
+      deb_repo_url: fields.deb_repo_url,
+    },
+  });
   validateImageSmoke({
     validation,
     runId,

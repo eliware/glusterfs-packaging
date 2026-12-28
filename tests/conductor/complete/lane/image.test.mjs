@@ -1,14 +1,41 @@
 import { test, expect, jest } from "@jest/globals";
 import completeLaneImage from "../../../../src/conductor/complete/lane/image.mjs";
 
+const commit = "a".repeat(40);
+const requestId = "1234567890124";
+const digest = `sha256:${"a".repeat(64)}`;
+const buildFor = (overrides = {}) => ({
+  schema: 1,
+  provider: "buildkit",
+  request_id: requestId,
+  attempt: 1,
+  lane: "lane1",
+  source_commit: commit,
+  manifest_digest: digest,
+  inputs: {
+    format: "deb",
+    distribution: "debian",
+    version: "11.2",
+    image_tag: "ghcr.io/eliware/debian12-gluster:11.2",
+    base_image: "base",
+    base_image_digest: "sha256:base",
+    package_candidate: "p1",
+    package_provenance: "package-prov",
+    repository_url: "https://repo/deb",
+    repository_metadata_sha256: "",
+  },
+  ...overrides,
+});
 const setup = (overrides = {}) => ({
-  lane: { id: "lane1", sourceCommit: "abc" },
+  lane: { id: "lane1", format: "deb", sourceCommit: commit },
+  runId: "run-1",
   distribution: "debian",
   expectedImage: "ghcr.io/eliware/debian12-gluster:11.2",
   expectedBaseImage: "base",
   expectedBaseImageDigest: "sha256:base",
   fields: {
     image_tag: "ghcr.io/eliware/debian12-gluster:11.2",
+    version: "11.2",
     package_candidate: "p1",
     package_provenance: "package-prov",
     base_image: "base",
@@ -23,18 +50,18 @@ const setup = (overrides = {}) => ({
     const identity = {
       run_id: "run-1",
       lane: "lane1",
-      request_id: "request-1",
+      request_id: requestId,
       attempt: 1,
       distribution: "debian",
       stage: "smoke-3",
-      source_commit: "abc",
+      source_commit: commit,
       candidate_digest: digest,
     };
     return JSON.stringify({
       image: "ghcr.io/eliware/debian12-gluster:11.2",
       digest,
       run_id: "run-1",
-      request_id: "request-1",
+      request_id: requestId,
       attempt: 1,
       container_validation: {
         status: "passed",
@@ -52,11 +79,17 @@ const setup = (overrides = {}) => ({
         smoke_job_result: identity,
         smoke_identity: identity,
       },
-      source_commit: "abc",
+      source_commit: commit,
       distribution: "debian",
       package_candidate: "p1",
       base_image: "base",
       base_image_digest: "sha256:base",
+      version: "11.2",
+      package_provenance: "package-prov",
+      rpm_repo_url: "",
+      deb_repo_url: "https://repo/deb",
+      rpm_metadata_sha256: "",
+      build: buildFor(),
     });
   },
   assertValidationRecord: jest.fn(),
@@ -64,6 +97,7 @@ const setup = (overrides = {}) => ({
   writeImageProvenance: jest.fn(async () => "image-prov"),
   recordImage: jest.fn(async () => {}),
   baseKey: "base",
+  rm: jest.fn(async () => {}),
   ...overrides,
 });
 
@@ -99,16 +133,12 @@ test("skips publication when configured", async () => {
 
 test("completes a reconciled image without reading a result file", async () => {
   const imageResult = JSON.parse(await setup().readFile("/work/result.json", "utf8"));
-  imageResult.build = {
-    provider: "buildkit",
-    request_id: imageResult.request_id,
-    attempt: imageResult.attempt,
-    manifest_digest: imageResult.digest,
-  };
+  imageResult.build = buildFor();
   imageResult.image_export_file = "/work/image.oci.tar";
   imageResult.build_proof_dir = "/work/proof";
   imageResult.build_log = "/work/image.log";
   const recoveryIdentity = {
+    run_id: imageResult.run_id,
     request_id: imageResult.request_id,
     attempt: imageResult.attempt,
     build_request_id: imageResult.build.request_id,
@@ -128,9 +158,9 @@ test("completes a reconciled image without reading a result file", async () => {
 
 test("requires a durable checkpoint identity for BuildKit recovery", async () => {
   const imageResult = JSON.parse(await setup().readFile("/work/result.json", "utf8"));
-  imageResult.build = { provider: "buildkit" };
+  imageResult.build = buildFor({ provider: "missing" });
   const input = setup({ recoveredImageResult: imageResult });
-  await expect(completeLaneImage(input)).rejects.toThrow("no checkpoint identity");
+  await expect(completeLaneImage(input)).rejects.toThrow("BuildKit record does not match");
   expect(input.writeImageProvenance).not.toHaveBeenCalled();
 });
 
@@ -138,12 +168,7 @@ test.each(["request_id", "attempt", "build_request_id", "build_attempt"])(
   "rejects recovered identity when durable %s differs",
   async (field) => {
     const imageResult = JSON.parse(await setup().readFile("/work/result.json", "utf8"));
-    imageResult.build = {
-      provider: "buildkit",
-      request_id: imageResult.request_id,
-      attempt: imageResult.attempt,
-      manifest_digest: imageResult.digest,
-    };
+    imageResult.build = buildFor();
     const recoveryIdentity = {
       request_id: imageResult.request_id,
       attempt: imageResult.attempt,
@@ -160,7 +185,7 @@ test.each(["request_id", "attempt", "build_request_id", "build_attempt"])(
 
 test("removes verified temporary image inputs after provenance is published", async () => {
   const result = JSON.parse(await setup().readFile("/work/result.json", "utf8"));
-  result.build = { provider: "buildkit", manifest_digest: result.digest };
+  result.build = buildFor();
   result.image_export_file = "/work/image.oci.tar";
   result.build_proof_dir = "/work/image-proofs/123";
   result.build_log = "/work/image.log";
@@ -242,7 +267,7 @@ test("rejects an invalid published image digest", async () => {
         image: "ghcr.io/eliware/debian12-gluster:11.2",
         digest: "sha256:short",
         container_validation: { status: "passed" },
-        source_commit: "abc",
+        source_commit: commit,
         distribution: "debian",
         package_candidate: "p1",
         base_image: "base",

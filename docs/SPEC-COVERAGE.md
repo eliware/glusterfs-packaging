@@ -29,7 +29,9 @@ Unit tests use isolated fixtures and mocks where a directive touches external se
 The conductor image copies `patches/` into `/app`. A local image check assembled package contexts for all six package targets from that image filesystem.
 
 Smoke-3 tests send generated Job results through collection, writing, and validation for all six targets.
-They verify labels for the exact digest and reject failed, stale, or mismatched validation before publication and recovery.
+RPM and DEB launcher tests verify the recorded label digest against the candidate digest.
+Recovery checks the durable run ID and rejects missing or unsupported direct build providers.
+Final checks verify typed identities and compare the BuildKit record with the candidate before publication or provenance writes.
 
 Retry tests preserve request IDs, increment retry counts, and stop when an earlier export or proof needs recovery.
 

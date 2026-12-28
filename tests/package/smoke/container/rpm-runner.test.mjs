@@ -1,5 +1,8 @@
 import { expect, jest, test } from "@jest/globals";
 import recordRpmContainerSmokeRun from "../../../../src/package/smoke/container/rpm-runner.mjs";
+import recordRpmSmokeOutput from "../../../../src/package/smoke/container/launch/rpm.mjs";
+import validateImageSmoke from "../../../../src/conductor/run/image/buildkit/validation.mjs";
+import validateImageLabels from "../../../../src/image/labels/validate.mjs";
 
 test("maps RPM distributions and records smoke details", async () => {
   const record = jest.fn(async (input) => input);
@@ -60,4 +63,50 @@ test.each([
     setExitCode: jest.fn(),
   });
   expect(validation.distributions[0]).toMatchObject({ id, label });
+});
+
+test.each([
+  ["centos-stream", "centos-stream-10"],
+  ["rocky", "rocky-10"],
+  ["alma", "almalinux-10"],
+  ["oracle", "oracle-linux-10"],
+])("records and validates RPM launcher labels for %s", async (distribution, id) => {
+  const digest = `sha256:${"a".repeat(64)}`;
+  const runId = "1234567890123";
+  const requestId = "1234567890124";
+  const laneId = "rpm-stable";
+  const sourceCommit = "b".repeat(40);
+  const labels = { "org.eliware.gluster.distribution": distribution };
+  const actualLabels = validateImageLabels({ ...labels }, labels);
+  const validation = {
+    run_id: runId,
+    lane: laneId,
+    request_id: requestId,
+    attempt: 2,
+    distribution,
+    stage: "smoke-3",
+    source_commit: sourceCommit,
+    candidate_digest: digest,
+    checks: { image_labels: { status: "passed", digest, fields: Object.keys(actualLabels) } },
+  };
+  const record = await recordRpmSmokeOutput({
+    core: { code: 0, stdout: "passed", stderr: "", validation },
+    runId,
+    resultFile: "/result.json",
+    distribution,
+    write: jest.fn(),
+    log: jest.fn(),
+    setExitCode: jest.fn(),
+  });
+  expect(record.checks.image_labels.digest).toBe(digest);
+  expect(
+    validateImageSmoke({
+      validation: record,
+      runId,
+      lane: { id: laneId },
+      distribution,
+      identity: { ...validation, lane: laneId },
+    }).checks.image_labels.digest,
+  ).toBe(digest);
+  expect(record.distributions[0].id).toBe(id);
 });

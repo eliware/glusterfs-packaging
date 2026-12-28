@@ -6,7 +6,8 @@ export default async function verifyPendingImageBuild({
   run,
   verifyBuildProof,
 }) {
-  if (pendingResult?.build?.provider !== "buildkit") return;
+  if (pendingResult?.build?.provider !== "buildkit")
+    throw new Error("pending direct image build has no supported BuildKit provider");
   if (!pendingResult.build_proof_dir || !readFile)
     throw new Error("pending image publication has no readable signed build proof");
   await verifyBuildProof({ candidateDir: pendingResult.build_proof_dir, run });

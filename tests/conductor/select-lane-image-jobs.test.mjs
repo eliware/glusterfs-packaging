@@ -1,8 +1,10 @@
 import { test, expect, jest } from "@jest/globals";
 import path from "node:path";
 import selectLaneImageJobs from "../../src/conductor/select-lane-image-jobs.mjs";
+import createImageResult from "../../test-fixtures/image-result.mjs";
 
-const lane = { id: "lane1", version: "1" };
+const runId = "1234567890123";
+const lane = { id: "lane1", version: "1", format: "deb", sourceCommit: "a".repeat(40) };
 const targets = [
   ["debian", "debian", "gluster-debian"],
   ["oracle", "oracle", "gluster-oracle"],
@@ -10,10 +12,17 @@ const targets = [
 
 test("rebuilds when image provenance verification fails", async () => {
   const imageInputsMatch = jest.fn(() => false);
+  const saved = createImageResult({
+    lane,
+    distribution: "debian",
+    repositoryName: "gluster-debian",
+    provider: "actions",
+  });
   const result = await selectLaneImageJobs({
     lane,
+    runId,
     targets: [targets[0]],
-    checkpoint: { images: { debian: { provenance: "/proof" } } },
+    checkpoint: { images: { debian: { provenance: "/proof", result: saved } } },
     imageInputsMatch,
     env: () => "/publish",
     exists: async () => true,
@@ -30,56 +39,81 @@ test("rebuilds when image provenance verification fails", async () => {
   );
 });
 
-test("reuses a valid image checkpoint and queues stale targets", async () => {
-  const image = { image: "repo:tag" };
-  const imageInputsMatch = jest.fn(({ distribution }) => distribution === "debian");
+test("rebuilds a checkpoint that has no complete smoke identity", async () => {
+  const imageInputsMatch = jest.fn(() => true);
+  const saved = createImageResult({
+    lane,
+    distribution: "debian",
+    repositoryName: "gluster-debian",
+  });
+  delete saved.run_id;
   const result = await selectLaneImageJobs({
     lane,
+    runId,
     targets,
-    checkpoint: {
-      package: { candidate_id: "p1" },
-      images: { debian: { provenance: "/proof", result: image } },
-    },
+    checkpoint: { images: { debian: { provenance: "/proof", result: saved } } },
     imageInputsMatch,
-    run: async () => {},
+    run: jest.fn(),
+    repoRoot: "/repo",
+    env: (_name, fallback) => fallback,
+    exists: async () => true,
+    log: jest.fn(),
+  });
+  expect(result.images).toEqual([saved]);
+  expect(result.imageJobs).toHaveLength(1);
+  expect(imageInputsMatch).toHaveBeenCalledTimes(1);
+});
+
+test("rejects provenance with an unsupported BuildKit proof provider", async () => {
+  const saved = createImageResult({
+    lane,
+    distribution: "debian",
+    repositoryName: "gluster-debian",
+    provider: "actions",
+  });
+  const imageInputsMatch = jest.fn(() => false);
+  const result = await selectLaneImageJobs({
+    lane,
+    runId,
+    targets: [["debian", "debian", "gluster-debian"]],
+    checkpoint: { images: { debian: { provenance: "/proof", result: saved } } },
+    imageInputsMatch,
+    run: jest.fn(async () => {}),
     repoRoot: "/repo",
     readFile: async () =>
       JSON.stringify({
         record: {
           kind: "image",
-          image: "ghcr.io/eliware/gluster-debian:1",
-          source: {},
+          image: saved.image,
+          digest: saved.digest,
+          source: { commit: lane.sourceCommit },
           distribution: "debian",
+          build: { provider: "actions", manifest_digest: "wrong" },
         },
       }),
     env: () => "/publish",
     exists: async () => true,
     log: jest.fn(),
   });
-  expect(result.images).toEqual([image]);
-  expect(result.imageJobs).toEqual([
-    { distribution: "oracle", baseKey: "oracle", repositoryName: "gluster-oracle" },
-  ]);
+  expect(result.imageJobs).toHaveLength(1);
   expect(imageInputsMatch).toHaveBeenCalledWith(
-    expect.objectContaining({ packageCandidate: "p1", provenanceExists: true }),
+    expect.objectContaining({ provenanceExists: false }),
   );
 });
 
 test("verifies direct image proof signatures before reusing a checkpoint", async () => {
-  const digest = `sha256:${"a".repeat(64)}`;
   const run = jest.fn(async () => {});
+  const saved = createImageResult({
+    lane,
+    distribution: "debian",
+    repositoryName: "gluster-debian",
+  });
+  saved.provenance = "/proof";
   const result = await selectLaneImageJobs({
-    lane: { ...lane, sourceCommit: "abc" },
+    lane,
+    runId,
     targets: [["debian", "debian", "gluster-debian"]],
-    checkpoint: {
-      package: { candidate_id: "p1" },
-      images: {
-        debian: {
-          provenance: "/proof",
-          result: { image: "ghcr.io/eliware/gluster-debian:1", digest },
-        },
-      },
-    },
+    checkpoint: { images: { debian: { provenance: "/proof", result: saved } } },
     imageInputsMatch: ({ provenanceExists }) => provenanceExists,
     run,
     repoRoot: "/repo",
@@ -87,18 +121,17 @@ test("verifies direct image proof signatures before reusing a checkpoint", async
       JSON.stringify({
         record: {
           kind: "image",
-          image: "ghcr.io/eliware/gluster-debian:1",
-          digest,
-          source: { commit: "abc" },
+          image: saved.image,
+          digest: saved.digest,
+          source: { commit: lane.sourceCommit },
           distribution: "debian",
-          build: { provider: "buildkit", manifest_digest: digest },
+          build: saved.build,
         },
       }),
     env: () => "/publish",
     exists: async () => true,
     log: jest.fn(),
   });
-
   expect(result.images).toHaveLength(1);
   expect(run).toHaveBeenCalledWith(
     "gpg",
@@ -115,7 +148,8 @@ test("verifies direct image proof signatures before reusing a checkpoint", async
 test("rebuilds an image when its direct proof digest does not match", async () => {
   const execute = jest.fn(async () => ({}));
   const result = await selectLaneImageJobs({
-    lane: { ...lane, sourceCommit: "abc" },
+    lane,
+    runId,
     targets: [["debian", "debian", "gluster-debian"]],
     checkpoint: {
       images: {
@@ -152,7 +186,7 @@ test("handles missing provenance and package candidate defaults", async () => {
   const result = await selectLaneImageJobs({
     lane,
     targets: [["debian", "debian", "repo"]],
-    checkpoint: { package_candidate: "pending" },
+    checkpoint: { package_candidate: "pending", images: { debian: {} } },
     imageInputsMatch,
     env: (_name, fallback) => fallback,
     exists: async () => false,
@@ -166,7 +200,7 @@ test("handles missing provenance and package candidate defaults", async () => {
 
 test("uses result provenance and the lane candidate when checkpoint fields are absent", async () => {
   const image = { image: "checkpoint:image", provenance: "/result-proof" };
-  const imageInputsMatch = jest.fn(() => true);
+  const imageInputsMatch = jest.fn(({ provenanceExists }) => provenanceExists);
   const exists = jest.fn(async () => false);
   const result = await selectLaneImageJobs({
     lane,
@@ -185,40 +219,31 @@ test("uses result provenance and the lane candidate when checkpoint fields are a
   expect(imageInputsMatch).toHaveBeenCalledWith(
     expect.objectContaining({ packageCandidate: "lane1-1", provenanceExists: false }),
   );
-  expect(result.images).toEqual([image]);
+  expect(result.images).toEqual([]);
 });
-test("reconciles an uncertain publication before queuing an image build", async () => {
-  const digest = `sha256:${"a".repeat(64)}`;
+test("reconciles an uncertain direct publication after identity and proof checks", async () => {
   const expectedImage = "ghcr.io/eliware/gluster-debian:1";
-  const recoveredResult = {
-    image: expectedImage,
-    digest,
-    request_id: "1234567890124",
-    attempt: 2,
+  const recoveredResult = createImageResult({
+    lane,
     distribution: "debian",
-    source_commit: "abc",
-    build: {
-      provider: "buildkit",
-      request_id: "1234567890124",
-      attempt: 2,
-      manifest_digest: digest,
-    },
-    build_proof_dir: "/work/proof",
-  };
+    repositoryName: "gluster-debian",
+  });
+  recoveredResult.build_proof_dir = "/work/proof";
   const run = jest.fn(async (_command, args) =>
     args.includes("--config")
       ? { stdout: JSON.stringify({ os: "linux", architecture: "amd64", config: { Labels: {} } }) }
-      : { stdout: `${digest} linux/amd64` },
+      : { stdout: `${recoveredResult.digest} linux/amd64` },
   );
   const result = await selectLaneImageJobs({
-    lane: { ...lane, sourceCommit: "abc" },
+    lane,
+    runId,
     targets: [["debian", "debian", "gluster-debian"]],
     checkpoint: {
       images: {
         debian: {
           pending_publication: {
             destination: expectedImage,
-            digest,
+            digest: recoveredResult.digest,
             result: recoveredResult,
           },
         },
@@ -230,20 +255,13 @@ test("reconciles an uncertain publication before queuing an image build", async 
     readFile: async () => JSON.stringify(recoveredResult.build),
     log: jest.fn(),
   });
-  expect(result.imageJobs).toEqual([
-    {
-      distribution: "debian",
-      baseKey: "debian",
-      repositoryName: "gluster-debian",
-      recoveredResult,
-      recoveryIdentity: {
-        request_id: "1234567890124",
-        attempt: 2,
-        build_request_id: "1234567890124",
-        build_attempt: 2,
-      },
-    },
-  ]);
+  expect(result.imageJobs[0].recoveryIdentity).toEqual({
+    run_id: runId,
+    request_id: recoveredResult.request_id,
+    attempt: recoveredResult.attempt,
+    build_request_id: recoveredResult.build.request_id,
+    build_attempt: recoveredResult.build.attempt,
+  });
   expect(run).toHaveBeenCalledWith(
     "gpg",
     ["--batch", "--verify", "/work/proof/build-proof.json.asc", "/work/proof/build-proof.json"],
@@ -251,38 +269,30 @@ test("reconciles an uncertain publication before queuing an image build", async 
   );
 });
 
-test("reconciles historical pending publication records without a direct build proof", async () => {
-  const digest = `sha256:${"a".repeat(64)}`;
-  const image = "ghcr.io/eliware/gluster-debian:1";
-  const run = jest.fn(async (_command, args) =>
-    args.includes("--config")
-      ? { stdout: JSON.stringify({ os: "linux", architecture: "amd64", config: { Labels: {} } }) }
-      : { stdout: `${digest} linux/amd64` },
-  );
-  const result = await selectLaneImageJobs({
-    lane: { ...lane, sourceCommit: "abc" },
-    targets: [["debian", "debian", "gluster-debian"]],
-    checkpoint: {
-      images: {
-        debian: {
-          pending_publication: {
-            destination: image,
-            digest,
-            result: {
-              image,
-              distribution: "debian",
-              source_commit: "abc",
-              build: { manifest_digest: digest },
-            },
+test.each([undefined, "unknown"])("rejects pending provider %s", async (provider) => {
+  const saved = createImageResult({
+    lane,
+    distribution: "debian",
+    repositoryName: "gluster-debian",
+    provider: provider ?? null,
+  });
+  await expect(
+    selectLaneImageJobs({
+      lane,
+      runId,
+      targets: [["debian", "debian", "gluster-debian"]],
+      checkpoint: {
+        images: {
+          debian: {
+            pending_publication: { destination: saved.image, digest: saved.digest, result: saved },
           },
         },
       },
-    },
-    imageInputsMatch: jest.fn(),
-    env: (_name, fallback) => fallback,
-    run,
-    log: jest.fn(),
-  });
-  expect(result.imageJobs[0].recoveredResult.digest).toBe(digest);
-  expect(run.mock.calls.some(([command]) => command === "gpg")).toBe(false);
+      imageInputsMatch: jest.fn(),
+      env: (_name, fallback) => fallback,
+      run: jest.fn(),
+      readFile: async () => "{}",
+      log: jest.fn(),
+    }),
+  ).rejects.toThrow("no supported BuildKit provider");
 });

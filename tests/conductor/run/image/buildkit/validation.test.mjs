@@ -62,7 +62,10 @@ test("rejects failed validation and validation for another run or target", () =>
   expect(() => validateImageSmoke(input(extraDistributions))).toThrow("does not match its target");
   const customTarget = record();
   customTarget.distributions[0].id = "custom";
-  expect(validateImageSmoke(input(customTarget, "custom")).distributions[0].id).toBe("custom");
+  customTarget.smoke_job_result.distribution = "custom";
+  const customInput = input(customTarget, "custom");
+  customInput.identity.distribution = "custom";
+  expect(validateImageSmoke(customInput).distributions[0].id).toBe("custom");
 });
 
 test.each([
@@ -90,4 +93,18 @@ test("rejects image label evidence for a different digest", () => {
   const validation = record();
   validation.checks.image_labels.digest = `sha256:${"c".repeat(64)}`;
   expect(() => validateImageSmoke(input(validation))).toThrow("identity does not match");
+});
+
+test.each([
+  ["request_id", undefined],
+  ["request_id", "not-decimal"],
+  ["attempt", 0],
+  ["source_commit", undefined],
+  ["source_commit", "short"],
+  ["candidate_digest", undefined],
+  ["candidate_digest", "sha256:bad"],
+])("rejects an invalid expected identity type for %s", (field, value) => {
+  const inputValue = input();
+  inputValue.identity[field] = value;
+  expect(() => validateImageSmoke(inputValue)).toThrow("identity does not match");
 });

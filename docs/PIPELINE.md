@@ -17,8 +17,9 @@ The pipeline has six package lanes:
 
 ## Required runtime
 
-The systemd unit and timer remain the operator entrypoints in this repository.
-The Kubernetes CronJob describes the planned runtime and is not a deployment instruction.
+Run `bin/conductor/service.mjs` from an unprivileged Kubernetes CronJob for scheduled work.
+The systemd unit and timer remain for existing packaging VM operation.
+This repository does not deploy or change the Kubernetes CronJob or systemd runtime.
 
 Build the conductor image from the repository Dockerfile on `ghcr.io/eliware/centos10-node26:latest`.
 The Dockerfile includes the pinned BuildKit v0.35.2 `buildctl` client.

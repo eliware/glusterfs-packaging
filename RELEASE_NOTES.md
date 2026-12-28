@@ -30,7 +30,8 @@
 - Set the conductor container Chrome path to the installed Chromium executable.
 - Publish a versioned conductor image from the GHCR release workflow.
 - Pull the clean live checkout after pushing staged changes.
-- Clarify that Kubernetes CronJob guidance describes a planned runtime while the systemd unit remains the operator entrypoint.
+- Document the unprivileged Kubernetes CronJob entrypoint for scheduled runs and keep systemd guidance scoped to existing packaging VM operation.
+- Clarify that Docker Engine supports local image builds and isolated smoke checks, while scheduled package and image builds use remote BuildKit workers.
 - Store conductor state under `CONDUCTOR_STATE_ROOT`, outside the publication checkout.
 - Reject overlapping staging, live, workspace, state, log and scratch roots.
 - Build scheduled RPM and DEB package candidates directly with remote BuildKit.

@@ -27,11 +27,11 @@ Build and validate GlusterFS packages for RPM and DEB repositories. Sign package
 
 ## Requirements
 
-Use Node.js 26 or later and npm. Use Docker Engine for local image builds and container smoke tests.
+Use Node.js 26 or later and npm. Use Docker Engine only for local image builds and isolated container smoke checks.
 
 ## Setup
 
-Follow the [operator host setup](docs/usage.md#prepare-the-operator-host) to install production dependencies and prepare the conductor.
+Follow the [local host setup](docs/usage.md#prepare-a-local-host) to install production dependencies and prepare the conductor.
 
 ## Usage
 
@@ -51,11 +51,11 @@ Read the [troubleshooting guide](docs/troubleshooting.md) when a build or releas
 
 ## Security
 
-Keep signing keys, webhook secrets, registry credentials, and deployment settings outside Git. Follow the [operator guide](docs/usage.md#prepare-the-operator-host).
+Keep signing keys, webhook secrets, registry credentials, and deployment settings outside Git. Follow the [local host guide](docs/usage.md#prepare-a-local-host).
 
 ## Configuration
 
-Read `.env.example` for documented environment variables and defaults. The conductor reads values from its process environment and does not load `.env` automatically. Export required values before a manual run or set them in the application environment. Read the [operator guide](docs/usage.md#prepare-the-operator-host) for configuration behavior.
+Read `.env.example` for documented environment variables and defaults. The conductor reads values from its process environment and does not load `.env` automatically. Export required values before a manual run or set them in the application environment. Read the [local host guide](docs/usage.md#prepare-a-local-host) for configuration behavior.
 
 ## Support
 

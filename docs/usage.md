@@ -2,9 +2,9 @@
 
 The conductor checks release inputs, builds package and image lanes, validates artifacts, and publishes approved results. Read the [pipeline guide](PIPELINE.md) before you operate a release.
 
-## Prepare the operator host
+## Prepare a local host
 
-Use Node.js 26 or later and Docker Engine on the operator host. Install production dependencies from the repository root:
+Use Node.js 26 or later and npm on a local host. Install production dependencies from the repository root:
 
 ```sh
 npm ci --omit=dev
@@ -36,17 +36,12 @@ node bin/conductor.mjs --help
 
 Run `npm run conductor -- --help` to see conductor options. Read the [pipeline guide](PIPELINE.md) before you operate the conductor.
 
-## Run a release
+## Run a one-off release
 
-On the configured operator host, start the systemd unit:
-
-```sh
-systemctl start gluster-packaging.service
-```
-
-The unit runs its own dry-run preflight before a live release. Do not run a separate dry run before you start the unit.
-
-To start a live run directly, run `node bin/conductor.mjs --wet-run`. This mode builds, validates, and publishes release artifacts.
+Run `node bin/conductor.mjs --wet-run` to start a one-off live run. This mode builds, validates, and publishes release artifacts.
+For scheduled runs, use `bin/conductor/service.mjs` in an unprivileged Kubernetes CronJob.
+This command runs a dry-run preflight before the live run.
+Read the [pipeline guide](PIPELINE.md) for scheduled runtime requirements.
 
 ## Limit a run
 

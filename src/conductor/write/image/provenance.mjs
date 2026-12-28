@@ -1,5 +1,5 @@
 import path from "node:path";
-import createImageProvenanceRecord from "./provenance-record.mjs";
+import createImageProvenanceRecord from "./record.mjs";
 
 export default async function writeImageProvenance({
   lane,

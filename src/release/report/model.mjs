@@ -7,26 +7,7 @@ export default function buildReleaseReportModel({
   baseUrl,
   publicationValidationFailed = false,
 }) {
-  const successful = results.filter(
-    (result) => result.status === "published" || result.status === "fulfilled",
-  ).length;
-  const partial = results.filter((result) => result.status === "partial").length;
-  const failed =
-    publicationValidationFailed ||
-    results.some((result) => !["published", "fulfilled", "partial"].includes(result.status));
-  const data = buildPlatformData(results);
-  const packageCount = results.filter(
-    (result) =>
-      (result.status === "published" || result.status === "fulfilled") &&
-      result.build?.package_format,
-  ).length;
-  const images = data.platforms.reduce((total, platform) => total + platform.images.length, 0);
-  const status = failed
-    ? "✕ VALIDATION FAILED"
-    : partial
-      ? "⚠ PARTIAL SUCCESS"
-      : "✓ PASSED · VALIDATION";
-  const statusColor = failed ? "#ef6b73" : partial ? "#f5c451" : "#55d68a";
+  const data = buildPlatformData(results, publicationValidationFailed);
   const cardUrl = `${baseUrl}/metadata/runs/${runId}/release-card.png`;
   const reportUrl = `${baseUrl}/metadata/runs/${runId}/release-report.json`;
   const latestCardUrl = `${baseUrl}/metadata/latest-release-card.png`;
@@ -36,20 +17,20 @@ export default function buildReleaseReportModel({
       results,
       baseUrl,
       data,
-      successful,
-      packageCount,
-      images,
-      status: failed ? "attention" : partial ? "partial_success" : "certified",
+      successful: data.successful,
+      packageCount: data.packageCount,
+      images: data.images,
+      status: data.reportStatus,
     });
   }
   return {
     data,
-    status,
-    statusColor,
-    successful,
-    partial,
-    packageCount,
-    images,
+    status: data.status,
+    statusColor: data.statusColor,
+    successful: data.successful,
+    partial: data.partial,
+    packageCount: data.packageCount,
+    images: data.images,
     cardUrl,
     reportUrl,
     latestCardUrl,

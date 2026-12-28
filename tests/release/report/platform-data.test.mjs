@@ -35,6 +35,16 @@ test("combines package and image summaries with release metadata", () => {
   expect(data.validation).toEqual({ passed: 2, total: 3 });
   expect(data.versions).toEqual(["stable 15.2.0"]);
   expect(data.commits).toEqual(["123456789012"]);
+  expect(data).toMatchObject({
+    successful: 1,
+    partial: 0,
+    failed: false,
+    packageCount: 1,
+    images: 1,
+    status: "✓ PASSED · VALIDATION",
+    statusColor: "#55d68a",
+    reportStatus: "certified",
+  });
 });
 
 test("combines failed lane and image target details", () => {
@@ -59,6 +69,16 @@ test("combines failed lane and image target details", () => {
     "lane failed",
     "other: image target failed",
   ]);
+  expect(data).toMatchObject({
+    successful: 0,
+    partial: 1,
+    failed: true,
+    packageCount: 0,
+    images: 0,
+    status: "✕ VALIDATION FAILED",
+    statusColor: "#ef6b73",
+    reportStatus: "attention",
+  });
 });
 
 test("uses the lane source commit when package metadata has none", () => {
@@ -70,4 +90,13 @@ test("uses the lane source commit when package metadata has none", () => {
     },
   ]);
   expect(data.commits).toEqual(["fedcba987654"]);
+});
+
+test("includes publication validation failure in report status", () => {
+  expect(buildPlatformData([], true)).toMatchObject({
+    failed: true,
+    status: "✕ VALIDATION FAILED",
+    statusColor: "#ef6b73",
+    reportStatus: "attention",
+  });
 });

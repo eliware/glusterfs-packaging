@@ -1,5 +1,5 @@
 import { expect, test } from "@jest/globals";
-import createImageProvenanceRecord from "../../../../src/conductor/write/image/provenance-record.mjs";
+import createImageProvenanceRecord from "../../../../src/conductor/write/image/record.mjs";
 
 test("creates an image provenance record with optional workflow details", () => {
   expect(

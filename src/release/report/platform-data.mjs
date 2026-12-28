@@ -12,7 +12,7 @@ const PLATFORM_LABELS = {
 };
 const short = (value) => String(value).slice(0, 12);
 
-export default function buildPlatformData(results) {
+export default function buildPlatformData(results, publicationValidationFailed = false) {
   const platforms = new Map(
     Object.keys(PLATFORM_LABELS).map((id) => [
       id,
@@ -29,6 +29,19 @@ export default function buildPlatformData(results) {
   const commits = new Set();
   const packages = summarizePackages(results);
   const images = summarizeImages(results);
+  const successful = results.filter(
+    (result) => result.status === "published" || result.status === "fulfilled",
+  ).length;
+  const partial = results.filter((result) => result.status === "partial").length;
+  const failed =
+    publicationValidationFailed ||
+    results.some((result) => !["published", "fulfilled", "partial"].includes(result.status));
+  const packageCount = results.filter(
+    (result) =>
+      (result.status === "published" || result.status === "fulfilled") &&
+      result.build?.package_format,
+  ).length;
+  const imageCount = images.rows.length;
   for (const { platformId, row } of packages.rows) platforms.get(platformId)?.packages.push(row);
   for (const { platformId, row } of images.rows) platforms.get(platformId)?.images.push(row);
   for (const result of results) {
@@ -51,5 +64,17 @@ export default function buildPlatformData(results) {
     versions: [...versions],
     commits: [...commits],
     validation: { passed: packages.passed + images.passed, total: packages.total + images.total },
+    successful,
+    partial,
+    failed,
+    packageCount,
+    images: imageCount,
+    status: failed
+      ? "✕ VALIDATION FAILED"
+      : partial
+        ? "⚠ PARTIAL SUCCESS"
+        : "✓ PASSED · VALIDATION",
+    statusColor: failed ? "#ef6b73" : partial ? "#f5c451" : "#55d68a",
+    reportStatus: failed ? "attention" : partial ? "partial_success" : "certified",
   };
 }

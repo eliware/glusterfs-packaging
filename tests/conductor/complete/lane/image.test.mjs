@@ -30,7 +30,7 @@ const setup = (overrides = {}) => ({
       base_image_digest: "sha256:base",
     }),
   assertValidationRecord: jest.fn(),
-  markPublicationVerified: (value) => ({ ...value, verified: true }),
+  markPublicationVerified: jest.fn((value) => ({ ...value, verified: true })),
   writeImageProvenance: jest.fn(async () => "image-prov"),
   recordImage: jest.fn(async () => {}),
   baseKey: "base",
@@ -60,6 +60,8 @@ test("skips publication when configured", async () => {
   expect(result.imageResult.provenance).toBe("");
   expect(input.writeImageProvenance).not.toHaveBeenCalled();
   expect(input.recordImage).not.toHaveBeenCalled();
+  expect(input.markPublicationVerified).not.toHaveBeenCalled();
+  expect(result.imageResult.container_validation).toEqual({ status: "passed" });
 });
 
 test("rejects image results without container validation", async () => {

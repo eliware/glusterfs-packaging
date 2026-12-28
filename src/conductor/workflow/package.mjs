@@ -106,6 +106,7 @@ export default async function buildPackageWorkflow(overrides = {}) {
       path.join(outputRoot, "result.json"),
       `${JSON.stringify(packageResult, null, 2)}\n`,
     );
+    await writeManifest({ candidateDir: outputRoot, packageDir: outputRoot });
     const files = await listCandidateFiles({
       root: outputRoot,
       readdir: list,
@@ -124,7 +125,6 @@ export default async function buildPackageWorkflow(overrides = {}) {
       files: files.map(({ name, sha256 }) => ({ name, sha256 })),
     };
     await write(path.join(outputRoot, "bundle.json"), `${JSON.stringify(manifest, null, 2)}\n`);
-    await writeManifest({ candidateDir: outputRoot, packageDir: outputRoot });
     result = { outputRoot, builderName, manifest };
   } catch (error) {
     failure = error;

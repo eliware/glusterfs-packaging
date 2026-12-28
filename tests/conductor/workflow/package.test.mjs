@@ -118,8 +118,8 @@ test("builds and records a digest-bound RPM candidate with TLS BuildKit", async 
     packageDir: "/runner/tmp/candidate",
   });
   const bundleWrite = state.write.mock.calls.findIndex(([file]) => file.endsWith("bundle.json"));
-  expect(state.write.mock.invocationCallOrder[bundleWrite]).toBeLessThan(
-    state.writeManifest.mock.invocationCallOrder[0],
+  expect(state.writeManifest.mock.invocationCallOrder[0]).toBeLessThan(
+    state.write.mock.invocationCallOrder[bundleWrite],
   );
   expect(state.execute.mock.calls.at(-1)).toEqual(["docker", ["buildx", "rm", "package-42-2"]]);
 });

@@ -31,10 +31,11 @@ export default async function completeLaneImage({
     coreField: "container_core",
     label: `${lane.id}/${distribution} image`,
   });
-  imageResult.container_validation = markPublicationVerified(
-    imageResult.container_validation,
-    "published package metadata and image inputs verified",
-  );
+  if (!skipPublication)
+    imageResult.container_validation = markPublicationVerified(
+      imageResult.container_validation,
+      "published package metadata and image inputs verified",
+    );
   const provenance = skipPublication
     ? ""
     : await writeImageProvenance(lane, imageResult, distribution, fields.package_provenance);

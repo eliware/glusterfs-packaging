@@ -90,12 +90,17 @@ test("uses a Kubernetes Job in the cluster", async () => {
   process.env.KUBERNETES_SERVICE_HOST = "cluster";
   try {
     const writeValidation = jest.fn();
+    const buildLifecycle = jest.fn(() => "script");
     await runDebSmoke(input, {
       writeValidation,
-      buildLifecycle: () => "script",
+      buildLifecycle,
       log: jest.fn(),
     });
     expect(lifecycleJob).toHaveBeenCalledTimes(1);
+    expect(buildLifecycle).toHaveBeenCalledWith({
+      mountPath: "/scratch/mounts",
+      brickPath: "/scratch/bricks",
+    });
     expect(writeValidation).toHaveBeenCalledWith(
       expect.objectContaining({
         record: expect.objectContaining({

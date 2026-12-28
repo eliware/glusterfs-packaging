@@ -1,13 +1,12 @@
 import runLifecycle from "../../conductor/kubernetes/lifecycle.mjs";
-import path from "node:path";
+import createSmokePaths from "./paths.mjs";
 
 export default async function runRpmSmoke(
   { repoDir, runtime, conductorRunId, targets, resultFile, unsignedCandidate },
   { exists, run, writeValidation, createCheck, buildLifecycle, log, logError },
 ) {
   if (!conductorRunId) throw new Error("CONDUCTOR_RUN_ID is required");
-  const smokeMount = path.join("/", "tmp", "gluster-smoke");
-  const smokeBrick = path.join("/", "var", "lib", "gluster-smoke", "brick");
+  const { mountRoot: smokeMount, brickRoot: smokeBrick } = createSmokePaths();
   const selinuxCheck = createCheck();
   if (!(await exists(repoDir))) throw new Error(`repository directory does not exist: ${repoDir}`);
   const runTarget = async (target) => {

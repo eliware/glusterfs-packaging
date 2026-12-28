@@ -100,6 +100,12 @@ test("uses a Kubernetes Job in the cluster", async () => {
     const { input, dependencies } = setup();
     await runRpmSmoke(input, dependencies);
     expect(lifecycleJob).toHaveBeenCalledTimes(1);
+    expect(dependencies.buildLifecycle).toHaveBeenCalledWith(
+      expect.objectContaining({
+        mountPath: "/scratch/mounts",
+        brickPath: "/scratch/bricks",
+      }),
+    );
     expect(dependencies.writeValidation).toHaveBeenCalledWith(
       expect.objectContaining({
         record: expect.objectContaining({

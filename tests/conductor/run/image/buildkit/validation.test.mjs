@@ -4,7 +4,20 @@ import { CONTAINER_CHECKS } from "../../../../../src/validation-schema/checks.mj
 
 const record = () => ({
   run_id: "run-1",
-  checks: Object.fromEntries(CONTAINER_CHECKS.map((name) => [name, { status: "passed" }])),
+  smoke_job_result: {
+    run_id: "run-1",
+    lane: "debian-stable",
+    request_id: "123",
+    attempt: 1,
+    distribution: "debian",
+    stage: "smoke-3",
+    source_commit: "a".repeat(40),
+    candidate_digest: `sha256:${"b".repeat(64)}`,
+  },
+  checks: {
+    ...Object.fromEntries(CONTAINER_CHECKS.map((name) => [name, { status: "passed" }])),
+    image_labels: { status: "passed", digest: `sha256:${"b".repeat(64)}` },
+  },
   distributions: [{ id: "debian-bookworm", container_core: { status: "passed" } }],
 });
 const input = (validation = record(), distribution = "debian") => ({
@@ -12,7 +25,16 @@ const input = (validation = record(), distribution = "debian") => ({
   runId: "run-1",
   lane: { id: "debian-stable" },
   distribution,
-  identity: { run_id: "run-1", request_id: "123", attempt: 1 },
+  identity: {
+    run_id: "run-1",
+    lane: "debian-stable",
+    request_id: "123",
+    attempt: 1,
+    distribution: "debian",
+    stage: "smoke-3",
+    source_commit: "a".repeat(40),
+    candidate_digest: `sha256:${"b".repeat(64)}`,
+  },
 });
 
 test("accepts only successful Smoke-3 validation for the requested target", () => {
@@ -41,4 +63,31 @@ test("rejects failed validation and validation for another run or target", () =>
   const customTarget = record();
   customTarget.distributions[0].id = "custom";
   expect(validateImageSmoke(input(customTarget, "custom")).distributions[0].id).toBe("custom");
+});
+
+test.each([
+  "run_id",
+  "lane",
+  "request_id",
+  "attempt",
+  "distribution",
+  "stage",
+  "source_commit",
+  "candidate_digest",
+])("rejects a conflicting observed %s", (field) => {
+  const validation = record();
+  validation.smoke_job_result[field] = field === "attempt" ? 2 : "wrong";
+  expect(() => validateImageSmoke(input(validation))).toThrow("identity does not match");
+});
+
+test("rejects a missing observed smoke Job result", () => {
+  const validation = record();
+  delete validation.smoke_job_result;
+  expect(() => validateImageSmoke(input(validation))).toThrow("identity does not match");
+});
+
+test("rejects image label evidence for a different digest", () => {
+  const validation = record();
+  validation.checks.image_labels.digest = `sha256:${"c".repeat(64)}`;
+  expect(() => validateImageSmoke(input(validation))).toThrow("identity does not match");
 });

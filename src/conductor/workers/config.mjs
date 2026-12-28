@@ -47,7 +47,19 @@ export default async function loadBuildWorkers({ environment, readFile }) {
       }
       if (address.protocol !== "tcp:" || !address.hostname || !address.port)
         throw new Error(`build worker ${id} endpoint must be a TCP URL`);
-      const normalizedEndpoint = address.toString().replace(/\/$/, "");
+      const hostname = address.hostname.toLowerCase().replace(/\.$/, "");
+      if (
+        address.username ||
+        address.password ||
+        address.search ||
+        address.hash ||
+        (address.pathname && address.pathname !== "/") ||
+        address.hostname.includes("%") ||
+        address.hostname.startsWith("[") ||
+        hostname.split(".").some((part) => !/^[a-z0-9](?:[a-z0-9-]*[a-z0-9])?$/.test(part))
+      )
+        throw new Error(`build worker ${id} endpoint has ambiguous components`);
+      const normalizedEndpoint = `tcp://${hostname}:${address.port}`;
       if (!/^[a-z0-9](?:[-a-z0-9.]*[a-z0-9])?$/.test(namespace))
         throw new Error(`build worker ${id} has an invalid Lease namespace`);
       if (!/^[a-z0-9](?:[-a-z0-9.]*[a-z0-9])?$/.test(leaseName))

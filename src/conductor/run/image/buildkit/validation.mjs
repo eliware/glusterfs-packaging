@@ -20,6 +20,28 @@ export default function validateImageSmoke({ validation, runId, lane, distributi
     validation.distributions[0]?.id !== (distributionIds[distribution] || distribution)
   )
     throw new Error(`${lane.id}/${distribution} Smoke-3 validation does not match its target`);
-  validation.smoke_identity = identity;
+  const observed = validation.smoke_job_result;
+  const expected = {
+    run_id: identity.run_id,
+    lane: identity.lane,
+    request_id: identity.request_id,
+    attempt: identity.attempt,
+    distribution: identity.distribution,
+    stage: identity.stage,
+    source_commit: identity.source_commit,
+    candidate_digest: identity.candidate_digest,
+  };
+  if (
+    !observed ||
+    Object.entries(expected).some(([field, value]) => observed[field] !== value) ||
+    validation.run_id !== expected.run_id ||
+    validation.distributions?.length !== 1 ||
+    validation.distributions[0]?.id !== (distributionIds[distribution] || distribution) ||
+    validation.checks.image_labels?.digest !== expected.candidate_digest
+  )
+    throw new Error(
+      `${lane.id}/${distribution} Smoke-3 validation identity does not match its request`,
+    );
+  validation.smoke_identity = { ...observed };
   return validation;
 }

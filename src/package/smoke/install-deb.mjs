@@ -1,4 +1,5 @@
 import runLifecycle from "../../conductor/kubernetes/lifecycle.mjs";
+import createSmokePaths from "./paths.mjs";
 export default async function runDebSmoke(
   { repoDir, target, resultFile, conductorRunId, runtime },
   { run, writeValidation, buildLifecycle, log },
@@ -11,10 +12,8 @@ export default async function runDebSmoke(
   const selected = targets[target];
   if (!repoDir) throw new Error("REPO_DIR is required");
   if (!selected) throw new Error("unknown DEB smoke target: " + target);
-  const lifecycle = buildLifecycle({
-    mountPath: "/tmp/gluster-smoke",
-    brickPath: "/var/lib/gluster-smoke/brick",
-  });
+  const { mountRoot: mountPath, brickRoot: brickPath } = createSmokePaths();
+  const lifecycle = buildLifecycle({ mountPath, brickPath });
   const result = {
     id: target,
     label: selected.label,

@@ -37,9 +37,16 @@ export default async function completeImageBuild({
     coreField: "container_core",
     label: `${lane.id}/${distribution} Smoke-3`,
   });
+  const observedSmokeIdentity = validation.smoke_job_result;
   if (
+    !observedSmokeIdentity ||
+    Object.entries(expectedSmokeIdentity).some(
+      ([field, value]) => observedSmokeIdentity[field] !== value,
+    ) ||
     !validation.smoke_identity ||
-    JSON.stringify(validation.smoke_identity) !== JSON.stringify(expectedSmokeIdentity)
+    Object.entries(expectedSmokeIdentity).some(
+      ([field, value]) => validation.smoke_identity[field] !== value,
+    )
   )
     throw new Error(`${lane.id}/${distribution} image publication requires matching Smoke-3 proof`);
   const result = {

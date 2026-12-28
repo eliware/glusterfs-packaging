@@ -18,17 +18,36 @@ const setup = (overrides = {}) => ({
   packageProvenanceUrl: "package-prov",
   publishedCandidate: "p1",
   skipPublication: false,
-  readFile: async () =>
-    JSON.stringify({
+  readFile: async () => {
+    const digest = `sha256:${"a".repeat(64)}`;
+    const identity = {
+      run_id: "run-1",
+      lane: "lane1",
+      request_id: "request-1",
+      attempt: 1,
+      distribution: "debian",
+      stage: "smoke-3",
+      source_commit: "abc",
+      candidate_digest: digest,
+    };
+    return JSON.stringify({
       image: "ghcr.io/eliware/debian12-gluster:11.2",
-      digest: `sha256:${"a".repeat(64)}`,
-      container_validation: { status: "passed" },
+      digest,
+      run_id: "run-1",
+      request_id: "request-1",
+      attempt: 1,
+      container_validation: {
+        status: "passed",
+        smoke_job_result: identity,
+        smoke_identity: identity,
+      },
       source_commit: "abc",
       distribution: "debian",
       package_candidate: "p1",
       base_image: "base",
       base_image_digest: "sha256:base",
-    }),
+    });
+  },
   assertValidationRecord: jest.fn(),
   markPublicationVerified: jest.fn((value) => ({ ...value, verified: true })),
   writeImageProvenance: jest.fn(async () => "image-prov"),
@@ -61,7 +80,10 @@ test("skips publication when configured", async () => {
   expect(input.writeImageProvenance).not.toHaveBeenCalled();
   expect(input.recordImage).not.toHaveBeenCalled();
   expect(input.markPublicationVerified).not.toHaveBeenCalled();
-  expect(result.imageResult.container_validation).toEqual({ status: "passed" });
+  expect(result.imageResult.container_validation).toMatchObject({
+    status: "passed",
+    smoke_identity: expect.objectContaining({ lane: "lane1", distribution: "debian" }),
+  });
 });
 
 test("completes a reconciled image without reading a result file", async () => {
@@ -95,6 +117,32 @@ test("rejects image results without container validation", async () => {
     completeLaneImage(setup({ readFile: async () => JSON.stringify({ image: "repo:tag" }) })),
   ).rejects.toThrow("no container validation");
 });
+
+test.each(["smoke_job_result", "smoke_identity"])(
+  "rejects recovered image proof with mismatched %s",
+  async (proofField) => {
+    for (const identityField of [
+      "run_id",
+      "lane",
+      "request_id",
+      "attempt",
+      "distribution",
+      "stage",
+      "source_commit",
+      "candidate_digest",
+    ]) {
+      const result = JSON.parse(await setup().readFile("/work/result.json", "utf8"));
+      result.container_validation[proofField][identityField] =
+        identityField === "attempt" ? 9 : "mismatched";
+      const input = setup({ readFile: async () => JSON.stringify(result) });
+      await expect(completeLaneImage(input)).rejects.toThrow(
+        `recovered Smoke-3 ${proofField} does not match`,
+      );
+      expect(input.writeImageProvenance).not.toHaveBeenCalled();
+      expect(input.recordImage).not.toHaveBeenCalled();
+    }
+  },
+);
 
 test("rejects an image result with mismatched lane inputs before publication", async () => {
   const input = setup({

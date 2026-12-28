@@ -1,4 +1,5 @@
 import { expect, jest, test } from "@jest/globals";
+import validateImageLabels from "../../../src/image/labels/validate.mjs";
 jest.unstable_mockModule("node:fs/promises", () => ({
   appendFile: jest.fn(),
   cp: jest.fn(),
@@ -67,7 +68,7 @@ test("stops before staging when the account file is unavailable", async () => {
   ).rejects.toThrow("missing token");
 });
 test.each(["/packages", undefined])("isolates the smoke workspace for %s", async (repoDir) => {
-  const submit = jest.fn(async () => ({ output: "checked" }));
+  const submit = jest.fn(async () => ({ output: "checked", validation: { checks: {} } }));
   const copy = jest.fn(),
     remove = jest.fn(),
     make = jest.fn();
@@ -93,20 +94,58 @@ test.each(["/packages", undefined])("isolates the smoke workspace for %s", async
     remove,
     make,
     read: async () => "token",
-    stage: async () => "registry/image@sha256:" + "b".repeat(64),
+    stage: async ({ expectedLabels }) => {
+      if (expectedLabels.revision) validateImageLabels({ revision: "a" }, expectedLabels);
+      return "registry/image@sha256:" + "b".repeat(64);
+    },
     client: jest.fn(),
   };
   const input = { repoDir, script: "check", image: "example", runId: "one", target: "test" };
-  await expect(lifecycle(input, options)).resolves.toMatchObject({ stdout: "checked", code: 0 });
+  const lifecycleResult = await lifecycle(input, options);
+  expect(lifecycleResult).toMatchObject({ stdout: "checked", code: 0 });
   const job = submit.mock.calls[0][0];
   expect(job.requestId).toBe(environment.CONDUCTOR_SMOKE_REQUEST_ID);
   expect(job.attempt).toBe(2);
   expect(job.stage).toBe(repoDir ? "smoke-2" : "smoke-3");
   expect(job.candidateDigest).toMatch(/^sha256:[a-f0-9]{64}$/);
   expect(job.args[0]).toContain("check");
+  if (!repoDir)
+    expect(lifecycleResult.validation.checks.image_labels).toEqual({
+      status: "passed",
+      digest: `sha256:${"b".repeat(64)}`,
+      fields: ["revision"],
+    });
   expect(copy).toHaveBeenCalledTimes(repoDir ? 1 : 0);
   expect(remove).toHaveBeenCalledWith(job.candidateDir, { recursive: true, force: true });
   submit.mockRejectedValueOnce(new Error("failed"));
   await expect(lifecycle(input, options)).rejects.toThrow("failed");
   expect(remove).toHaveBeenCalledTimes(2);
 });
+
+test.each(["registry/image@sha256:bad", "registry/image"])(
+  "rejects a Smoke-3 staged image without an exact digest: %s",
+  async (pinned) => {
+    const environment = {
+      CONDUCTOR_SMOKE_REQUEST_ID: "1234567890124",
+      CONDUCTOR_SMOKE_ATTEMPT: "1",
+      CONDUCTOR_SMOKE_STAGE: "smoke-3",
+      CONDUCTOR_SMOKE_LANE: "rpm-stable",
+      CONDUCTOR_SMOKE_DISTRIBUTION: "test",
+      CONDUCTOR_SOURCE_REVISION: "a".repeat(40),
+      CONDUCTOR_SMOKE_EXPECTED_LABELS: "{}",
+    };
+    await expect(
+      lifecycle(
+        { runId: "one", target: "test" },
+        {
+          environment,
+          read: async () => "token",
+          stage: async () => pinned,
+          submit: async () => ({ output: "checked", validation: { checks: {} } }),
+          remove: jest.fn(),
+          make: jest.fn(),
+        },
+      ),
+    ).rejects.toThrow("no verified digest");
+  },
+);

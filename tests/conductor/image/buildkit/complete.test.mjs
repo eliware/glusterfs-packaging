@@ -1,5 +1,8 @@
 import { test, expect, jest } from "@jest/globals";
 import completeImageBuild from "../../../../src/conductor/image/buildkit/complete.mjs";
+import runImageSmoke from "../../../../src/conductor/run/image/buildkit/smoke.mjs";
+import recordContainerSmokeResult from "../../../../src/package/smoke/container/record.mjs";
+import validateImageLabels from "../../../../src/image/labels/validate.mjs";
 
 const digest = `sha256:${"a".repeat(64)}`;
 const validationFor = ({ attempt = 1, digestValue = digest, failed = false } = {}) => ({
@@ -19,6 +22,16 @@ const validationFor = ({ attempt = 1, digestValue = digest, failed = false } = {
     { id: "debian-bookworm", container_core: { status: failed ? "failed" : "passed" } },
   ],
   smoke_identity: {
+    run_id: "run-1",
+    lane: "debian-stable",
+    request_id: "1234567890124",
+    attempt,
+    distribution: "debian",
+    stage: "smoke-3",
+    source_commit: "b".repeat(40),
+    candidate_digest: digestValue,
+  },
+  smoke_job_result: {
     run_id: "run-1",
     lane: "debian-stable",
     request_id: "1234567890124",
@@ -120,4 +133,104 @@ test.each([
   await expect(completeImageBuild(values)).rejects.toThrow(message);
   expect(values.publishImage).not.toHaveBeenCalled();
   expect(values.writeFile).not.toHaveBeenCalled();
+});
+
+test.each([
+  "run_id",
+  "lane",
+  "request_id",
+  "attempt",
+  "distribution",
+  "stage",
+  "source_commit",
+  "candidate_digest",
+])("rejects a mismatched observed %s before publication", async (field) => {
+  const validation = validationFor();
+  validation.smoke_job_result[field] = field === "attempt" ? 2 : "mismatched";
+  const values = input({ validation });
+  await expect(completeImageBuild(values)).rejects.toThrow("matching Smoke-3 proof");
+  expect(values.publishImage).not.toHaveBeenCalled();
+  expect(values.writeFile).not.toHaveBeenCalled();
+});
+
+test("rejects a missing observed result before publication", async () => {
+  const validation = validationFor();
+  delete validation.smoke_job_result;
+  const values = input({ validation });
+  await expect(completeImageBuild(values)).rejects.toThrow("matching Smoke-3 proof");
+  expect(values.publishImage).not.toHaveBeenCalled();
+});
+
+const smokeOutput = async (variant) => {
+  const files = new Map();
+  const identity = {
+    run_id: "run-1",
+    lane: "debian-stable",
+    request_id: "1234567890124",
+    attempt: 2,
+    distribution: "debian",
+    stage: "smoke-3",
+    source_commit: "b".repeat(40),
+    candidate_digest: digest,
+  };
+  const run = jest.fn(async (_command, _args, options) => {
+    const expectedLabels = { "org.eliware.gluster.distribution": "debian" };
+    const labels = validateImageLabels({ ...expectedLabels }, expectedLabels);
+    const observed = { ...identity };
+    const checks = { image_labels: { status: "passed", digest, fields: Object.keys(labels) } };
+    const record = await recordContainerSmokeResult({
+      runId: "run-1",
+      resultFile: options.env.CONTAINER_VALIDATION_FILE,
+      distribution: "debian-bookworm",
+      label: "Debian 12",
+      status: "passed",
+      detail: "isolated smoke result",
+      repositoryDetail: "checked by conductor",
+      provenanceDetail: "checked by conductor",
+      smokeValidation: { ...observed, checks },
+      generated: "2026-12-28T00:00:00Z",
+      write: async (file, data) => files.set(file, data),
+    });
+    files.set(options.env.CONTAINER_VALIDATION_FILE, JSON.stringify(record));
+  });
+  const validation = await runImageSmoke({
+    lane: { id: "debian-stable", format: "deb", sourceCommit: "b".repeat(40) },
+    distribution: "debian",
+    environment: {},
+    repoRoot: "/app",
+    imageResultFile: "/work/result.json",
+    runId: "run-1",
+    requestId: identity.request_id,
+    attempt: 2,
+    source: "oci-archive:/work/image.tar:latest",
+    digest,
+    run,
+    rm: jest.fn(),
+    readFile: async (file) => files.get(file),
+    writeFile: async (file, data) => files.set(file, data),
+  });
+  if (variant === "missing") delete validation.smoke_job_result;
+  if (variant === "stale") validation.smoke_job_result.attempt = 1;
+  if (variant === "failed") validation.checks.install.status = "failed";
+  if (variant === "mismatched")
+    validation.smoke_job_result.candidate_digest = `sha256:${"d".repeat(64)}`;
+  return validation;
+};
+
+test.each(["missing", "stale", "failed", "mismatched"])(
+  "rejects %s writer proof before the mock publisher",
+  async (variant) => {
+    const validation = await smokeOutput(variant);
+    const values = input({ attempt: 2, validation });
+    await expect(completeImageBuild(values)).rejects.toThrow();
+    expect(values.publishImage).not.toHaveBeenCalled();
+    expect(values.writeFile).not.toHaveBeenCalled();
+  },
+);
+
+test("publishes the valid writer proof control once", async () => {
+  const validation = await smokeOutput("valid");
+  const values = input({ attempt: 2, validation });
+  await completeImageBuild(values);
+  expect(values.publishImage).toHaveBeenCalledTimes(1);
 });

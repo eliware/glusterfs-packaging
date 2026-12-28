@@ -60,6 +60,10 @@
 - Preserve image request identity across retries and reject incomplete Kubernetes Job identity annotations.
 - Keep FUSE paths under `/scratch` for Kubernetes smoke Jobs.
 - Reject BuildKit worker configurations that give one endpoint or Lease to multiple workers.
+- Store verified image labels for the pinned digest in Smoke-3 validation records.
+- Compare all eight observed Smoke-3 identity fields before publication and recovery.
+- Normalize worker DNS names and reject ambiguous TCP endpoint components.
+- Use shared scratch paths for Kubernetes Smoke-2 mounts and bricks.
 - Reject invalid repository backup retry counts.
 - Remove stale files when staging package source workspaces.
 - Remove an acquired Kubernetes Lease when renewal setup fails.

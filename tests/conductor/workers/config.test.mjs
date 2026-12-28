@@ -97,6 +97,28 @@ test("rejects endpoint and Lease conflicts in both directions", async () => {
   ).rejects.toThrow("shares Lease packaging/buildkit-a with buildkit-a");
 });
 
+test("normalizes DNS case and rejects ambiguous endpoint components", async () => {
+  await expect(
+    load([
+      worker(),
+      worker({
+        id: "buildkit-b",
+        endpoint: "tcp://BUILDKIT-A.example.org:1234",
+        leaseName: "buildkit-b",
+      }),
+    ]).promise,
+  ).rejects.toThrow("shares an endpoint with buildkit-a");
+  for (const endpoint of [
+    "tcp://user@buildkit-a.example.org:1234",
+    "tcp://buildkit-a.example.org:1234/path",
+    "tcp://buildkit-a.example.org:1234?mode=x",
+    "tcp://buildkit-a.example.org:1234#fragment",
+    "tcp://buildkit..example.org:1234",
+    "tcp://-buildkit.example.org:1234",
+  ])
+    await expect(load([worker({ endpoint })]).promise).rejects.toThrow("ambiguous components");
+});
+
 test("requires valid Lease time limits and readable absolute TLS file paths", async () => {
   await expect(load([worker({ leaseDurationSeconds: 2 })]).promise).rejects.toThrow(
     "invalid Lease duration",

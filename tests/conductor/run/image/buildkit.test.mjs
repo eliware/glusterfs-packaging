@@ -44,6 +44,7 @@ const createInput = (overrides = {}) => {
     distribution: overrides.distribution || "debian",
     fields: overrides.fields || fields,
   });
+  const selectedLane = overrides.lane || lane;
   const runId = overrides.runId || "1234567890123";
   const target = overrides.distribution || "debian";
   const run = jest.fn(async (command, args, options) => {
@@ -61,9 +62,20 @@ const createInput = (overrides = {}) => {
         Buffer.from(
           JSON.stringify({
             run_id: runId,
-            checks: Object.fromEntries(
-              CONTAINER_CHECKS.map((name) => [name, { status: "passed" }]),
-            ),
+            smoke_job_result: {
+              run_id: runId,
+              lane: selectedLane.id,
+              request_id: options.env.CONDUCTOR_SMOKE_REQUEST_ID,
+              attempt: Number(options.env.CONDUCTOR_SMOKE_ATTEMPT),
+              distribution: target,
+              stage: "smoke-3",
+              source_commit: selectedLane.sourceCommit,
+              candidate_digest: digest,
+            },
+            checks: {
+              ...Object.fromEntries(CONTAINER_CHECKS.map((name) => [name, { status: "passed" }])),
+              image_labels: { status: "passed", digest, fields: Object.keys(labels) },
+            },
             distributions: [{ id: smokeDistribution, container_core: { status: "passed" } }],
           }),
         ),

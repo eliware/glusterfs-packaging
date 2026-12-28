@@ -2,7 +2,7 @@ export default function buildGlusterLifecycleScript({ packageSetup, mountPath, b
   return [
     "set -Eeuo pipefail",
     packageSetup,
-    `mkdir -p /run/gluster /var/log/gluster /var/lib/glusterd /var/lib/gluster-smoke/brick ${mountPath}`,
+    `mkdir -p /run/gluster /var/log/gluster /var/lib/glusterd ${brickPath} ${mountPath}`,
     "glusterd --no-daemon >/var/log/gluster/glusterd-smoke.log 2>&1 &",
     "glusterd_pid=$!",
     `cleanup() { set +e; umount ${mountPath} 2>/dev/null; gluster --mode=script volume stop smokevol 2>/dev/null; gluster --mode=script volume delete smokevol 2>/dev/null; kill "$glusterd_pid" 2>/dev/null; wait "$glusterd_pid" 2>/dev/null; }`,

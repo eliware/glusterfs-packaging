@@ -29,6 +29,26 @@ export default async function completeLaneImage({
       throw new Error(`${lane.id}/${distribution}: image result ${field} does not match the lane`);
   if (!skipPublication && !/^sha256:[a-f0-9]{64}$/.test(imageResult.digest || ""))
     throw new Error(`${lane.id}/${distribution}: image result has an invalid immutable digest`);
+  if (!skipPublication) {
+    const expectedIdentity = {
+      run_id: imageResult.run_id,
+      lane: lane.id,
+      request_id: imageResult.request_id,
+      attempt: imageResult.attempt,
+      distribution,
+      stage: "smoke-3",
+      source_commit: lane.sourceCommit,
+      candidate_digest: imageResult.digest,
+    };
+    for (const field of ["smoke_job_result", "smoke_identity"]) {
+      const observed = imageResult.container_validation[field];
+      if (
+        !observed ||
+        Object.entries(expectedIdentity).some(([name, value]) => observed[name] !== value)
+      )
+        throw new Error(`${lane.id}/${distribution}: recovered Smoke-3 ${field} does not match`);
+    }
+  }
   assertValidationRecord(imageResult.container_validation, {
     coreField: "container_core",
     label: `${lane.id}/${distribution} image`,

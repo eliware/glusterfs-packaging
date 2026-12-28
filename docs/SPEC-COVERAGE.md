@@ -32,4 +32,5 @@ Do not run these checks until the user resumes them.
 Kubernetes API, admission, device allocation, and connected runner checks require the target cluster.
 Local unit tests cannot confirm those results.
 
-The final commit and GitHub Actions result must be added after the repository changes are committed.
+Issue 19 records the final commit and passing GitHub Actions results.
+Local Docker Engine smoke checks remain pending until the user resumes them.

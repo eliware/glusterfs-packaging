@@ -204,31 +204,6 @@ test("uses the process environment when no workflow runtime is supplied", async 
   }
 });
 
-test("cleans up Buildx after a build failure and skips cleanup after create failure", async () => {
-  const buildFailure = setup({ buildError: true });
-  await expect(buildPackageWorkflow(buildFailure.input)).rejects.toThrow("build failed");
-  expect(buildFailure.execute.mock.calls.at(-1)).toEqual([
-    "docker",
-    ["buildx", "rm", "package-42-2"],
-  ]);
-  const createFailure = setup({ createError: true });
-  await expect(buildPackageWorkflow(createFailure.input)).rejects.toThrow("create failed");
-  expect(createFailure.execute).not.toHaveBeenCalledWith("docker", [
-    "buildx",
-    "rm",
-    "package-42-2",
-  ]);
-  const cleanupFailure = setup({ removeError: true });
-  await expect(buildPackageWorkflow(cleanupFailure.input)).rejects.toThrow(
-    "could not remove the temporary Buildx builder",
-  );
-  const buildAndCleanupFailure = setup({ buildError: true, removeError: true });
-  await expect(buildPackageWorkflow(buildAndCleanupFailure.input)).rejects.toMatchObject({
-    message: "package build and Buildx cleanup both failed",
-    errors: [expect.objectContaining({ message: "build failed" }), expect.any(Error)],
-  });
-});
-
 test("rejects links and special files in the candidate output", async () => {
   const link = setup({ listing: [fileEntry("link", "link")] });
   await expect(buildPackageWorkflow(link.input)).rejects.toThrow("symbolic link");

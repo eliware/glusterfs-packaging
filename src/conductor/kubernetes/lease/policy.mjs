@@ -15,5 +15,12 @@ export default function createKubernetesLeasePolicy() {
     new Date(time)
       .toISOString()
       .replace(/\.(\d{3})Z$/, (_, milliseconds) => `.${milliseconds}000Z`);
-  return { leaseSpec, isExpired, timestamp };
+  const assertTakeoverAllowed = ({ lease, identity, name, serverNow, now }) => {
+    if (lease.spec?.holderIdentity === identity) return;
+    if (serverNow && !Number.isFinite(serverNow()))
+      throw new Error(`Kubernetes Lease ${name} expiry cannot be checked without API server time`);
+    if (!isExpired(lease, now))
+      throw new Error(`Kubernetes Lease ${name} is held by another conductor`);
+  };
+  return { leaseSpec, isExpired, timestamp, assertTakeoverAllowed };
 }

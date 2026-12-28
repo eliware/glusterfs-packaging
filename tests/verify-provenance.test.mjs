@@ -50,26 +50,6 @@ test("verifies payload hashes, checksums, and the detached signature", async () 
   expect(log).toHaveBeenCalledWith("Verified provenance for package");
 });
 
-test("uses the configured package tree when the command line names one", async () => {
-  const fixture = makeFixture();
-  const tree = path.resolve("/package-tree");
-  const payload = fixture.files.get(path.resolve(fixture.directory, "package.rpm"));
-  fixture.files.set(path.resolve(tree, "package.rpm"), payload);
-  const originalArgv = process.argv;
-  process.argv = ["node", "verify-provenance.mjs", fixture.directory, "--tree-root", tree];
-  try {
-    await verifyProvenance(fixture.directory, {
-      readFile: fixture.readFile,
-      stat: fixture.stat,
-      realpath: fixture.realpath,
-      run: jest.fn(async () => {}),
-      log: jest.fn(),
-    });
-  } finally {
-    process.argv = originalArgv;
-  }
-});
-
 test("uses the provenance directory for assets and permits unsigned development records", async () => {
   const fixture = makeFixture({ filePath: "assets/build.log", contents: Buffer.from("log") });
   fixture.files.delete(path.join(fixture.directory, "provenance.json.asc"));
@@ -238,19 +218,6 @@ test("rejects duplicate checksum and provenance file paths", async () => {
       realpath: provenanceFixture.realpath,
     }),
   ).rejects.toThrow("provenance contains duplicate file paths");
-});
-
-test("rejects a missing signature outside unsigned development mode", async () => {
-  const fixture = makeFixture();
-  fixture.files.delete(path.join(fixture.directory, "provenance.json.asc"));
-  await expect(
-    verifyProvenance(fixture.directory, {
-      readFile: fixture.readFile,
-      stat: fixture.stat,
-      realpath: fixture.realpath,
-      environment: { ALLOW_UNSIGNED_PROVENANCE: "1", PROVENANCE_MODE: "production" },
-    }),
-  ).rejects.toThrow("missing");
 });
 
 test("uses empty file lists and the default record label", async () => {

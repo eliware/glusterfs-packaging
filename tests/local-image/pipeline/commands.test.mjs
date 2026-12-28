@@ -12,6 +12,7 @@ test("adds build log options to run and interactive commands", () => {
   commands.loggedRun("docker", ["build"], { cwd: "/repo" });
   commands.loggedInteractive("node", ["publish"], { cwd: "/repo" });
   commands.loggedRun("docker", ["inspect"]);
+  commands.loggedRun("git", ["status"], { capture: true });
   commands.loggedInteractive("node", ["report"]);
   expect(execute).toHaveBeenCalledWith(
     "docker",
@@ -22,6 +23,16 @@ test("adds build log options to run and interactive commands", () => {
       captureStream: false,
       logFile: "/build.log",
       silent: true,
+    }),
+  );
+  expect(execute).toHaveBeenCalledWith(
+    "git",
+    ["status"],
+    expect.objectContaining({
+      capture: true,
+      stream: true,
+      captureStream: false,
+      logFile: "/build.log",
     }),
   );
   expect(executeInteractive).toHaveBeenCalledWith(

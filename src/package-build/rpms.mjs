@@ -12,16 +12,17 @@ import prepareRpmSource from "./rpms/prepare-source.mjs";
 import configureRpmSource from "./rpms/configure-source.mjs";
 import collectRpmArtifacts from "./rpms/collect-artifacts.mjs";
 import buildSelinuxRpms from "./rpms/selinux.mjs";
+import loadRpmBuildConfig from "./rpms/config.mjs";
 
 export default async function buildRpms() {
-  const configFile = env("BUILD_CONFIG", path.join(repoRoot, "config/el10-x86_64.env"));
-  if (!(await exists(configFile))) throw new Error(`build config does not exist: ${configFile}`);
-  const config = { ...(await parseEnvFile(configFile)), ...process.env };
-  const sourceDir = env("SOURCE_DIR", path.join(repoRoot, "source"));
-  const outputDir = env("OUTPUT_DIR", path.join(repoRoot, "artifacts/el10/x86_64/stable"));
-  const selinuxDir = env("SELINUX_SOURCE_DIR", path.join(repoRoot, "selinux-source"));
-  const sourceRef = env("SOURCE_REF", config.GLUSTER_TAG);
-  const sourceCommit = env("SOURCE_COMMIT", "");
+  const { config, sourceDir, outputDir, selinuxDir, sourceRef, sourceCommit } =
+    await loadRpmBuildConfig({
+      root: repoRoot,
+      environment: process.env,
+      readEnv: env,
+      exists,
+      parseEnvFile,
+    });
   await mkdir(sourceDir, { recursive: true });
   await mkdir(outputDir, { recursive: true });
   for (const file of await readdir(outputDir))

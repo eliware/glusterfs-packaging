@@ -1,5 +1,5 @@
 import { test, expect } from "@jest/globals";
-import createSmokeJobIdentity from "../../../../src/conductor/kubernetes/smoke/job-identity.mjs";
+import createSmokeJobIdentity from "../../../../../src/conductor/kubernetes/smoke/job/identity.mjs";
 
 const input = {
   runId: "run-1",

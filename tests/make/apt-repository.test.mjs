@@ -38,30 +38,16 @@ const reset = () => {
 reset();
 afterEach(reset);
 
-test("builds and signs the Debian repository using its configured passphrase", async () => {
-  settings.APT_SIGNING_KEY = "apt-key";
-  settings.APT_SIGNING_PASSPHRASE_FILE = "/secret/passphrase";
+test("builds the Debian repository and writes its Release file", async () => {
   const repository = path.join("/", "apt-repo");
-  const environment = { GPG_TTY: "terminal", KEEP: "value" };
   const log = jest.fn();
-  await makeAptRepository(repository, "bookworm", "arm64", { environment, log });
+  await makeAptRepository(repository, "bookworm", "arm64", { environment: {}, log });
   expect(write).toHaveBeenCalledWith(
     path.join(repository, "dists", "bookworm", "Release"),
     "Release data\n",
   );
-  expect(execute).toHaveBeenCalledTimes(6);
-  expect(execute.mock.calls[4][1]).toContain("/secret/passphrase");
-  expect(execute.mock.calls[4][2]).toEqual({ env: { KEEP: "value" } });
-  expect(environment.GPG_TTY).toBe("terminal");
+  expect(execute).toHaveBeenCalledTimes(4);
   expect(log).toHaveBeenCalledWith(`APT repository generated: ${repository}`);
-});
-
-test("uses the fallback signing key and omits passphrase arguments", async () => {
-  settings.RPM_SIGNING_KEY = "rpm-key";
-  list.mockResolvedValue([]);
-  await makeAptRepository("/repo", "stable", "amd64", { environment: {}, log: jest.fn() });
-  expect(execute.mock.calls[4][1]).toContain("rpm-key");
-  expect(execute.mock.calls[4][1]).not.toContain("--passphrase-file");
 });
 
 test("generates an unsigned repository when no signing key is configured", async () => {

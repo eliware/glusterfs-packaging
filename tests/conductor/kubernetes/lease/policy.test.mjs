@@ -1,7 +1,7 @@
 import { expect, test } from "@jest/globals";
-import createKubernetesLeasePolicy from "../../../../src/conductor/kubernetes/lease/spec.mjs";
+import createKubernetesLeasePolicy from "../../../../src/conductor/kubernetes/lease/policy.mjs";
 
-const { leaseSpec, isExpired, timestamp } = createKubernetesLeasePolicy();
+const { leaseSpec, isExpired, timestamp, assertTakeoverAllowed } = createKubernetesLeasePolicy();
 
 test("builds Lease specs with prior acquisition and transition data", () => {
   expect(
@@ -34,4 +34,53 @@ test("detects expired, active, and invalid Lease records", () => {
   ).toBe(false);
   expect(isExpired({ spec: { acquireTime: "bad", leaseDurationSeconds: 90 } }, now)).toBe(true);
   expect(isExpired({}, now)).toBe(true);
+});
+
+test("allows only owned or expired Lease takeover", () => {
+  const now = () => Date.parse("2026-12-25T00:00:00.000Z");
+  expect(() =>
+    assertTakeoverAllowed({
+      lease: { spec: { holderIdentity: "pod-a" } },
+      identity: "pod-a",
+      name: "lease",
+      now,
+    }),
+  ).not.toThrow();
+  expect(() =>
+    assertTakeoverAllowed({
+      lease: {
+        spec: {
+          holderIdentity: "pod-b",
+          renewTime: "2026-12-24T23:58:00Z",
+          leaseDurationSeconds: 90,
+        },
+      },
+      identity: "pod-a",
+      name: "lease",
+      now,
+    }),
+  ).not.toThrow();
+  expect(() =>
+    assertTakeoverAllowed({
+      lease: {
+        spec: {
+          holderIdentity: "pod-b",
+          renewTime: "2026-12-24T23:59:30Z",
+          leaseDurationSeconds: 90,
+        },
+      },
+      identity: "pod-a",
+      name: "lease",
+      now,
+    }),
+  ).toThrow("held by another conductor");
+  expect(() =>
+    assertTakeoverAllowed({
+      lease: { spec: { holderIdentity: "pod-b" } },
+      identity: "pod-a",
+      name: "lease",
+      now,
+      serverNow: () => Number.NaN,
+    }),
+  ).toThrow("without API server time");
 });

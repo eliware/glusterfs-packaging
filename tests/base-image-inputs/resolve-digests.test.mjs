@@ -93,3 +93,19 @@ test("does not resolve pinned references", async () => {
   );
   expect(services.run).not.toHaveBeenCalled();
 });
+
+test("returns no digests when the public resolver receives no images", async () => {
+  const run = jest.fn();
+  await expect(
+    resolveDigests(
+      {},
+      {
+        run,
+        retryUpstream: async (_label, operation) => operation(),
+        dockerAuthFile: () => "auth.json",
+        isDockerHubReference: () => false,
+      },
+    ),
+  ).resolves.toEqual({});
+  expect(run).not.toHaveBeenCalled();
+});

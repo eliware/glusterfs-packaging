@@ -1,10 +1,6 @@
 import { createHash } from "node:crypto";
 import path from "node:path";
-
-const safeName = (value) => {
-  if (!value || value.startsWith("/") || value.includes("\\")) return false;
-  return value.split("/").every((part) => part && part !== "." && part !== "..");
-};
+import validateCandidateArchiveEntry from "./candidate-archive/policy.mjs";
 
 export default function verifyCandidateBundle({ entries, expected, maximumBytes = 8 * 1024 ** 3 }) {
   if (!Array.isArray(entries) || entries.length === 0)
@@ -12,13 +8,17 @@ export default function verifyCandidateBundle({ entries, expected, maximumBytes 
   const names = new Set();
   let totalBytes = 0;
   for (const entry of entries) {
-    if (!safeName(entry.name)) throw new Error("candidate bundle contains an unsafe path");
+    validateCandidateArchiveEntry({
+      name: entry.name,
+      type: entry.type,
+      data: entry.data,
+      totalBytes,
+      maximumBytes,
+      scope: "bundle",
+    });
     if (names.has(entry.name)) throw new Error("candidate bundle contains duplicate paths");
     names.add(entry.name);
-    if (entry.type !== "file") throw new Error("candidate bundle contains a link or special file");
-    if (!Buffer.isBuffer(entry.data)) throw new Error("candidate bundle entry has no file data");
     totalBytes += entry.data.length;
-    if (totalBytes > maximumBytes) throw new Error("candidate bundle exceeds the size limit");
     const digest = createHash("sha256").update(entry.data).digest("hex");
     if (digest !== entry.sha256) throw new Error(`candidate bundle hash mismatch: ${entry.name}`);
   }
@@ -37,7 +37,18 @@ export default function verifyCandidateBundle({ entries, expected, maximumBytes 
     if (manifest[key] !== value)
       throw new Error(`candidate bundle ${key} does not match the request`);
   for (const item of manifest.files) {
-    if (!safeName(item.name) || !names.has(item.name))
+    try {
+      validateCandidateArchiveEntry({
+        name: item.name,
+        type: "file",
+        data: Buffer.from(""),
+        scope: "bundle",
+        maximumBytes: Infinity,
+      });
+    } catch {
+      throw new Error("candidate bundle manifest references a missing or unsafe file");
+    }
+    if (!names.has(item.name))
       throw new Error("candidate bundle manifest references a missing or unsafe file");
     if (expectedNames.has(item.name))
       throw new Error("candidate bundle manifest contains duplicate paths");

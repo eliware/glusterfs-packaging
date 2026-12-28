@@ -1,12 +1,12 @@
 import path from "node:path";
 import publicationEnvironment from "./package-candidate/environment.mjs";
-import updateCandidateValidation from "./package-candidate/validation.mjs";
-import packageProvenanceArgs from "./package-candidate/provenance.mjs";
+import preparePackageCandidate from "./package-candidate/prepare.mjs";
+import createPublicationDiagnostics from "./package-candidate/diagnostics.mjs";
 import { default as exists } from "../lib/exists.mjs";
 import { default as env } from "../lib/env.mjs";
 import { repoRoot } from "../lib/values.mjs";
 import { default as runInteractive } from "../lib/run-interactive.mjs";
-import { appendFile, readFile, writeFile } from "node:fs/promises";
+import { readFile, writeFile } from "node:fs/promises";
 import { default as assertValidationRecord } from "../validation-schema/assert-record.mjs";
 import { default as markPublicationVerified } from "../validation-schema/publication-status.mjs";
 export default async function publishPackageCandidate(
@@ -20,7 +20,6 @@ export default async function publishPackageCandidate(
     readEnv = env,
     root = repoRoot,
     executeInteractive = runInteractive,
-    append = appendFile,
     read = readFile,
     write = writeFile,
     assertRecord = assertValidationRecord,
@@ -30,11 +29,7 @@ export default async function publishPackageCandidate(
   } = dependencies;
   if (!mode || !candidate || !candidateRoot)
     throw new Error("usage: publish-package-candidate.mjs stable|preview ID CANDIDATE_DIR");
-  const debugLog = readEnv("PUBLICATION_DEBUG_LOG", "");
-  const diagnostic = async (message) => {
-    if (!debugLog) return;
-    await append(debugLog, `[publish-package-candidate] ${new Date().toISOString()} ${message}\n`);
-  };
+  const diagnostic = createPublicationDiagnostics({ readEnv, append: dependencies.append });
   await diagnostic(`start mode=${mode} candidate=${candidate} root=${candidateRoot}`);
   const rpmDir = path.join(candidateRoot, "rpm");
   const debRoot = path.join(candidateRoot, "deb");
@@ -72,25 +67,17 @@ export default async function publishPackageCandidate(
   const packageRoot = hasRpm
     ? rpmDir
     : path.join(debRoot, result.distribution, result.suite, "amd64", result.version);
-  const validationFile = path.join(candidateRoot, "validation.json");
-  await updateCandidateValidation({
-    validationFile,
+  const { validationFile, provenanceArgs } = await preparePackageCandidate({
     candidateRoot,
+    packageRoot,
     packageFormat,
     result,
+    root,
     has,
     read,
     write,
     assertRecord,
     markVerified,
-  });
-  const provenanceArgs = await packageProvenanceArgs({
-    root,
-    candidateRoot,
-    packageRoot,
-    packageFormat,
-    result,
-    has,
   });
   await diagnostic(`writing package provenance packageRoot=${packageRoot}`);
   await executeInteractive(provenanceArgs[0], provenanceArgs[1], { env: environment });

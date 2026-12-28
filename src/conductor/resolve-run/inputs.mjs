@@ -2,6 +2,7 @@ import createCheckpointMatchers from "./checkpoints.mjs";
 import resolveUpstreamInputs from "./upstream.mjs";
 import resolveRunBaseImages from "./base-images.mjs";
 import selectRunLanes from "./lanes.mjs";
+import assignLaneBuilders from "./builders.mjs";
 
 export default async function resolveConductorRunInputs({
   env,
@@ -47,24 +48,18 @@ export default async function resolveConductorRunInputs({
     baseImageDigests,
     checked: new Date().toISOString(),
   };
-  const lanes = selectRunLanes({
+  const lanes = assignLaneBuilders(
+    selectRunLanes({
+      env,
+      dateStamp,
+      buildLanes,
+      stableTag,
+      sourceCommit,
+      rollingCommit,
+      log,
+    }),
     env,
-    dateStamp,
-    buildLanes,
-    stableTag,
-    sourceCommit,
-    rollingCommit,
-    log,
-  });
-  for (const lane of lanes) {
-    const variable =
-      lane.format === "rpm"
-        ? "RPM_BUILDER_IMAGE"
-        : lane.distribution === "ubuntu"
-          ? "UBUNTU_BUILDER_IMAGE"
-          : "DEBIAN_BUILDER_IMAGE";
-    lane.builderImage = env(variable, "");
-  }
+  );
   const baseImageReference = (lane) => baseImages[lane.baseKey];
   const baseDigest = (lane) => baseImageDigests[lane.baseKey];
   const { packageInputsMatch, imageInputsMatch } = createCheckpointMatchers({

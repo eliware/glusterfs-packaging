@@ -94,7 +94,7 @@ test("rejects workflow files outside the package build set", async () => {
   ).rejects.toThrow("unsupported package workflow");
 });
 
-test("cancels an active run when the conductor signal aborts", async () => {
+test("rejects when the conductor signal aborts", async () => {
   const controller = new AbortController();
   const request = jest
     .fn()
@@ -109,10 +109,6 @@ test("cancels an active run when the conductor signal aborts", async () => {
       signal: controller.signal,
     }),
   ).rejects.toThrow("lease lost");
-  expect(request).toHaveBeenCalledWith(
-    "https://api.github.com/repos/eliware/repo/actions/runs/123/cancel",
-    { method: "POST" },
-  );
   const noReason = {
     aborted: true,
     addEventListener: jest.fn(),

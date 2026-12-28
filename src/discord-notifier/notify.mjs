@@ -1,5 +1,4 @@
-import { sendMessage } from "@eliware/discord-webhook";
-import { default as env } from "../lib/env.mjs";
+import deliverNotification from "./delivery.mjs";
 import truncateDiscord from "./truncate.mjs";
 import limitDiscordFields from "./limit-fields.mjs";
 const colors = { success: 0x2ecc71, failure: 0xe74c3c, warning: 0xf5c451, info: 0x3498db };
@@ -12,14 +11,6 @@ export default async function notifyConductor({
   fields = [],
   report = null,
 }) {
-  const webhookUrls = [
-    { name: "Discord", url: env("CONDUCTOR_DISCORD_WEBHOOK", env("DISCORD_WEBHOOK", "")) },
-    { name: "updater", url: env("CONDUCTOR_UPDATER_WEBHOOK", "") },
-  ].filter(
-    ({ url }, index, destinations) =>
-      url && destinations.findIndex((item) => item.url === url) === index,
-  );
-  if (webhookUrls.length === 0) return false;
   try {
     const embedTitle = truncateDiscord(title, 256);
     const embedDescription = truncateDiscord(description, 4096);
@@ -47,19 +38,7 @@ export default async function notifyConductor({
         },
       ],
     };
-    const results = await Promise.all(
-      webhookUrls.map(async ({ name, url }) => {
-        try {
-          const response = await sendMessage({ url, timeoutMs: 10_000, body });
-          if (!response.ok) throw new Error(`webhook returned HTTP ${response.status}`);
-          return true;
-        } catch (error) {
-          console.warn(`[conductor] ${name} webhook notification failed: ${error.message}`);
-          return false;
-        }
-      }),
-    );
-    return results.some(Boolean);
+    return await deliverNotification(body);
   } catch (error) {
     console.warn(`[conductor] webhook notification failed: ${error.message}`);
     return false;

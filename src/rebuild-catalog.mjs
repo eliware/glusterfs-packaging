@@ -6,6 +6,7 @@ import path from "node:path";
 import { mkdir } from "node:fs/promises";
 import { default as readMetadata } from "./metadata/io/read.mjs";
 import { default as writeMetadata } from "./metadata/io/write.mjs";
+import writePackagesDocument from "./rebuild-catalog/packages-document.mjs";
 import collectFailureTargets from "./rebuild-catalog/failures.mjs";
 import collectCatalogRecords from "./rebuild-catalog/records.mjs";
 import buildCatalogImages from "./rebuild-catalog/images.mjs";
@@ -45,11 +46,7 @@ export default async function rebuildCatalog({ root, output, generation = null }
     packages,
     images,
   };
-  await writeMetadata(path.join(root, "metadata/packages.json"), {
-    schema: 1,
-    generated: new Date().toISOString(),
-    packages,
-  });
+  await writePackagesDocument({ root, packages, write: writeMetadata });
   await writeMetadata(output, catalog, {
     atomic: true,
   });

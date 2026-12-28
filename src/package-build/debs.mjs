@@ -9,9 +9,10 @@ import { default as run } from "../lib/run.mjs";
 import { default as runInteractive } from "../lib/run-interactive.mjs";
 import prepareDebSource from "./checkout.mjs";
 import adjustDebSource from "./patches/adjust.mjs";
-import updateDebChangelog from "./debs/changelog.mjs";
+import prepareDebChangelog from "./debs/prepare-changelog.mjs";
 import collectDebArtifacts from "./debs/artifacts.mjs";
 import resolveDebBuildConfig from "./debs/config.mjs";
+import loadDebBuildConfig from "./debs/config-file.mjs";
 import preflightDebTools from "./debs/preflight.mjs";
 import createDebBuildEnvironment from "./debs/build-environment.mjs";
 export default async function buildDebs(options = {}) {
@@ -32,8 +33,9 @@ export default async function buildDebs(options = {}) {
     createReadStream: openStream = createReadStream,
     log = console.log,
   } = options;
-  const { config, target, suite, workspace, sourceDir, outputDir, sourceRef, jobs } =
-    await resolveDebBuildConfig({ root, environment, readEnv, readConfig, execute });
+  const config = await loadDebBuildConfig({ root, environment, readEnv, readConfig });
+  const { target, suite, workspace, sourceDir, outputDir, sourceRef, jobs } =
+    await resolveDebBuildConfig({ root, config, readEnv, execute });
   await preflightDebTools({ execute });
 
   await prepareDebSource({
@@ -54,8 +56,7 @@ export default async function buildDebs(options = {}) {
     remove,
   });
   await adjustDebSource({ sourceDir, target, has, read, write, log });
-  const packageVersion = readEnv("DEB_PACKAGE_VERSION", config.DEB_PACKAGE_VERSION);
-  await updateDebChangelog({ sourceDir, packageVersion, read, write });
+  await prepareDebChangelog({ sourceDir, config, readEnv, read, write });
   await executeInteractive("apt-get", ["update"]);
   await executeInteractive(
     "mk-build-deps",

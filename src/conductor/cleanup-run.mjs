@@ -1,4 +1,4 @@
-import commitPublication from "./commit-publication.mjs";
+import cleanupPublication from "./cleanup/publication.mjs";
 import cleanupConductorStatus from "./cleanup/status.mjs";
 
 export default async function cleanupConductorRun({
@@ -20,7 +20,7 @@ export default async function cleanupConductorRun({
     try {
       await cleanupConductorStatus({ conductorStatus, statusDirectory, rm });
     } finally {
-      publicationCommitted = await commitPublication({
+      publicationCommitted = await cleanupPublication({
         repositoryCommitScript,
         dryRun,
         skipPublication,

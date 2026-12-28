@@ -2,6 +2,7 @@ import prepareSmokeJob from "./smoke/prepare-job.mjs";
 import waitForSmokeJob from "./smoke/wait-job.mjs";
 import collectSmokeJobResult from "./smoke/collect-result.mjs";
 import createSmokeRequestWithTimeout from "./smoke/request-timeout.mjs";
+import cleanupSmokeJob from "./smoke/job/cleanup.mjs";
 export default async function runKubernetesSmokeJob({
   request,
   environment,
@@ -92,19 +93,10 @@ export default async function runKubernetesSmokeJob({
   } catch (error) {
     failure ||= error;
   } finally {
-    if (deleteJob && !signal?.aborted) {
-      try {
-        await requestWithTimeout(jobUrl, {
-          method: "DELETE",
-          body: {
-            apiVersion: "v1",
-            kind: "DeleteOptions",
-            propagationPolicy: "Background",
-          },
-        });
-      } catch (error) {
-        failure ||= new Error("could not delete the privileged smoke Job", { cause: error });
-      }
+    try {
+      await cleanupSmokeJob({ deleteJob, signal, request: requestWithTimeout, jobUrl });
+    } catch (error) {
+      failure ||= error;
     }
   }
   if (!failure) return validation;

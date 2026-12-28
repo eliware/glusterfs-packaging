@@ -118,10 +118,7 @@ jest.unstable_mockModule("../../src/package-build/rpms/configure-source.mjs", ()
 }));
 const { default: buildRpms } = await import("../../src/package-build/rpms.mjs");
 
-test("RPM build coordinator handles config errors and build-only mode", async () => {
-  values.MISSING_CONFIG = true;
-  await expect(buildRpms()).rejects.toThrow("build config does not exist");
-  values.MISSING_CONFIG = false;
+test("RPM build coordinator handles build-only mode", async () => {
   values.BUILD_ONLY = "1";
   await buildRpms();
   expect(runInteractive).toHaveBeenCalledWith("make", ["-j", "8"], expect.any(Object));

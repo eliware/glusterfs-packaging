@@ -75,58 +75,6 @@ test("creates its Lease and starts renewal", async () => {
   expect(fake.setIntervalObject).toHaveBeenCalledTimes(1);
 });
 
-test("rejects an active owner and takes over an expired Lease", async () => {
-  const active = base();
-  active.seed({
-    metadata: { resourceVersion: "9", uid: "uid-9" },
-    spec: {
-      holderIdentity: "pod-b",
-      leaseDurationSeconds: 90,
-      renewTime: "2026-12-25T00:00:00.000Z",
-      leaseTransitions: 4,
-    },
-  });
-  await expect(acquireKubernetesLease(input(active))).rejects.toThrow("held by another conductor");
-  const expired = base();
-  expired.seed({
-    metadata: { resourceVersion: "9", uid: "uid-9" },
-    spec: {
-      holderIdentity: "pod-b",
-      leaseDurationSeconds: 90,
-      renewTime: "2026-12-24T23:57:00.000Z",
-      leaseTransitions: 4,
-    },
-  });
-  await acquireKubernetesLease(input(expired));
-  expect(expired.request).toHaveBeenCalledWith(
-    expect.stringContaining("/leases/gluster-packaging"),
-    expect.objectContaining({
-      method: "PATCH",
-      body: { metadata: { resourceVersion: "9" }, spec: expect.any(Object) },
-    }),
-  );
-  expect(expired.current().spec).toMatchObject({ holderIdentity: "pod-a", leaseTransitions: 5 });
-  const withoutRenewTime = base();
-  withoutRenewTime.seed({
-    metadata: { resourceVersion: "3", uid: "uid-3" },
-    spec: { holderIdentity: "pod-b", leaseDurationSeconds: 0, acquireTime: "bad" },
-  });
-  await acquireKubernetesLease(input(withoutRenewTime));
-  expect(withoutRenewTime.current().spec.leaseTransitions).toBe(1);
-  const emptyLease = base();
-  emptyLease.seed({
-    metadata: { resourceVersion: "2", uid: "uid-2" },
-    spec: { holderIdentity: "pod-b" },
-  });
-  await acquireKubernetesLease(input(emptyLease));
-  const sameOwner = base();
-  sameOwner.seed({
-    metadata: { resourceVersion: "7", uid: "uid-7" },
-    spec: { holderIdentity: "pod-a", leaseDurationSeconds: 90, renewTime: "bad" },
-  });
-  await acquireKubernetesLease(input(sameOwner));
-});
-
 test("validates the Lease settings", async () => {
   await expect(acquireKubernetesLease(input({ ...base(), namespace: "" }))).rejects.toThrow(
     "identity is incomplete",
@@ -214,47 +162,4 @@ test("reports Lease cleanup failure after renewal setup fails", async () => {
     message: "Kubernetes Lease gluster-packaging cleanup failed",
     errors: [expect.objectContaining({ message: "timer unavailable" }), expect.any(Error)],
   });
-});
-
-test("does not take over another Lease without API server time", async () => {
-  const active = base();
-  active.seed({
-    metadata: { resourceVersion: "9" },
-    spec: {
-      holderIdentity: "pod-b",
-      leaseDurationSeconds: 90,
-      renewTime: "2026-12-24T23:57:00.000Z",
-    },
-  });
-  const request = Object.assign(active.request, { serverNow: () => undefined });
-  await expect(acquireKubernetesLease(input({ ...active, request }))).rejects.toThrow(
-    "expiry cannot be checked without API server time",
-  );
-  expect(active.request).not.toHaveBeenCalledWith(
-    expect.stringContaining("/leases/gluster-packaging"),
-    expect.objectContaining({ method: "PATCH" }),
-  );
-});
-
-test("timestamps a Lease takeover when the API returns the expired Lease", async () => {
-  const expired = base();
-  expired.seed({
-    metadata: { resourceVersion: "9" },
-    spec: {
-      holderIdentity: "pod-b",
-      leaseDurationSeconds: 90,
-      renewTime: "2026-12-24T23:57:00.000Z",
-    },
-  });
-  let time = Date.parse("2026-12-25T00:00:00.000Z");
-  const request = Object.assign(
-    jest.fn(async (url, options = {}) => {
-      const result = await expired.request(url, options);
-      if (!options.method && url.includes("/leases/")) time += 5_000;
-      return result;
-    }),
-    { serverNow: () => time },
-  );
-  await acquireKubernetesLease(input({ ...expired, request }));
-  expect(expired.current().spec.renewTime).toBe("2026-12-25T00:00:05.000000Z");
 });

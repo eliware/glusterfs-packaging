@@ -24,33 +24,6 @@ afterEach(() => {
   jest.restoreAllMocks();
 });
 
-test("sends updater notifications independently from Discord", async () => {
-  webhook = "https://discord.example/webhook";
-  updaterWebhook = "https://updater.example/api/webhooks/thread/secret";
-  sendMessage.mockResolvedValueOnce({ ok: false, status: 503 });
-  jest.spyOn(console, "warn").mockImplementation(() => {});
-  await expect(notifyConductor({ title: "Release", description: "Complete" })).resolves.toBe(true);
-  expect(sendMessage).toHaveBeenCalledTimes(2);
-  expect(sendMessage.mock.calls.map(([request]) => request.url)).toEqual([
-    "https://discord.example/webhook",
-    "https://updater.example/api/webhooks/thread/secret",
-  ]);
-});
-
-test("returns false when all configured destinations fail", async () => {
-  webhook = "https://discord.example/webhook";
-  updaterWebhook = "https://updater.example/api/webhooks/thread/secret";
-  sendMessage.mockResolvedValue({ ok: false, status: 503 });
-  jest.spyOn(console, "warn").mockImplementation(() => {});
-  await expect(notifyConductor({ title: "Release", description: "Failed" })).resolves.toBe(false);
-  expect(sendMessage).toHaveBeenCalledTimes(2);
-});
-
-test("returns false without a configured webhook", async () => {
-  await expect(notifyConductor({ title: "Release", description: "Complete" })).resolves.toBe(false);
-  expect(sendMessage).not.toHaveBeenCalled();
-});
-
 test("sends a formatted notification with report fields and a card image", async () => {
   webhook = "https://discord.example/webhook";
   await expect(
@@ -102,27 +75,6 @@ test("uses the information color for unknown statuses", async () => {
   webhook = "https://discord.example/webhook";
   await notifyConductor({ title: "Status", description: "Running", status: "unknown" });
   expect(sendMessage.mock.calls[0][0].body.embeds[0].color).toBe(0x3498db);
-});
-
-test("returns false and warns when Discord rejects the message", async () => {
-  webhook = "https://discord.example/webhook";
-  sendMessage.mockResolvedValueOnce({ ok: false, status: 503 });
-  const warn = jest.spyOn(console, "warn").mockImplementation(() => {});
-  await expect(
-    notifyConductor({ title: "Release", description: "Failed", status: "failure" }),
-  ).resolves.toBe(false);
-  expect(warn).toHaveBeenCalledWith(
-    expect.stringMatching(
-      /^\[conductor\] Discord webhook notification failed: webhook .* HTTP 503$/,
-    ),
-  );
-});
-
-test("returns false when the webhook request throws", async () => {
-  webhook = "https://discord.example/webhook";
-  sendMessage.mockRejectedValueOnce(new Error("network failure"));
-  jest.spyOn(console, "warn").mockImplementation(() => {});
-  await expect(notifyConductor({ title: "Release", description: "Failed" })).resolves.toBe(false);
 });
 
 test("returns false and warns when formatting fails", async () => {

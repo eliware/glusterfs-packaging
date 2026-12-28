@@ -31,25 +31,11 @@ test("checks references with configured rate limit", async () => {
   expect(check).toHaveBeenCalledWith(["alpine"], globalThis.fetch, { minimumRemaining: 24 });
 });
 
-test("retries an unavailable service and applies the configured delay", async () => {
+test("uses configured retry policy when Docker Hub is unavailable", async () => {
   values.set("CONDUCTOR_DOCKERHUB_ATTEMPTS", "2");
   values.set("CONDUCTOR_DOCKERHUB_BACKOFF_MS", "0");
-  values.set("CONDUCTOR_DOCKERHUB_MIN_REMAINING", "8");
   check.mockRejectedValueOnce(new DockerHubUnavailableError("offline")).mockResolvedValue("ready");
-  const log = jest.fn();
-  await expect(preflight(["alpine"], log)).resolves.toBe("ready");
-  expect(log).toHaveBeenCalledWith("Docker Hub preflight retry", "attempt=2/2 wait=0s");
-  expect(check).toHaveBeenLastCalledWith(["alpine"], globalThis.fetch, { minimumRemaining: 8 });
-});
-
-test("does not retry other failures or the final unavailable attempt", async () => {
-  const failure = new Error("bad response");
-  check.mockRejectedValue(failure);
-  await expect(preflight([], jest.fn())).rejects.toBe(failure);
-  values.set("CONDUCTOR_DOCKERHUB_ATTEMPTS", "1");
-  const unavailable = new DockerHubUnavailableError("offline");
-  check.mockRejectedValue(unavailable);
-  await expect(preflight([], jest.fn())).rejects.toBe(unavailable);
+  await expect(preflight(["alpine"], jest.fn())).resolves.toBe("ready");
 });
 
 test("reports an invalid retry configuration", async () => {

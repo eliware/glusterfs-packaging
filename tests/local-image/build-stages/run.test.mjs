@@ -48,19 +48,6 @@ test("prepares a build log, pulls the base image, and runs the image build", asy
   );
 });
 
-test("rejects pinned base image references after preparing the log", async () => {
-  await expect(buildLocalImage(config({ baseImage: "debian:12@sha256:pinned" }))).rejects.toThrow(
-    "base image must use a moving tag without a digest pin: debian:12@sha256:pinned",
-  );
-  expect(fs.writeFile).toHaveBeenCalledWith("/build/logs/image.log", "");
-});
-
-test("rejects a base image whose pulled digest changed", async () => {
-  const input = config({ run: async () => ({ stdout: '["debian@sha256:other"]' }) });
-  await expect(buildLocalImage(input)).rejects.toThrow("base image digest changed");
-  expect(input.loggedRun).toHaveBeenCalledTimes(1);
-});
-
 import { jest as saved_jest, test as saved_test, expect as saved_expect } from "@jest/globals";
 import saved_createFsPromisesMock from "../../../test-fixtures/mocks/fs-promises.mjs";
 const saved_fs = saved_createFsPromisesMock(saved_jest);

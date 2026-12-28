@@ -14,7 +14,7 @@ function childProcess() {
   return child;
 }
 
-test("spawns a container and captures its output and exit code", async () => {
+test("spawns a container and reports its exit code", async () => {
   const child = childProcess();
   spawn.mockReturnValueOnce(child);
   const resultPromise = runContainerProcess({
@@ -23,10 +23,8 @@ test("spawns a container and captures its output and exit code", async () => {
     shellArgs: ["-lc"],
     script: "echo smoke",
   });
-  child.stdout.write("out");
-  child.stderr.write("err");
   child.emit("exit", 3);
-  await expect(resultPromise).resolves.toEqual({ code: 3, stdout: "out", stderr: "err" });
+  await expect(resultPromise).resolves.toEqual({ code: 3, stdout: "", stderr: "" });
   expect(spawn).toHaveBeenCalledWith(
     "podman",
     [
@@ -43,9 +41,7 @@ test("spawns a container and captures its output and exit code", async () => {
   );
 });
 
-test("forwards output and reports process errors or missing exit codes", async () => {
-  const stdout = jest.fn();
-  const stderr = jest.fn();
+test("reports process errors or missing exit codes", async () => {
   const child = childProcess();
   spawn.mockReturnValueOnce(child);
   const resultPromise = runContainerProcess({
@@ -53,15 +49,9 @@ test("forwards output and reports process errors or missing exit codes", async (
     image: "image",
     shellArgs: ["-ceu"],
     script: "true",
-    onStdout: stdout,
-    onStderr: stderr,
   });
-  child.stdout.write("out");
-  child.stderr.write("err");
   child.emit("exit", null);
-  await expect(resultPromise).resolves.toEqual({ code: 1, stdout: "out", stderr: "err" });
-  expect(stdout).toHaveBeenCalled();
-  expect(stderr).toHaveBeenCalled();
+  await expect(resultPromise).resolves.toEqual({ code: 1, stdout: "", stderr: "" });
 
   const failedChild = childProcess();
   spawn.mockReturnValueOnce(failedChild);

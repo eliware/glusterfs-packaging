@@ -13,9 +13,7 @@ export default async function recordContainerSmokeRun({
   setExitCode,
   now = () => new Date(),
 }) {
-  const exitCode = code ?? 1;
-  const status = exitCode === 0 ? "passed" : "failed";
-  const detail = `${stdout}${stderr}`.trim().split(/\r?\n/).slice(-3).join("; ") || "no detail";
+  const { exitCode, status, detail } = createContainerSmokeResult({ code, stdout, stderr });
   const validation = await record({
     runId,
     resultFile,
@@ -33,3 +31,4 @@ export default async function recordContainerSmokeRun({
   if (exitCode !== 0) setExitCode(exitCode);
   return validation;
 }
+import createContainerSmokeResult from "./result.mjs";

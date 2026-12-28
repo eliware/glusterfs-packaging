@@ -1,5 +1,6 @@
 import recordLaneFailures from "./lane-failures.mjs";
 import writeConductorState from "./state.mjs";
+import collectConductorResults from "./results.mjs";
 
 export default async function writeConductorRunState({
   lanes,
@@ -21,18 +22,17 @@ export default async function writeConductorRunState({
   atomicWrite,
   now,
 }) {
-  const results = await Promise.allSettled(lanes.map(runLane));
-  await publicationQueue;
-  if (publicationErrors.length) {
-    log("publication failures", publicationErrors.map(({ label }) => label).join(", "));
-    process.exitCode = 1;
-  }
-  if (
-    !dryRun &&
-    !publicationErrors.length &&
-    results.every((result) => result.status === "fulfilled" && !result.value.changed)
-  )
-    throw new NoOpRun(runId, inputs, results);
+  const results = await collectConductorResults({
+    lanes,
+    runLane,
+    publicationQueue,
+    publicationErrors,
+    dryRun,
+    runId,
+    inputs,
+    NoOpRun,
+    log,
+  });
   const checkpoints = { ...previous.checkpoints };
   for (let index = 0; index < results.length; index += 1) {
     const result = results[index];

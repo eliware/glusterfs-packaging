@@ -1,5 +1,6 @@
 import readBackupConfig from "./backup/config.mjs";
 import createBackupManifest from "./backup/manifest.mjs";
+import createBackupMetadata from "./backup/metadata.mjs";
 import {
   mkdir as createDirectory,
   readdir as readDirectory,
@@ -29,6 +30,7 @@ export default async function backupRepository(dependencies = {}) {
     sleep = (milliseconds) => new Promise((resolve) => setTimeout(resolve, milliseconds)),
     log = console.log,
     errorLog = console.error,
+    now = () => new Date(),
   } = dependencies;
   const { repositoryRoot, backupRoot, remote, retention, attempts } = readBackupConfig(environment);
   const retry = (label, command, args) =>
@@ -50,8 +52,7 @@ export default async function backupRepository(dependencies = {}) {
       path.join(staging, "BACKUP-MANIFEST.txt"),
       createBackupManifest({
         repositoryRoot,
-        hostname: environment("HOSTNAME", "unknown"),
-        createdAt: new Date().toISOString(),
+        ...createBackupMetadata({ environment, now }),
       }),
     );
     const rollbackRotation = await rotateBackupGenerations({

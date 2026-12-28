@@ -149,26 +149,6 @@ test("runs the local image pipeline and prepares logging helpers", async () => {
   expect(publish).toHaveBeenCalledWith(config);
   expect(writeResult).toHaveBeenCalledWith(config);
   expect(execute).toHaveBeenCalledWith("rm", ["-rf", "--", "/tmp/image-work"], { capture: true });
-  await config.loggedRun("git", ["status"]);
-  expect(execute).toHaveBeenCalledWith("git", ["status"], {
-    stream: true,
-    logFile: config.buildLog,
-    silent: true,
-    captureStream: false,
-  });
-  await config.loggedRun("git", ["status"], { capture: true });
-  expect(execute).toHaveBeenCalledWith("git", ["status"], {
-    capture: true,
-    stream: true,
-    logFile: config.buildLog,
-    silent: true,
-    captureStream: false,
-  });
-  await config.loggedInteractive("docker", ["build"]);
-  expect(executeInteractive).toHaveBeenCalledWith("docker", ["build"], {
-    logFile: config.buildLog,
-    silent: true,
-  });
   output.mockRestore();
 });
 

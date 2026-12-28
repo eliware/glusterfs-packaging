@@ -1,5 +1,5 @@
 import { expect, jest, test } from "@jest/globals";
-import writePackageSmokeValidation from "../../src/package/smoke-validation.mjs";
+import writePackageSmokeValidation from "../../../src/package/smoke/validation.mjs";
 
 test("writes a formatted validation record", async () => {
   const write = jest.fn(async () => {});

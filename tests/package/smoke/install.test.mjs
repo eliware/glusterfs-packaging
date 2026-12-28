@@ -1,0 +1,91 @@
+import { expect, jest, test } from "@jest/globals";
+import runRpmSmoke from "../../../src/package/smoke/install.mjs";
+
+const target = { id: "centos-stream-10", image: "centos:stream10", repositories: ["repo"] };
+const setup = (overrides = {}) => {
+  const writeValidation = jest.fn(async () => {});
+  const run = jest.fn(async () => ({ stdout: "ok" }));
+  const input = {
+    repoDir: "/repo",
+    runtime: "docker",
+    conductorRunId: "run-1",
+    targets: [target],
+    resultFile: "/result",
+    unsignedCandidate: true,
+  };
+  const dependencies = {
+    exists: async () => true,
+    run,
+    writeValidation,
+    createCheck: () => ({ script: "check", parse: () => ({ status: "passed", detail: "ok" }) }),
+    buildLifecycle: jest.fn(() => "lifecycle"),
+    log: jest.fn(),
+    logError: jest.fn(),
+    ...overrides,
+  };
+  return { input, dependencies, run, writeValidation };
+};
+
+test("runs selected RPM smoke checks and writes validation", async () => {
+  const state = setup({ selected: undefined });
+  await runRpmSmoke(state.input, state.dependencies);
+  expect(state.run).toHaveBeenCalledWith(
+    "docker",
+    expect.arrayContaining(["centos:stream10", "-euc", "lifecycle"]),
+    { capture: true },
+  );
+  expect(state.writeValidation).toHaveBeenCalledWith(
+    expect.objectContaining({
+      resultFile: "/result",
+      record: expect.objectContaining({
+        distributions: [expect.objectContaining({ package_core: { status: "passed" } })],
+      }),
+    }),
+  );
+  await runRpmSmoke(
+    { ...state.input, unsignedCandidate: false },
+    {
+      ...state.dependencies,
+      readFile: async () => JSON.stringify([{ ...target, label: "Baseline" }]),
+    },
+  );
+});
+
+test("rejects missing inputs, unknown targets, and failed multi-target baselines", async () => {
+  const state = setup();
+  await expect(
+    runRpmSmoke({ ...state.input, conductorRunId: "" }, state.dependencies),
+  ).rejects.toThrow("CONDUCTOR_RUN_ID");
+  await expect(
+    runRpmSmoke(state.input, { ...state.dependencies, exists: async () => false }),
+  ).rejects.toThrow("repository directory");
+  await expect(
+    runRpmSmoke(
+      {
+        ...state.input,
+        targets: [
+          { ...target, id: "other-1", label: "Other" },
+          { ...target, id: "other-2" },
+        ],
+      },
+      {
+        ...state.dependencies,
+        run: jest.fn(async () => ({ stdout: "" })),
+      },
+    ),
+  ).rejects.toThrow("one or more EL10 package core smoke tests failed");
+});
+
+test("records target failures before rejecting the smoke run", async () => {
+  const state = setup({
+    run: jest.fn(async () => {
+      throw new Error("install failed");
+    }),
+  });
+  await expect(runRpmSmoke(state.input, state.dependencies)).rejects.toThrow(
+    "one or more EL10 package core smoke tests failed",
+  );
+  expect(state.dependencies.logError).toHaveBeenCalledWith(
+    "[centos-stream-10] package core failed: install failed",
+  );
+});

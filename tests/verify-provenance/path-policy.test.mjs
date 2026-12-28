@@ -1,6 +1,6 @@
 import { expect, test } from "@jest/globals";
 import path from "node:path";
-import resolveProvenancePath from "../../src/verify-provenance/paths.mjs";
+import resolveProvenancePath from "../../src/verify-provenance/path-policy.mjs";
 
 test("resolves payload and asset paths against their owning roots", () => {
   expect(

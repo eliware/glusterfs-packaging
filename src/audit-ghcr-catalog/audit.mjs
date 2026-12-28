@@ -1,9 +1,8 @@
 import readGhcrImages from "./ghcr-images.mjs";
 import path from "node:path";
-import { readFile } from "node:fs/promises";
 import { default as env } from "../lib/env.mjs";
 import { default as run } from "../lib/run.mjs";
-import collectCatalogImages from "./collect-images.mjs";
+import readCatalogImages from "./catalog-reader.mjs";
 import findOrphanImages from "./orphans.mjs";
 export default async function auditCatalog({
   catalogFile = env(
@@ -18,11 +17,10 @@ export default async function auditCatalog({
     .split(",")
     .map((value) => value.trim())
     .filter(Boolean),
-  readFileImpl = readFile,
+  readFileImpl,
   runImpl = run,
 } = {}) {
-  const catalog = JSON.parse(await readFileImpl(catalogFile, "utf8"));
-  const catalogImages = collectCatalogImages(catalog);
+  const catalogImages = await readCatalogImages({ catalogFile, readFileImpl });
   const ghcrImages = await readGhcrImages({ packages, owner, runImpl });
   const orphans = findOrphanImages(ghcrImages, catalogImages);
   return { catalogImages, ghcrImages, orphans };

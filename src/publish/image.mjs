@@ -3,6 +3,7 @@ import { default as required } from "../lib/required.mjs";
 import { default as run } from "../lib/run.mjs";
 import { default as runInteractive } from "../lib/run-interactive.mjs";
 import readImagePublicationCredentials from "./image/credentials.mjs";
+import pushImage from "./image/push.mjs";
 
 export default async function publishImage(image = process.argv[2]) {
   image = required(image, "usage: publish-image.mjs IMAGE");
@@ -16,15 +17,7 @@ export default async function publishImage(image = process.argv[2]) {
   await runInteractive(runtime, ["login", registry, "--username", user, "--password-stdin"], {
     input: token,
   });
-  for (let attempt = 1; ; attempt += 1) {
-    try {
-      await runInteractive(runtime, ["push", image]);
-      break;
-    } catch (error) {
-      if (attempt === 3) throw error;
-      console.warn(`Image push failed for ${image}; retrying (${attempt}/3)`);
-    }
-  }
+  await pushImage(image, runtime, runInteractive);
   const digest = (
     await run(
       runtime,

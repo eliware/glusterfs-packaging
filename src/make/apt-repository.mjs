@@ -2,7 +2,7 @@ import path from "node:path";
 import { writeFile } from "node:fs/promises";
 import { default as env } from "../lib/env.mjs";
 import { default as run } from "../lib/run.mjs";
-import signAptRelease from "../sign/apt/release.mjs";
+import signRelease from "./apt/sign-release.mjs";
 import buildAptPackageIndex from "./apt/index.mjs";
 
 export default async function makeAptRepository(
@@ -54,6 +54,6 @@ export default async function makeAptRepository(
   ).stdout;
   const releaseFile = path.join(repository, "dists", suite, "Release");
   await write(releaseFile, release);
-  await signAptRelease({ releaseFile, suite, repository, readEnv, execute, environment });
+  await signRelease({ releaseFile, suite, repository, readEnv, execute, environment });
   log("APT repository generated: " + repository);
 }

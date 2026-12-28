@@ -1,6 +1,6 @@
 import path from "node:path";
 import createSmokeJob from "./job.mjs";
-import createSmokeJobIdentity from "./job-identity.mjs";
+import createSmokeJobIdentity from "./job/identity.mjs";
 
 function required(environment, name) {
   const value = environment[name];

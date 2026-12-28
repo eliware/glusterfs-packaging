@@ -1,3 +1,5 @@
+import createRunCancellation from "./cancel-run.mjs";
+
 export default function createRunWait({
   request,
   sleep = (duration) => new Promise((resolve) => setTimeout(resolve, duration)),
@@ -8,11 +10,7 @@ export default function createRunWait({
     "rpm-package-build.yml": "Build RPM package candidate",
     "deb-package-build.yml": "Build DEB package candidate",
   };
-  async function cancelRun(runId) {
-    await request(`${api}/repos/${repository}/actions/runs/${encodeURIComponent(runId)}/cancel`, {
-      method: "POST",
-    });
-  }
+  const cancelRun = createRunCancellation({ request, repository, api });
 
   return async function waitForRun({
     workflow,
@@ -26,10 +24,7 @@ export default function createRunWait({
     const started = Date.now();
     const url = `${api}/repos/${repository}/actions/workflows/${encodeURIComponent(workflow)}/runs?event=workflow_dispatch&per_page=100`;
     let activeRun;
-    const cancelActiveRun = () => {
-      if (activeRun && activeRun.status !== "completed")
-        void cancelRun(activeRun.id).catch(() => {});
-    };
+    const cancelActiveRun = () => cancelRun(activeRun);
     signal?.addEventListener("abort", cancelActiveRun, { once: true });
     try {
       while (Date.now() - started < timeoutMs) {

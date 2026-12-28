@@ -3,9 +3,18 @@ import { readFile as read, realpath as resolveRealPath, stat as getStat } from "
 import path from "node:path";
 import { default as runCommand } from "./lib/run.mjs";
 import verifyProvenanceSignature from "./verify-provenance/signature.mjs";
-import resolveProvenancePath from "./verify-provenance/paths.mjs";
+import resolveProvenancePath from "./verify-provenance/path-policy.mjs";
+import parseVerifyProvenanceArguments from "./verify-provenance/arguments.mjs";
+import parseProvenanceChecksums from "./verify-provenance/checksums.mjs";
 
-export default async function verifyProvenance(directory = process.argv[2], dependencies = {}) {
+export default async function verifyProvenance(directory, dependencies = {}) {
+  const parsedArguments = parseVerifyProvenanceArguments({
+    directory,
+    argv: dependencies.argv || process.argv,
+    treeRoot: dependencies.treeRoot,
+  });
+  directory = parsedArguments.directory;
+  const treeRoot = parsedArguments.treeRoot;
   const {
     readFile = read,
     stat = getStat,
@@ -14,23 +23,13 @@ export default async function verifyProvenance(directory = process.argv[2], depe
     environment = process.env,
     log = console.log,
     warn = console.warn,
-    treeRoot = (() => {
-      const index = process.argv.indexOf("--tree-root");
-      return index >= 0 && process.argv[index + 1] ? process.argv[index + 1] : directory;
-    })(),
   } = dependencies;
   if (!directory) throw new Error("usage: verify-provenance.mjs PROVENANCE_DIR");
   const provenanceFile = path.join(directory, "provenance.json");
   const checksumsFile = path.join(directory, "checksums.sha256");
   const provenance = JSON.parse(await readFile(provenanceFile, "utf8"));
   const checksums = await readFile(checksumsFile, "utf8");
-  const expected = new Map();
-  for (const line of checksums.trim().split(/\r?\n/).filter(Boolean)) {
-    const match = /^([0-9a-f]{64})  (.+)$/.exec(line);
-    if (!match) throw new Error(`invalid checksum line: ${line}`);
-    if (expected.has(match[2])) throw new Error(`duplicate checksum path: ${match[2]}`);
-    expected.set(match[2], match[1]);
-  }
+  const expected = parseProvenanceChecksums(checksums);
   const provenanceFiles = provenance.files || [];
   const listedPaths = new Set(provenanceFiles.map((file) => file.path));
   if (listedPaths.size !== provenanceFiles.length)

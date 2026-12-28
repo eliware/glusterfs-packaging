@@ -1,5 +1,5 @@
 import { writeFile } from "node:fs/promises";
-import createPackageSmokeValidationRecord from "./smoke/validation-record.mjs";
+import createPackageSmokeValidationRecord from "./validation-record.mjs";
 
 export default async function writePackageSmokeValidation({
   record,

@@ -1,6 +1,6 @@
 import { test, expect, jest } from "@jest/globals";
 import runKubernetesSmokeJob from "../../../src/conductor/kubernetes/run-smoke-job.mjs";
-import createSmokeJobIdentity from "../../../src/conductor/kubernetes/smoke/job-identity.mjs";
+import createSmokeJobIdentity from "../../../src/conductor/kubernetes/smoke/job/identity.mjs";
 
 const lane = {
   id: "epel10-stable",
@@ -44,7 +44,7 @@ function successRequest() {
   });
 }
 
-test("runs an isolated Job, reads its result, logs output, and deletes it", async () => {
+test("runs an isolated Job, reads its result, and logs output", async () => {
   const input = { ...options, request: successRequest() };
   await expect(runKubernetesSmokeJob(input)).resolves.toEqual({ run_id: "run-1", checks: {} });
   expect(input.mkdir).toHaveBeenCalledWith(
@@ -54,17 +54,6 @@ test("runs an isolated Job, reads its result, logs output, and deletes it", asyn
   expect(input.request).toHaveBeenCalledWith(
     expect.stringContaining("/apis/batch/v1/namespaces/smoke/jobs"),
     expect.objectContaining({ method: "POST", body: expect.objectContaining({ kind: "Job" }) }),
-  );
-  expect(input.request).toHaveBeenCalledWith(
-    expect.stringContaining("/jobs/"),
-    expect.objectContaining({
-      method: "DELETE",
-      body: {
-        apiVersion: "v1",
-        kind: "DeleteOptions",
-        propagationPolicy: "Background",
-      },
-    }),
   );
   expect(input.log).toHaveBeenCalledWith(expect.stringContaining("smoke logs"));
 });
@@ -190,22 +179,36 @@ test("reports failed Jobs and still deletes the privileged Job", async () => {
     }),
   );
 });
-test("rejects mismatched results and reports cleanup failures", async () => {
+test("rejects mismatched results", async () => {
   const mismatch = {
     ...options,
     request: successRequest(),
     readFile: jest.fn(async () => JSON.stringify({ run_id: "wrong" })),
   };
   await expect(runKubernetesSmokeJob(mismatch)).rejects.toThrow("did not complete");
-  const cleanupFailure = {
+});
+
+test("reports cleanup errors and preserves earlier Job failures", async () => {
+  const failed = {
     ...options,
-    request: jest.fn(async (url, request = {}) => {
+    request: jest.fn(async (_url, request = {}) => {
+      if (request.method === "DELETE") throw new Error("delete denied");
       if (request.method === "POST") return null;
-      if (request.method === "DELETE") throw new Error("denied");
+      if (_url.includes("pods?labelSelector=")) return { items: [] };
+      if (_url.includes("/pods/") && _url.endsWith("/log")) return "no pod logs";
+      return { status: { failed: 1 } };
+    }),
+  };
+  await expect(runKubernetesSmokeJob(failed)).rejects.toThrow("did not complete");
+  const cleanup = {
+    ...options,
+    request: jest.fn(async (_url, request = {}) => {
+      if (request.method === "DELETE") throw new Error("delete denied");
+      if (request.method === "POST") return null;
       return { status: { succeeded: 1 } };
     }),
   };
-  await expect(runKubernetesSmokeJob(cleanupFailure)).rejects.toMatchObject({
+  await expect(runKubernetesSmokeJob(cleanup)).rejects.toMatchObject({
     cause: expect.objectContaining({ message: "could not delete the privileged smoke Job" }),
   });
 });

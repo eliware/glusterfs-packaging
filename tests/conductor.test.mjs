@@ -1,6 +1,5 @@
 import { test, expect, jest } from "@jest/globals";
 import { assertScriptParses } from "../test-fixtures/script-test.mjs";
-import readSource from "../test-fixtures/read-source.mjs";
 import runConductor from "../src/conductor.mjs";
 
 const createDependencies = (overrides = {}) => {
@@ -59,21 +58,6 @@ const createDependencies = (overrides = {}) => {
 
 test("conductor.mjs parses without executing runtime side effects", async () => {
   await assertScriptParses("src/conductor.mjs");
-});
-
-test("failure provenance helper receives its package candidate explicitly", async () => {
-  const source = await readSource("src/conductor/write/image/failure-provenance.mjs");
-  expect(source).toContain("packageCandidate,");
-  expect(source).toContain("package_candidate: packageCandidate");
-});
-
-test("keeps RPM signing after local smoke-2", async () => {
-  const source = await readSource("src/conductor/run/lane.mjs");
-  expect(source.indexOf("context.runLanePackage(lane, context)")).toBeGreaterThanOrEqual(0);
-  expect(source.indexOf("context.runLaneImages({")).toBeGreaterThanOrEqual(0);
-  expect(source.indexOf("context.runLanePackage(lane, context)")).toBeLessThan(
-    source.indexOf("context.runLaneImages({"),
-  );
 });
 
 test("runs the conductor workflow and cleans up after success", async () => {

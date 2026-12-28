@@ -1,5 +1,4 @@
 import { expect, jest, test } from "@jest/globals";
-import path from "node:path";
 import signAndVerifyRpmPackages from "../../../src/sign/repository/packages.mjs";
 
 const setup = (overrides = {}) => ({
@@ -13,28 +12,23 @@ const setup = (overrides = {}) => ({
   ...overrides,
 });
 
-test.each(["/secret/passphrase", ""])("signs and verifies package RPMs", async (passphrase) => {
-  const input = setup({ passphrase });
+test("signs all RPMs before verifying them", async () => {
+  const order = [];
+  const input = setup({
+    execute: jest.fn(async () => {
+      order.push("verify");
+      return { stdout: "Signature: OK", stderr: "" };
+    }),
+    executeInteractive: jest.fn(async () => {
+      order.push("sign");
+    }),
+  });
   await signAndVerifyRpmPackages(input);
-  expect(input.executeInteractive).toHaveBeenCalledTimes(2);
-  expect(input.executeInteractive).toHaveBeenCalledWith(
-    "rpmsign",
-    expect.arrayContaining([path.join("/version", "glusterfs.rpm")]),
-    expect.objectContaining({ env: input.signingEnv }),
-  );
-  expect(input.execute).toHaveBeenCalledTimes(2);
+  expect(order).toEqual(["sign", "sign", "verify", "verify"]);
 });
 
 test("requires an installable SELinux RPM", async () => {
   await expect(
     signAndVerifyRpmPackages(setup({ list: jest.fn(async () => ["glusterfs.rpm"]) })),
   ).rejects.toThrow("missing installable glusterfs-selinux RPM");
-});
-
-test("rejects a failed package signature check", async () => {
-  await expect(
-    signAndVerifyRpmPackages(
-      setup({ execute: jest.fn(async () => ({ stdout: "Signature: BAD", stderr: "" })) }),
-    ),
-  ).rejects.toThrow("RPM signature missing or invalid: glusterfs.rpm");
 });

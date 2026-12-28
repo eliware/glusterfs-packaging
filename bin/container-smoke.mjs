@@ -23,6 +23,7 @@ await recordRpmContainerSmokeRun({
   code: core.code,
   stdout: core.stdout,
   stderr: core.stderr,
+  smokeValidation: core.validation,
   runId: conductorRunId,
   resultFile,
   distribution,

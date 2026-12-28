@@ -6,7 +6,7 @@ const setup = (dryRun = true) => {
   const runLanePackage = jest.fn(async () => ({
     checkpoint: {},
     candidate: "/candidate",
-    result: {},
+    result: { request_id: "1234567890124", run_attempt: 2 },
     smoke: {},
     validationTemp: null,
     packageCheckpoint: null,
@@ -101,5 +101,25 @@ test("runs package stages and finishes a dry-run lane", async () => {
 test("runs image stages when publication is enabled", async () => {
   const context = setup(false);
   await runConductorLane({ id: "lane1" }, context);
-  expect(context.runLaneImages).toHaveBeenCalled();
+  expect(context.runLaneImages).toHaveBeenCalledWith(
+    expect.objectContaining({
+      smokeIdentity: { requestId: "1234567890124", attempt: 2 },
+    }),
+  );
+});
+
+test("uses the direct build attempt for image smoke identity", async () => {
+  const context = setup(false);
+  context.runLanePackage.mockResolvedValueOnce({
+    checkpoint: {},
+    candidate: "/candidate",
+    result: { request_id: "1234567890124", attempt: 4 },
+    smoke: {},
+  });
+  await runConductorLane({ id: "lane1" }, context);
+  expect(context.runLaneImages).toHaveBeenCalledWith(
+    expect.objectContaining({
+      smokeIdentity: { requestId: "1234567890124", attempt: 4 },
+    }),
+  );
 });

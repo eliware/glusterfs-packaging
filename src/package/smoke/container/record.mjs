@@ -9,6 +9,7 @@ export default async function recordContainerSmokeResult({
   detail,
   repositoryDetail,
   provenanceDetail,
+  smokeValidation,
   generated,
   write,
 }) {
@@ -20,6 +21,7 @@ export default async function recordContainerSmokeResult({
       generated,
       repository_integrity: { status: "not-tested", detail: repositoryDetail },
       provenance_verification: { status: "not-tested", detail: provenanceDetail },
+      smoke_job_result: smokeValidation,
       checks: Object.fromEntries(
         [
           "install",

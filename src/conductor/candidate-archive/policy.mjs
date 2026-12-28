@@ -28,6 +28,10 @@ export default function validateCandidateArchiveEntry({
     throw new Error("candidate bundle contains a link or special file");
   if (scope === "bundle" && !Buffer.isBuffer(data))
     throw new Error("candidate bundle entry has no file data");
+  if (type === "file" && (!Number.isSafeInteger(size) || size < 0))
+    throw new Error("candidate file has an invalid size");
+  if (!Number.isSafeInteger(totalBytes) || totalBytes < 0)
+    throw new Error("candidate output has an invalid total size");
   if (totalBytes + size > maximumBytes)
     throw new Error(
       scope === "output"

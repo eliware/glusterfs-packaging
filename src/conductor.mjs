@@ -1,4 +1,7 @@
 import createConductorDependencies from "./conductor/dependencies.mjs";
+import initializeConductor from "./conductor/initialize.mjs";
+import createBuildWorkerRuntime from "./conductor/workers/runtime.mjs";
+import createLaneDependencies from "./conductor/create-lane/dependencies.mjs";
 export default async function runConductor(overrides) {
   const dependencies = { ...createConductorDependencies(), ...overrides };
   const options = dependencies.readConductorOptions({ argv: dependencies.processObject.argv });
@@ -8,54 +11,42 @@ export default async function runConductor(overrides) {
     dependencies.processObject.exit(0);
     return;
   }
-  const { repositoryCommitScript, lockDir, skipPublication, stateRoot } = options.config;
-  await dependencies.validateConductorRoots({
-    workspace: options.config.workspaceRoot,
-    state: options.config.stateRoot,
-    logs: options.config.logRoot,
-    scratch: options.config.scratchRoot,
-    smokeResults: options.config.smokeResultRoot,
-    staging: options.config.publicationRoot,
-    live: options.config.liveRoot,
-  });
+  const previousTraceLog = dependencies.processObject.env?.CONDUCTOR_TRACE_LOG;
+  const { repositoryCommitScript, lockDir, skipPublication } = options.config;
+  const { runtime, runLockAcquired } = await initializeConductor({ dependencies, options });
   let statusDirectory = "";
   let conductorStatus;
   let completedNoOp = false;
   let publicationReady = false;
-  const { log, notifyFailure, withLocalStageLock, NoOpRun, retryUpstream } =
-    dependencies.createConductorRuntime({
-      env: dependencies.env,
-      notifyConductor: dependencies.notifyConductor,
-      createLocalStageLock: dependencies.createLocalStageLock,
-      retryUpstreamOperation: dependencies.retryUpstreamOperation,
-      stateRoot,
-      consoleObject: dependencies.consoleObject,
-    });
-  await dependencies.mkdir(stateRoot, { recursive: true });
-  await dependencies.acquireRunLock({
-    lockDir,
-    mkdir: dependencies.mkdir,
-    readFile: dependencies.readFile,
-    writeFile: dependencies.writeFile,
-    rm: dependencies.rm,
-    parseJson: dependencies.parseJson,
-    stringifyJson: dependencies.stringifyJson,
-    isoTimestamp: dependencies.isoTimestamp,
-    pid: dependencies.processObject.pid,
-    kill: dependencies.processObject.kill.bind(dependencies.processObject),
-  });
+  const { log, notifyFailure, withLocalStageLock, NoOpRun, retryUpstream } = runtime;
   const leaseController = new AbortController();
   let kubernetesLease;
+  if (dryRun && dependencies.processObject.env)
+    dependencies.processObject.env.CONDUCTOR_TRACE_LOG = "";
   try {
-    kubernetesLease = await dependencies.acquireConductorLease({
-      env: dependencies.env,
+    if (!dryRun)
+      kubernetesLease = await dependencies.acquireConductorLease({
+        env: dependencies.env,
+        readFile: dependencies.readFile,
+        createKubernetesClient: dependencies.createKubernetesClient,
+        acquireKubernetesLease: dependencies.acquireKubernetesLease,
+        createReservationId: dependencies.createReservationId,
+        controller: leaseController,
+      });
+    const { workers: buildWorkers, request: buildWorkerRequest } = await createBuildWorkerRuntime({
+      dryRun,
+      environment: dependencies.processObject.env || {},
       readFile: dependencies.readFile,
+      loadBuildWorkers: dependencies.loadBuildWorkers,
+      createBuildWorkerRequest: dependencies.createBuildWorkerRequest,
       createKubernetesClient: dependencies.createKubernetesClient,
-      acquireKubernetesLease: dependencies.acquireKubernetesLease,
-      processId: dependencies.processObject.pid,
-      controller: leaseController,
     });
     const signal = leaseController.signal;
+    const verifyAuthority = async () => {
+      if (signal.aborted) throw signal.reason;
+      await kubernetesLease?.verify?.();
+    };
+    await verifyAuthority();
     const { runContext, resolvedInputs } = await dependencies.resolveRunContext({
       options,
       runtime: { log, retryUpstream },
@@ -67,25 +58,21 @@ export default async function runConductor(overrides) {
       options,
       runContext,
       resolvedInputs,
-      runtime: { log, notifyFailure, withLocalStageLock, NoOpRun, retryUpstream, signal },
-      dependencies: {
-        atomicWrite: dependencies.atomicWrite,
-        env: dependencies.env,
-        exists: dependencies.exists,
-        readFile: dependencies.readFile,
-        readdir: dependencies.readdir,
-        repoRoot: dependencies.repoRoot,
-        run: dependencies.run,
-        writeFile: dependencies.writeFile,
-        mkdir: dependencies.mkdir,
-        runInteractive: dependencies.runInteractive,
-        rm: dependencies.rm,
-        appendFile: dependencies.appendFile,
-        notifyConductor: dependencies.notifyConductor,
-        tempDir: dependencies.tempDir,
-        assertValidationRecord: dependencies.assertValidationRecord,
-        markPublicationVerified: dependencies.markPublicationVerified,
+      runtime: {
+        log,
+        notifyFailure,
+        withLocalStageLock,
+        NoOpRun,
+        retryUpstream,
+        signal,
+        verifyAuthority,
       },
+      dependencies: createLaneDependencies({
+        dependencies,
+        buildWorkers,
+        buildWorkerRequest,
+        conductorLease: kubernetesLease,
+      }),
     });
     const outcome = await dependencies.executeRunWorkflow({
       options,
@@ -115,6 +102,7 @@ export default async function runConductor(overrides) {
     });
     publicationReady = outcome.publicationReady;
   } catch (error) {
+    const suppressNotification = async () => false;
     const outcome = await dependencies.handleRunFailure({
       error,
       NoOpRun,
@@ -122,8 +110,8 @@ export default async function runConductor(overrides) {
       GitHubRateLimitError: dependencies.GitHubRateLimitError,
       DockerHubUnavailableError: dependencies.DockerHubUnavailableError,
       log,
-      notifyFailure,
-      notifyConductor: dependencies.notifyConductor,
+      notifyFailure: dryRun ? suppressNotification : notifyFailure,
+      notifyConductor: dryRun ? suppressNotification : dependencies.notifyConductor,
     });
     completedNoOp = outcome.completedNoOp;
     if (outcome.unhandled) throw outcome.unhandled;
@@ -141,10 +129,18 @@ export default async function runConductor(overrides) {
         run: dependencies.run,
         log,
         notifyFailure,
-        lockDir,
+        lockDir: runLockAcquired ? lockDir : "",
       });
     } finally {
-      await kubernetesLease?.release();
+      try {
+        await kubernetesLease?.release();
+      } finally {
+        if (dryRun && dependencies.processObject.env) {
+          if (previousTraceLog === undefined)
+            delete dependencies.processObject.env.CONDUCTOR_TRACE_LOG;
+          else dependencies.processObject.env.CONDUCTOR_TRACE_LOG = previousTraceLog;
+        }
+      }
     }
   }
 }

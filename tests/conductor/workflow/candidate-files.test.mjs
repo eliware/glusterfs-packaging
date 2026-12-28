@@ -1,5 +1,5 @@
 import { createHash } from "node:crypto";
-import { expect, test } from "@jest/globals";
+import { expect, jest, test } from "@jest/globals";
 import listCandidateFiles from "../../../src/conductor/workflow/candidate-files.mjs";
 
 const file = (name, kind = "file") => ({
@@ -77,4 +77,17 @@ test("enforces the byte, depth, and entry limits", async () => {
       input({ maximumEntries: 1, readdir: async () => [file("one"), file("two")] }),
     ),
   ).rejects.toThrow("file count limit");
+});
+
+test("applies default limits before reading large exported files", async () => {
+  const readFile = jest.fn(async () => Buffer.alloc(0));
+  await expect(
+    listCandidateFiles({
+      root: "/candidate",
+      readdir: async () => [file("large.rpm")],
+      stat: async () => ({ size: 1024 ** 3 + 1 }),
+      readFile,
+    }),
+  ).rejects.toThrow("1 GiB size limit");
+  expect(readFile).not.toHaveBeenCalled();
 });

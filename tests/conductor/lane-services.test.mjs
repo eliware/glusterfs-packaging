@@ -33,10 +33,17 @@ test("provides the collaborators required by conductor lanes", () => {
     "createPackagePaths",
     "createLaneProvenanceWriters",
     "imageTargetsForLane",
-    "createActionsClient",
-    "runPackageWorkflow",
     "createKubernetesClient",
     "runKubernetesSmokeJob",
+    "createPackageSmokeRunner",
+    "runPackageBuildKit",
+    "createPackageBuildContext",
+    "runBuildctl",
+    "writeCandidateManifest",
+    "signBuildProof",
+    "verifyBuildProof",
+    "openFile",
+    "createImageBuildContext",
   ]);
   expect(Object.values(services).every((service) => typeof service === "function")).toBe(true);
 });

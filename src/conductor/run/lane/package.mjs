@@ -17,6 +17,8 @@ export default async function runLanePackage(lane, context) {
     buildLocalPackage: context.buildLocalPackage,
     dryRun: context.dryRun,
     assertValidationRecord: context.assertValidationRecord,
+    verifyBuildProof: context.verifyBuildProof,
+    run: context.run,
   });
   const completedPackage = await context.completeLanePackage({
     lane,

@@ -2,6 +2,7 @@ export default async function completeLaneImage({
   lane,
   distribution,
   imageResultFile,
+  recoveredImageResult,
   fields,
   skipPublication,
   readFile,
@@ -10,8 +11,9 @@ export default async function completeLaneImage({
   writeImageProvenance,
   recordImage,
   baseKey,
+  rm,
 }) {
-  const imageResult = JSON.parse(await readFile(imageResultFile, "utf8"));
+  const imageResult = recoveredImageResult || JSON.parse(await readFile(imageResultFile, "utf8"));
   if (!imageResult.container_validation)
     throw new Error(`${lane.id}/${distribution}: no container validation result was returned`);
   const expectedFields = [
@@ -41,6 +43,11 @@ export default async function completeLaneImage({
     : await writeImageProvenance(lane, imageResult, distribution, fields.package_provenance);
   if (!skipPublication)
     await recordImage(imageResult, distribution, provenance, baseKey, fields.package_provenance);
+  if (!skipPublication && imageResult.build?.provider === "buildkit") {
+    await rm(imageResult.image_export_file, { force: true });
+    await rm(imageResult.build_proof_dir, { recursive: true, force: true });
+    await rm(imageResult.build_log, { force: true });
+  }
   return {
     distribution,
     imageResult: { ...imageResult, provenance },

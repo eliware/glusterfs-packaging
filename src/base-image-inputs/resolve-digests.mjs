@@ -17,17 +17,9 @@ export default async function resolveBaseImageDigests(
           await run("skopeo", inspectArgs, { capture: true, timeout: 30000 })
         ).stdout.trim();
         if (SHA256_DIGEST.test(digest)) return digest;
-      } catch {}
-      const manifest = JSON.parse(
-        (
-          await run(
-            "docker",
-            ["buildx", "imagetools", "inspect", "--format", "{{json .Manifest}}", reference],
-            { capture: true, timeout: 30000 },
-          )
-        ).stdout,
-      );
-      if (SHA256_DIGEST.test(manifest.digest)) return manifest.digest;
+      } catch (error) {
+        throw new Error(`Skopeo could not inspect ${reference}`, { cause: error });
+      }
       throw new Error(`registry returned no image digest for ${reference}`);
     }).catch((error) => {
       throw new Error(`could not resolve current base-image tag: ${reference}`, { cause: error });

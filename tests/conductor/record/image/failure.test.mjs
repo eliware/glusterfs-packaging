@@ -33,6 +33,20 @@ test("records failure provenance and its checkpoint", async () => {
   expect(input.saveStageCheckpoint).toHaveBeenCalledTimes(1);
 });
 
+test("preserves uncertain image publication data for recovery", async () => {
+  const pendingPublication = {
+    destination: "ghcr.io/eliware/gluster-debian:27.0.0",
+    digest: `sha256:${"a".repeat(64)}`,
+  };
+  const input = setup({
+    imageResult: {
+      reason: Object.assign(new Error("registry timeout"), { pendingPublication }),
+    },
+  });
+  const result = await recordImageFailure(input);
+  expect(result.checkpoint.images.centos.pending_publication).toEqual(pendingPublication);
+});
+
 test("handles missing provenance, disabled publication, and unknown distributions", async () => {
   const failedProvenance = setup({
     skipPublication: true,

@@ -5,6 +5,7 @@ export default function createImageProvenanceRecord({
   packageProvenanceUrl,
   runId,
 }) {
+  const directBuild = imageResult.build?.provider === "buildkit";
   return {
     kind: "image",
     run_id: runId,
@@ -21,10 +22,14 @@ export default function createImageProvenanceRecord({
     packaging_commit: imageResult.packaging_commit || null,
     base_image: imageResult.base_image || null,
     base_image_digest: imageResult.base_image_digest || null,
-    workflow: imageResult.workflow || null,
-    workflow_run_id: imageResult.run_id || null,
-    workflow_url: imageResult.run_id
-      ? `https://github.com/eliware/glusterfs-packaging/actions/runs/${imageResult.run_id}`
-      : null,
+    ...(directBuild
+      ? { build: imageResult.build }
+      : {
+          workflow: imageResult.workflow || null,
+          workflow_run_id: imageResult.run_id || null,
+          workflow_url: imageResult.run_id
+            ? `https://github.com/eliware/glusterfs-packaging/actions/runs/${imageResult.run_id}`
+            : null,
+        }),
   };
 }

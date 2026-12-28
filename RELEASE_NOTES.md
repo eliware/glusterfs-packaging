@@ -4,8 +4,22 @@
 
 ### Changed
 
-- After release, the package workflows on main use `glusterfs-build` reservations and map the epel10 lane to EL10.
+- Use Snowflake decimal strings for new run, request, smoke, Lease holder, and publication generation IDs. Keep historical UUID identities readable.
+- Send conductor notifications to each distinct URL in one comma-delimited webhook environment variable. Use the fallback variable only when the primary list is empty.
+- Run Kubernetes smoke Jobs without privileged mode and request the configured FUSE device with only the required capabilities.
+- Keep dry runs read-only. Skip state writes, lock and Lease acquisition, Job creation, builds, publication, and notifications.
+- Build scheduled RPM and DEB candidates directly with remote BuildKit. Remove retired RPM and DEB workflow files.
 - Update the shared test and webhook dependencies to 27.0.0.
+- Include the BuildKit v0.35.2 `buildctl` client in the conductor image.
+- Load shared BuildKit worker Leases and mutual TLS file paths from `CONDUCTOR_BUILD_WORKERS_CONFIG_FILE` at startup.
+- Resolve the package Node.js runtime tag to an immutable digest for each run.
+- Record package build arguments and resolved base digests in direct BuildKit proof.
+- Sanitize retained package build logs before hashing them.
+- Remove Docker Buildx fallback from scheduled base image digest resolution.
+- Build scheduled runtime images through remote BuildKit and export OCI archives.
+- Stage runtime images in a separate private GHCR package with Skopeo, then verify their digest and provenance labels.
+- Run Smoke-3 against the staged immutable image digest before release publication.
+- Include Bash in Debian-family runtime images so restricted Smoke-3 Jobs can run their lifecycle script.
 - Use lowercase eliware project names in reader-facing text.
 - Remove the obsolete syntax-check command.
 - Add platform keywords for CentOS Stream, Debian, and Ubuntu.
@@ -19,11 +33,14 @@
 - Clarify that Kubernetes CronJob guidance describes a planned runtime while the systemd unit remains the operator entrypoint.
 - Store conductor state under `CONDUCTOR_STATE_ROOT`, outside the publication checkout.
 - Reject overlapping staging, live, workspace, state, log and scratch roots.
-- Build RPM and DEB package candidates with protected GitHub Actions workflows and remote BuildKit.
-- Hold a Kubernetes Lease during conductor runs and cancel active package workflows after Lease loss.
-- Run Smoke-1 in isolated privileged Jobs.
+- Build scheduled RPM and DEB package candidates directly with remote BuildKit.
+- Hold shared worker Leases through export verification and cancel BuildKit clients after Lease loss.
+- Exclude a worker when an interrupted BuildKit command leaves termination uncertain. Require an operator to confirm termination before removing the Lease marker.
+- Compare local and remote Git history before retrying a repository push. Verify the remote branch before synchronizing the live checkout.
+- Preserve uncertain image publication identity and verify the remote digest and signed proof before resuming provenance work.
+- Run Smoke-1 in isolated restricted Jobs with a configured FUSE device.
 - Run Smoke-2 and Smoke-3 in isolated Kubernetes Jobs with read-only candidate mounts.
-- Use a remote Buildx builder and a private staging registry for Kubernetes image checks.
+- Use remote BuildKit and a private GHCR package for Kubernetes image checks.
 - Include runtime Dockerfiles and assets in the conductor image.
 - Read the packaging revision from the release checkout without a runtime Git checkout.
 
@@ -38,11 +55,8 @@
 
 - Reject invalid repository backup retry counts.
 - Remove stale files when staging package source workspaces.
-- Delete the saved package workflow request when GitHub rejects the request.
-- Fail package workflows when Buildx cleanup fails.
 - Remove an acquired Kubernetes Lease when renewal setup fails.
 - Stop container smoke checks after 30 minutes.
-- Find package workflow runs by exact request ID across result pages.
 - Preserve the latest lane checkpoint when a lane fails.
 - Validate smoke Job paths before creating result directories.
 - Encode Kubernetes namespace paths when reading smoke logs.
@@ -55,10 +69,8 @@
 - Require a Debian changelog version header before package builds.
 - Keep image publication working with registry ports.
 - Keep existing backup generations when a backup update fails.
-- Reject package workflow format and target combinations that have no supported builder.
 - Include the final candidate bundle in the readiness manifest.
 - Check candidate archive names, depth, and entry count before extraction.
-- Stop workflow run pagination when its timeout or cancellation signal fires.
 - Keep package catalog entries separate by suite and package version.
 - Compare published image records with the lane target, candidate, and source commit.
 - Read failed smoke Job logs after the conductor signal aborts.

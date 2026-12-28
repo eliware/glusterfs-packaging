@@ -20,6 +20,8 @@ export default async function runPackageSmoke2({
   log,
   repoRoot,
   runId,
+  requestId,
+  attempt,
 }) {
   if (dryRun)
     return packageSmoke2Targets(lane).map((target_os) => ({
@@ -74,6 +76,8 @@ export default async function runPackageSmoke2({
         log,
         repoRoot,
         runId,
+        requestId,
+        attempt,
         onResult,
       }),
     ),

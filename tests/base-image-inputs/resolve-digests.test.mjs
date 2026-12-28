@@ -41,41 +41,39 @@ test("resolves non-Docker Hub tags without an auth file", async () => {
   );
 });
 
-test("falls back to Docker manifest inspection when skopeo has no digest", async () => {
-  const run = jest
-    .fn()
-    .mockResolvedValueOnce({ stdout: "not available" })
-    .mockResolvedValueOnce({ stdout: JSON.stringify({ digest }) });
+test("rejects a Skopeo response without a digest", async () => {
+  const run = jest.fn().mockResolvedValueOnce({ stdout: "not available" });
   await expect(
     resolveDigests(
       { gluster: "quay.io/example/base:latest" },
       dependencies({ run, dockerAuthFile: () => "", isDockerHubReference: () => false }),
     ),
-  ).resolves.toEqual({ gluster: digest });
-  expect(run.mock.calls[0][1]).not.toContain("--authfile");
-  expect(run.mock.calls[1][0]).toBe("docker");
+  ).rejects.toMatchObject({
+    message: "could not resolve current base-image tag: quay.io/example/base:latest",
+    cause: expect.objectContaining({
+      message: "registry returned no image digest for quay.io/example/base:latest",
+    }),
+  });
+  expect(run).toHaveBeenCalledTimes(1);
 });
 
-test("falls back to Docker inspection for Docker Hub when skopeo fails", async () => {
-  const run = jest
-    .fn()
-    .mockRejectedValueOnce(new Error("Skopeo unavailable"))
-    .mockResolvedValueOnce({ stdout: JSON.stringify({ digest }) });
+test("rejects Skopeo failures without requiring Docker", async () => {
+  const run = jest.fn().mockRejectedValueOnce(new Error("Skopeo unavailable"));
   await expect(
     resolveDigests(
       { ubuntu: "ubuntu:24.04" },
       dependencies({ run, dockerAuthFile: () => "auth.json", isDockerHubReference: () => true }),
     ),
-  ).resolves.toEqual({ ubuntu: digest });
+  ).rejects.toMatchObject({
+    message: "could not resolve current base-image tag: ubuntu:24.04",
+    cause: expect.objectContaining({ message: "Skopeo could not inspect ubuntu:24.04" }),
+  });
   expect(run.mock.calls[0][1]).toContain("--authfile");
-  expect(run.mock.calls[1][0]).toBe("docker");
+  expect(run).toHaveBeenCalledTimes(1);
 });
 
-test("falls back after skopeo failure and rejects unresolved tags", async () => {
-  const run = jest
-    .fn()
-    .mockRejectedValueOnce(new Error("skopeo failed"))
-    .mockResolvedValueOnce({ stdout: JSON.stringify({ digest: "missing" }) });
+test("reports unresolved Skopeo digests", async () => {
+  const run = jest.fn().mockResolvedValueOnce({ stdout: "missing" });
   await expect(
     resolveDigests({ gluster: "quay.io/example/base:latest" }, dependencies({ run })),
   ).rejects.toMatchObject({

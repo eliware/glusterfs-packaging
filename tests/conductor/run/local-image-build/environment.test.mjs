@@ -5,6 +5,7 @@ import createImageBuildEnvironment from "../../../../src/conductor/run/local-ima
 function createOptions() {
   return {
     lane: {
+      id: "lane-id",
       channel: "stable",
       format: "rpm",
       version: "16",
@@ -29,6 +30,7 @@ function createOptions() {
     env: jest.fn(() => "podman"),
     imageResultFile: "result",
     imageBuildLog: "log",
+    smokeIdentity: { requestId: "1234567890124", attempt: 2 },
   };
 }
 
@@ -56,6 +58,15 @@ test("sets RPM build values and stable image aliases", () => {
     CONTAINER_RUNTIME: "podman",
     PUBLISH_IMAGE: "1",
     CONDUCTOR_RUN_ID: "run",
+    CONDUCTOR_SMOKE_REQUEST_ID: "1234567890124",
+    CONDUCTOR_SMOKE_ATTEMPT: "2",
+    CONDUCTOR_SMOKE_STAGE: "smoke-3",
+    CONDUCTOR_SMOKE_LANE: "lane-id",
+    CONDUCTOR_SMOKE_DISTRIBUTION: "centos",
+    CONDUCTOR_SOURCE_REVISION: "abc",
+    CONDUCTOR_SMOKE_EXPECTED_LABELS: expect.stringContaining(
+      '"org.opencontainers.image.revision":"packaging"',
+    ),
   });
   expect(options.env).toHaveBeenCalledWith("CONTAINER_RUNTIME", "docker");
 });
@@ -64,6 +75,8 @@ test("selects the DEB or Oracle Dockerfile and disables publication", () => {
   const options = createOptions();
   options.lane = { ...options.lane, channel: "preview", format: "deb" };
   options.distribution = "debian";
+  options.fields.rpm_repo_url = undefined;
+  options.fields.rpm_metadata_sha256 = undefined;
   options.skipPublication = true;
   expect(createImageBuildEnvironment(options)).toMatchObject({
     DOCKERFILE: path.join("repo", "containers/debian12-gluster.Dockerfile"),
@@ -72,6 +85,8 @@ test("selects the DEB or Oracle Dockerfile and disables publication", () => {
     PACKAGE_REPOSITORY_ROOT: "",
     PACKAGE_SIGNING_KEY_ROOT: "",
     DEB_REPO_URL: "",
+    RPM_REPO_URL: "",
+    RPM_METADATA_SHA256: "",
   });
   options.distribution = "oracle";
   expect(createImageBuildEnvironment(options).DOCKERFILE).toBe(

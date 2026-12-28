@@ -30,6 +30,13 @@ await writePackageSmokeValidation({
   resultFile,
   record: {
     run_id: conductorRunId,
+    lane: env("CONDUCTOR_SMOKE_LANE"),
+    request_id: env("CONDUCTOR_SMOKE_REQUEST_ID"),
+    attempt: Number(env("CONDUCTOR_SMOKE_ATTEMPT")),
+    distribution: env("CONDUCTOR_SMOKE_DISTRIBUTION"),
+    stage: env("CONDUCTOR_SMOKE_STAGE"),
+    source_commit: env("CONDUCTOR_SOURCE_REVISION"),
+    candidate_digest: env("CONDUCTOR_SMOKE_CANDIDATE_DIGEST"),
     generated: new Date().toISOString(),
     package_format: format,
     repository_integrity: {

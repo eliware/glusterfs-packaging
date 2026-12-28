@@ -36,7 +36,6 @@ const createFilesystem = jest.fn(() => ({
 const publishPackages = jest.fn(async () => "/validation.json");
 const publishFull = jest.fn();
 const publishPackage = jest.fn();
-jest.unstable_mockModule("node:crypto", () => ({ randomUUID: () => "12345678-uuid" }));
 jest.unstable_mockModule("node:fs/promises", () => ({ mkdir: jest.fn(), readdir: jest.fn() }));
 jest.unstable_mockModule("../../src/publication/lock.mjs", () => ({ default: acquireLock }));
 jest.unstable_mockModule("../../src/lib/values.mjs", () => ({

@@ -1,6 +1,6 @@
-ARG NODE_RUNTIME=ghcr.io/eliware/centos10-node26:latest
+ARG NODE_RUNTIME_IMAGE
 ARG BUILDER_IMAGE
-FROM ${NODE_RUNTIME} AS node-runtime
+FROM ${NODE_RUNTIME_IMAGE} AS node-runtime
 
 FROM ${BUILDER_IMAGE} AS package-build
 

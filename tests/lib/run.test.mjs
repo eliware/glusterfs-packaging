@@ -78,6 +78,17 @@ test("records failed normal commands before rethrowing", async () => {
   );
 });
 
+test("passes cancellation signals to normal child processes", async () => {
+  const controller = new AbortController();
+  execFileAsync.mockResolvedValueOnce({ stdout: "", stderr: "" });
+  await run("build-tool", [], { signal: controller.signal });
+  expect(execFileAsync).toHaveBeenCalledWith(
+    "build-tool",
+    [],
+    expect.objectContaining({ signal: controller.signal }),
+  );
+});
+
 test("does not write empty output from a normal command", async () => {
   const stdout = jest.spyOn(process.stdout, "write").mockImplementation(() => true);
   const stderr = jest.spyOn(process.stderr, "write").mockImplementation(() => true);
@@ -123,6 +134,20 @@ test("streams silently to a log and omits captured output", async () => {
   expect(logStream.end).toHaveBeenCalled();
   expect(stdout).not.toHaveBeenCalled();
   expect(stderr).not.toHaveBeenCalled();
+});
+
+test("passes cancellation signals to streamed child processes", async () => {
+  const child = createChild();
+  const controller = new AbortController();
+  spawn.mockReturnValueOnce(child);
+  const result = run("stream-tool", [], { stream: true, signal: controller.signal });
+  expect(spawn).toHaveBeenCalledWith(
+    "stream-tool",
+    [],
+    expect.objectContaining({ signal: controller.signal }),
+  );
+  child.emit("exit", 0, null);
+  await expect(result).resolves.toEqual({ stdout: "", stderr: "" });
 });
 
 test("rejects streamed command failures with captured stderr", async () => {

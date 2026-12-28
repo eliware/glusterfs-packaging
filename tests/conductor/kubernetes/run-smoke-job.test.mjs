@@ -1,54 +1,22 @@
 import { test, expect, jest } from "@jest/globals";
 import runKubernetesSmokeJob from "../../../src/conductor/kubernetes/run-smoke-job.mjs";
 import createSmokeJobIdentity from "../../../src/conductor/kubernetes/smoke/job/identity.mjs";
-
-const lane = {
-  id: "epel10-stable",
-  format: "rpm",
-  distribution: "epel10",
-  sourceCommit: "a".repeat(40),
-};
-const environment = {
-  CONDUCTOR_SMOKE_NAMESPACE: "smoke",
-  CONDUCTOR_SMOKE_PVC: "packaging",
-  CONDUCTOR_WORKSPACE_PVC_SUBPATH: "staging/workspaces",
-  CONDUCTOR_SMOKE_RESULT_PVC_SUBPATH: "staging/results",
-  CONDUCTOR_SMOKE_NODE_SELECTOR: '{"eliware.org/pool":"disposable"}',
-};
-const options = {
-  request: jest.fn(),
-  environment,
+import {
   lane,
-  runId: "run-1",
-  requestId: "12345678-1234-1234-1234-123456789abc",
-  candidateDigest: `sha256:${"b".repeat(64)}`,
-  candidateDir: "/work/run-1/candidate",
-  workspaceRoot: "/work",
-  smokeResultRoot: "/state/smoke-results",
-  image: `ghcr.io/eliware/builder@sha256:${"c".repeat(64)}`,
-  readFile: jest.fn(async () => JSON.stringify({ run_id: "run-1", checks: {} })),
-  mkdir: jest.fn(async () => {}),
-  sleep: jest.fn(async () => {}),
-  log: jest.fn(),
-};
-function successRequest() {
-  return jest.fn(async (url, request = {}) => {
-    if (request.method === "POST") return {};
-    if (request.method === "DELETE") return null;
-    if (url.includes("/jobs/gluster-smoke-run-1-epel10-stable-smoke-1-12345678-"))
-      return { status: { succeeded: 1 } };
-    if (url.includes("/pods?labelSelector="))
-      return { items: [{ metadata: { name: "smoke-pod" } }] };
-    if (url.includes("/pods/smoke-pod/log")) return "smoke logs";
-    throw new Error(`unexpected request ${url}`);
-  });
-}
+  options,
+  successRequest,
+} from "../../../test-fixtures/conductor/kubernetes/smoke-job.mjs";
 
 test("runs an isolated Job, reads its result, and logs output", async () => {
   const input = { ...options, request: successRequest() };
-  await expect(runKubernetesSmokeJob(input)).resolves.toEqual({ run_id: "run-1", checks: {} });
+  await expect(runKubernetesSmokeJob(input)).resolves.toMatchObject({
+    run_id: "run-1",
+    checks: {},
+  });
   expect(input.mkdir).toHaveBeenCalledWith(
-    "/state/smoke-results/run-1/epel10-stable/12345678-1234-1234-1234-123456789abc-smoke-1",
+    expect.stringContaining(
+      "/state/smoke-results/run-1/epel10-stable/12345678-1234-1234-1234-123456789abc/2/epel10/smoke-1/",
+    ),
     { recursive: true },
   );
   expect(input.request).toHaveBeenCalledWith(
@@ -63,6 +31,7 @@ test("resumes a matching Job after an uncertain create and rejects a conflicting
     lane,
     stage: "smoke-1",
     requestId: options.requestId,
+    attempt: options.attempt,
     candidateDigest: options.candidateDigest,
   }).name;
   let reads = 0;
@@ -73,11 +42,21 @@ test("resumes a matching Job after an uncertain create and rejects a conflicting
         "glusterfs.eliware.org/request-id": options.requestId,
         "glusterfs.eliware.org/lane": lane.id,
         "glusterfs.eliware.org/stage": "smoke-1",
+        "glusterfs.eliware.org/attempt": String(options.attempt),
+        "glusterfs.eliware.org/distribution": "epel10",
       },
       annotations: {
         "glusterfs.eliware.org/candidate-digest": options.candidateDigest,
         "glusterfs.eliware.org/source-commit": lane.sourceCommit,
         "glusterfs.eliware.org/run-id": options.runId,
+        "glusterfs.eliware.org/identity-key": createSmokeJobIdentity({
+          runId: options.runId,
+          lane,
+          stage: "smoke-1",
+          requestId: options.requestId,
+          attempt: options.attempt,
+          candidateDigest: options.candidateDigest,
+        }).key,
       },
     },
   };
@@ -94,7 +73,10 @@ test("resumes a matching Job after an uncertain create and rejects a conflicting
       return "logs";
     }),
   };
-  await expect(runKubernetesSmokeJob(resumed)).resolves.toEqual({ run_id: "run-1", checks: {} });
+  await expect(runKubernetesSmokeJob(resumed)).resolves.toMatchObject({
+    run_id: "run-1",
+    checks: {},
+  });
   expect(resumed.request).toHaveBeenCalledWith(
     expect.stringContaining(`/jobs/${name}`),
     expect.objectContaining({
@@ -145,18 +127,18 @@ test("rejects missing configuration and invalid node selectors", async () => {
   await expect(
     runKubernetesSmokeJob({
       ...options,
-      environment: { ...environment, CONDUCTOR_SMOKE_NODE_SELECTOR: "[]" },
+      environment: { ...options.environment, CONDUCTOR_SMOKE_NODE_SELECTOR: "[]" },
     }),
   ).rejects.toThrow("must be a JSON object");
   await expect(
     runKubernetesSmokeJob({
       ...options,
-      environment: { ...environment, CONDUCTOR_SMOKE_NODE_SELECTOR: "invalid" },
+      environment: { ...options.environment, CONDUCTOR_SMOKE_NODE_SELECTOR: "invalid" },
     }),
   ).rejects.toThrow("must be a JSON object");
 });
 
-test("reports failed Jobs and still deletes the privileged Job", async () => {
+test("reports failed Jobs and still deletes the smoke Job", async () => {
   const input = {
     ...options,
     request: jest.fn(async (url, request = {}) => {
@@ -209,7 +191,7 @@ test("reports cleanup errors and preserves earlier Job failures", async () => {
     }),
   };
   await expect(runKubernetesSmokeJob(cleanup)).rejects.toMatchObject({
-    cause: expect.objectContaining({ message: "could not delete the privileged smoke Job" }),
+    cause: expect.objectContaining({ message: "could not delete the smoke Job" }),
   });
 });
 
@@ -231,7 +213,10 @@ test("handles failed conditions, empty logs, and a timed out Job", async () => {
       return { status: { succeeded: 1 } };
     }),
   };
-  await expect(runKubernetesSmokeJob(emptyLogs)).resolves.toEqual({ run_id: "run-1", checks: {} });
+  await expect(runKubernetesSmokeJob(emptyLogs)).resolves.toMatchObject({
+    run_id: "run-1",
+    checks: {},
+  });
   const timedOut = {
     ...options,
     sleep: undefined,
@@ -255,7 +240,10 @@ test("handles failed conditions, empty logs, and a timed out Job", async () => {
       .mockResolvedValueOnce({ items: [] })
       .mockResolvedValueOnce(""),
   };
-  await expect(runKubernetesSmokeJob(retrying)).resolves.toEqual({ run_id: "run-1", checks: {} });
+  await expect(runKubernetesSmokeJob(retrying)).resolves.toMatchObject({
+    run_id: "run-1",
+    checks: {},
+  });
   const noReason = {
     ...options,
     signal: { aborted: true, reason: null },
@@ -266,6 +254,19 @@ test("handles failed conditions, empty logs, and a timed out Job", async () => {
   const deb = {
     ...options,
     lane: { ...lane, format: "deb", distribution: "debian", suite: "bookworm" },
+    readFile: jest.fn(async () =>
+      JSON.stringify({
+        run_id: options.runId,
+        lane: lane.id,
+        request_id: options.requestId,
+        attempt: options.attempt,
+        distribution: "debian",
+        stage: "smoke-1",
+        source_commit: lane.sourceCommit,
+        candidate_digest: options.candidateDigest,
+        checks: {},
+      }),
+    ),
     request: jest.fn(async (url, request = {}) => {
       if (request.method) return null;
       if (url.includes("/jobs/")) return { status: { succeeded: 1 } };
@@ -273,7 +274,7 @@ test("handles failed conditions, empty logs, and a timed out Job", async () => {
       return "";
     }),
   };
-  await expect(runKubernetesSmokeJob(deb)).resolves.toEqual({ run_id: "run-1", checks: {} });
+  await expect(runKubernetesSmokeJob(deb)).resolves.toMatchObject({ run_id: "run-1", checks: {} });
 });
 test("preserves the smoke Job after lease loss and aborts log requests", async () => {
   const controller = new AbortController();

@@ -2,6 +2,7 @@ export default async function recordContainerSmokeRun({
   code,
   stdout,
   stderr,
+  validation: smokeValidation,
   runId,
   resultFile,
   distribution,
@@ -24,6 +25,7 @@ export default async function recordContainerSmokeRun({
     repositoryDetail,
     provenanceDetail,
     record,
+    smokeValidation,
     now,
   });
   log(JSON.stringify(validation, null, 2));

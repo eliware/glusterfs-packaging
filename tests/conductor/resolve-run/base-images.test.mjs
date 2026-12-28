@@ -7,7 +7,10 @@ const setup = (overrides = {}) => ({
   defaultBaseImages: { debian: "debian:stable" },
   assertFloatingBaseImageReferences: jest.fn(),
   checkDockerHubPreflight: jest.fn(async () => ({ checked: false })),
-  resolveBaseImageDigests: jest.fn(async () => ({ debian: "sha256:debian" })),
+  resolveBaseImageDigests: jest.fn(async () => ({
+    debian: "sha256:debian",
+    packageNodeRuntime: "sha256:node-runtime",
+  })),
   run: jest.fn(),
   retryUpstream: jest.fn(),
   dockerAuthFile: "/auth",
@@ -21,25 +24,49 @@ test("validates base references, checks quotas, and resolves image digests", asy
   });
   await expect(resolveRunBaseImages(input)).resolves.toEqual({
     baseImages: { debian: "debian:stable" },
-    baseImageDigests: { debian: "sha256:debian" },
+    baseImageDigests: { debian: "sha256:debian", packageNodeRuntime: "sha256:node-runtime" },
+    packageNodeRuntimeImage: "ghcr.io/eliware/centos10-node26:latest",
+    packageNodeRuntimeDigest: "sha256:node-runtime",
   });
-  expect(input.assertFloatingBaseImageReferences).toHaveBeenCalledWith(input.defaultBaseImages);
+  expect(input.assertFloatingBaseImageReferences).toHaveBeenNthCalledWith(
+    1,
+    input.defaultBaseImages,
+  );
+  expect(input.resolveBaseImageDigests).toHaveBeenCalledWith(
+    {
+      ...input.defaultBaseImages,
+      packageNodeRuntime: "ghcr.io/eliware/centos10-node26:latest",
+    },
+    expect.any(Object),
+  );
   expect(input.log).toHaveBeenCalledWith("Docker Hub quota", "3/5 remaining");
-  expect(input.resolveBaseImageDigests).toHaveBeenCalledWith(input.defaultBaseImages, {
-    run: input.run,
-    retryUpstream: input.retryUpstream,
-    dockerAuthFile: "/auth",
-    isDockerHubReference: input.isDockerHubReference,
-  });
+  expect(input.resolveBaseImageDigests).toHaveBeenCalledWith(
+    {
+      ...input.defaultBaseImages,
+      packageNodeRuntime: "ghcr.io/eliware/centos10-node26:latest",
+    },
+    {
+      run: input.run,
+      retryUpstream: input.retryUpstream,
+      dockerAuthFile: "/auth",
+      isDockerHubReference: input.isDockerHubReference,
+    },
+  );
 });
 
 test("uses configured base images", async () => {
   const input = setup({
-    env: () => '{"debian":"mirror:stable"}',
-    resolveBaseImageDigests: async () => ({ debian: "sha256:mirror" }),
+    env: (name, fallback) =>
+      name === "CONDUCTOR_BASE_IMAGES_JSON" ? '{"debian":"mirror:stable"}' : fallback,
+    resolveBaseImageDigests: async () => ({
+      debian: "sha256:mirror",
+      packageNodeRuntime: "sha256:node-runtime",
+    }),
   });
   await expect(resolveRunBaseImages(input)).resolves.toMatchObject({
     baseImages: { debian: "mirror:stable" },
-    baseImageDigests: { debian: "sha256:mirror" },
+    baseImageDigests: { debian: "sha256:mirror", packageNodeRuntime: "sha256:node-runtime" },
+    packageNodeRuntimeImage: "ghcr.io/eliware/centos10-node26:latest",
+    packageNodeRuntimeDigest: "sha256:node-runtime",
   });
 });

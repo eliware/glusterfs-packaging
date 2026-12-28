@@ -34,8 +34,8 @@ export default async function runDebSmoke(
       ].map((name) => [name, { status }]),
     );
   try {
-    if (process.env.KUBERNETES_SERVICE_HOST)
-      await runLifecycle({
+    if (process.env.KUBERNETES_SERVICE_HOST) {
+      const lifecycleResult = await runLifecycle({
         image: selected.image,
         script: lifecycle,
         repoDir,
@@ -43,7 +43,8 @@ export default async function runDebSmoke(
         target,
         runId: conductorRunId,
       });
-    else
+      result.smoke_validation = lifecycleResult.validation;
+    } else
       await run(runtime, [
         "run",
         "--rm",

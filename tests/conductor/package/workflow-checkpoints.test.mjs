@@ -13,30 +13,29 @@ const lane = {
 };
 const pending = {
   conductorRunId: "run-1",
-  requestId: "request-1",
-  workflow: "deb-package-build.yml",
-  workflowRevision: "b".repeat(40),
+  requestId: "123456789",
+  attempt: 1,
   conductorRevision: "c".repeat(40),
   builderImage: `ghcr.io/eliware/glusterfs-debian-bookworm-package-builder@sha256:${"d".repeat(64)}`,
+  fields: { conductor_run_id: "run-1", candidate_dir: "/work/run-1/debian-stable" },
   candidateDir: "/work/run-1/debian-stable",
 };
 
-test("records pending workflow identity before work starts", async () => {
+test("records pending direct build identity before work starts", async () => {
   const stageCheckpoints = new Map([[lane.id, { images: ["existing"] }]]);
   const save = jest.fn(async (_lane, checkpoint) => stageCheckpoints.set(lane.id, checkpoint));
   const callbacks = createPackageWorkflowCheckpoints({ lane, stageCheckpoints, save });
-  await callbacks.recordPendingWorkflow(pending);
+  await callbacks.recordPendingBuild(pending);
   expect(save).toHaveBeenCalledWith(
     lane,
     expect.objectContaining({
       images: ["existing"],
       package_candidate: {
-        status: "package-workflow-pending",
+        status: "package-build-pending",
         source_commit: lane.sourceCommit,
         candidate_run_id: "run-1",
-        workflow_request_id: "request-1",
-        workflow_file: "deb-package-build.yml",
-        workflow_revision: "b".repeat(40),
+        request_id: "123456789",
+        attempt: 1,
         conductor_revision: "c".repeat(40),
         builder_image: pending.builderImage,
         lane_id: lane.id,
@@ -76,7 +75,7 @@ test("records Smoke-1 evidence and falls back to the previous checkpoint", async
 test("uses an empty checkpoint when no stage or previous checkpoint exists", async () => {
   const save = jest.fn(async () => {});
   const callbacks = createPackageWorkflowCheckpoints({ lane, stageCheckpoints: new Map(), save });
-  await callbacks.recordPendingWorkflow(pending);
+  await callbacks.recordPendingBuild(pending);
   expect(save).toHaveBeenCalledWith(
     lane,
     expect.objectContaining({ package_candidate: expect.any(Object) }),
@@ -102,6 +101,6 @@ test("writes an empty package suite when a lane has no suite", async () => {
     stageCheckpoints: new Map(),
     save,
   });
-  await callbacks.recordPendingWorkflow(pending);
+  await callbacks.recordPendingBuild(pending);
   expect(save.mock.calls[0][1].package_candidate.suite).toBe("");
 });

@@ -66,6 +66,23 @@ test("rejects active Lease owners and missing API time", async () => {
   );
 });
 
+test("does not take over an excluded Lease after it expires", async () => {
+  const excluded = setup(
+    createLease({
+      metadata: {
+        resourceVersion: "9",
+        annotations: { "eliware.io/build-worker-exclusion": "uncertain termination" },
+      },
+    }),
+  );
+  await expect(acquireLeaseResource(input(excluded.request))).rejects.toThrow(
+    "excludes a worker after uncertain termination",
+  );
+  expect(excluded.request.mock.calls.some(([, options]) => options?.method === "PATCH")).toBe(
+    false,
+  );
+});
+
 test("keeps the same owner and increments takeover count when renewal time is missing", async () => {
   const same = setup(createLease({ spec: { holderIdentity: "pod-a", leaseDurationSeconds: 90 } }));
   await acquireLeaseResource(input(same.request));

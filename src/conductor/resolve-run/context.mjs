@@ -3,7 +3,7 @@ export default async function resolveRunContext({ options, runtime, dependencies
   const services = createResolveDependencies(dependencies);
   const runContext = await services.startConductorRun({
     compactTimestamp: services.compactTimestamp,
-    randomUUID: services.crypto.randomUUID.bind(services.crypto),
+    createRunId: services.createRunId,
     stateRoot: options.config.stateRoot,
     mkdir: services.mkdir,
     createConductorStatus: services.createConductorStatus,

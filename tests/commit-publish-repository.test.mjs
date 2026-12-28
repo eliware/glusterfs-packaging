@@ -8,6 +8,16 @@ const read = jest.fn(async () => JSON.stringify({ generation: "from-metadata" })
 const execute = jest.fn(async (_command, args) =>
   args[0] === "status" ? { stdout: "M package.deb\n" } : { stdout: "main\n" },
 );
+const resetExecute = () => {
+  let pushed = false;
+  execute.mockImplementation(async (_command, args) => {
+    if (args[0] === "status") return { stdout: "M package.deb\n" };
+    if (args[0] === "rev-list") return { stdout: pushed ? "0 0\n" : "1 0\n" };
+    if (args[0] === "push") pushed = true;
+    return { stdout: "main\n" };
+  });
+};
+resetExecute();
 jest.unstable_mockModule("node:fs/promises", () => ({ readdir: list, readFile: read }));
 jest.unstable_mockModule("../src/lib/env.mjs", () => ({
   default: (() => ({ env: readEnv, run: execute }))()["env"],
@@ -22,9 +32,7 @@ afterEach(() => {
   for (const method of [readEnv, list, read, execute]) method.mockClear();
   list.mockResolvedValue(["20261101T010000-old", "20261102T010000-new", "invalid"]);
   read.mockResolvedValue(JSON.stringify({ generation: "from-metadata" }));
-  execute.mockImplementation(async (_command, args) =>
-    args[0] === "status" ? { stdout: "M package.deb\n" } : { stdout: "main\n" },
-  );
+  resetExecute();
 });
 
 test("commits and pushes the newest generation from the current branch", async () => {
@@ -47,7 +55,7 @@ test("commits and pushes the newest generation from the current branch", async (
     ],
     { cwd: "/repository", capture: false },
   );
-  expect(execute).toHaveBeenLastCalledWith("git", ["push", "origin", "main:main"], {
+  expect(execute).toHaveBeenCalledWith("git", ["push", "origin", "main:main"], {
     cwd: "/repository",
     capture: false,
   });
@@ -61,7 +69,7 @@ test("does not commit a clean repository", async () => {
   const log = jest.fn();
   await commitPublishRepository({ log });
   expect(execute).toHaveBeenCalledWith("git", ["push", "origin", "main:main"], expect.any(Object));
-  expect(log).toHaveBeenCalledWith("[repo-git] repository is clean. Push completed.");
+  expect(log).toHaveBeenCalledWith("[repo-git] repository is clean. Remote history verified.");
 });
 
 test("uses module dependencies when callers omit all options", async () => {
@@ -72,7 +80,7 @@ test("uses module dependencies when callers omit all options", async () => {
     "GLUSTER_REPOSITORY_ROOT",
     "/var/eliware/glusterfs-repository",
   );
-  expect(output).toHaveBeenCalledWith("[repo-git] repository is clean. Push completed.");
+  expect(output).toHaveBeenCalledWith("[repo-git] repository is clean. Remote history verified.");
   output.mockRestore();
 });
 

@@ -37,3 +37,22 @@ test("creates an image provenance record with optional workflow details", () => 
     workflow_url: "https://github.com/eliware/glusterfs-packaging/actions/runs/42",
   });
 });
+
+test("writes direct image proof without Actions workflow fields", () => {
+  const record = createImageProvenanceRecord({
+    lane: { id: "lane", channel: "stable", version: "1", sourceRef: "main", sourceCommit: "abc" },
+    imageResult: {
+      image: "repo:tag",
+      digest: `sha256:${"a".repeat(64)}`,
+      run_id: "conductor-run",
+      build: { schema: 1, provider: "buildkit", request_id: "1234567890124" },
+    },
+    distribution: "debian",
+    packageProvenanceUrl: "https://repo/provenance.json",
+    runId: "conductor-run",
+  });
+  expect(record.build).toMatchObject({ schema: 1, provider: "buildkit" });
+  expect(record).not.toHaveProperty("workflow");
+  expect(record).not.toHaveProperty("workflow_run_id");
+  expect(record).not.toHaveProperty("workflow_url");
+});

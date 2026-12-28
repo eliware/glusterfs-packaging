@@ -1,5 +1,10 @@
 import path from "node:path";
-import { randomUUID } from "node:crypto";
+import { createSnowflakeGenerator } from "@eliware/common";
+
+const createGenerationId = createSnowflakeGenerator({
+  workerId: Number(process.env.CONDUCTOR_SNOWFLAKE_WORKER_ID || 0),
+  processId: 6,
+});
 
 export default async function createPublicationContext({ publishRoot, exists, run }) {
   if (!(await exists(publishRoot)))
@@ -13,7 +18,7 @@ export default async function createPublicationContext({ publishRoot, exists, ru
     throw new Error(
       `publication root is not a Git worktree: ${publishRoot} (${worktree || "unknown"})`,
     );
-  const generation = `${new Date().toISOString().replace(/[-:.]/g, "")}-${process.pid}-${randomUUID().slice(0, 8)}`;
+  const generation = createGenerationId();
   return {
     generation,
     generationRoot: path.join(publishRoot, ".generations", generation),

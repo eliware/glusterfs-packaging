@@ -10,6 +10,7 @@ export default async function createPackageRecord({
   validation,
   smoke2,
 }) {
+  const directBuild = result.build?.provider === "buildkit";
   return {
     kind: "package",
     run_id: runId,
@@ -22,11 +23,15 @@ export default async function createPackageRecord({
     provenance: `${packageRepository}provenance.json`,
     source: { ref: lane.sourceRef, commit: lane.sourceCommit },
     packaging_commit: await readPackagingCommit({ repoRoot, run }),
-    workflow: result.workflow || lane.workflow,
-    workflow_run_id: result.run_id || null,
-    workflow_url: result.run_id
-      ? `https://github.com/eliware/glusterfs-packaging/actions/runs/${result.run_id}`
-      : null,
+    ...(directBuild
+      ? { build: result.build }
+      : {
+          workflow: result.workflow || lane.workflow,
+          workflow_run_id: result.run_id || null,
+          workflow_url: result.run_id
+            ? `https://github.com/eliware/glusterfs-packaging/actions/runs/${result.run_id}`
+            : null,
+        }),
     validation,
     smoke2,
   };

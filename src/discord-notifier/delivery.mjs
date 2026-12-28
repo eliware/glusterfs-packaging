@@ -5,19 +5,25 @@ export default async function deliverNotification(
   body,
   { readEnv = env, send = sendMessage, warn = console.warn } = {},
 ) {
-  const destinations = [
-    { name: "Discord", url: readEnv("CONDUCTOR_DISCORD_WEBHOOK", readEnv("DISCORD_WEBHOOK", "")) },
-    { name: "updater", url: readEnv("CONDUCTOR_UPDATER_WEBHOOK", "") },
-  ].filter(({ url }, index, all) => url && all.findIndex((item) => item.url === url) === index);
+  const parse = (value) => [
+    ...new Set(
+      String(value || "")
+        .split(",")
+        .map((url) => url.trim())
+        .filter(Boolean),
+    ),
+  ];
+  const primary = parse(readEnv("CONDUCTOR_DISCORD_WEBHOOK", ""));
+  const destinations = primary.length ? primary : parse(readEnv("DISCORD_WEBHOOK", ""));
   if (destinations.length === 0) return false;
   const results = await Promise.all(
-    destinations.map(async ({ name, url }) => {
+    destinations.map(async (url) => {
       try {
-        const response = await send({ url, timeoutMs: 10_000, body });
+        const response = await send({ url, body });
         if (!response.ok) throw new Error(`webhook returned HTTP ${response.status}`);
         return true;
-      } catch (error) {
-        warn(`[conductor] ${name} webhook notification failed: ${error.message}`);
+      } catch {
+        warn("[conductor] webhook notification failed");
         return false;
       }
     }),

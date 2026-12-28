@@ -1,8 +1,7 @@
 import path from "node:path";
 
 export default async function startConductorRun({
-  compactTimestamp,
-  randomUUID,
+  createRunId,
   stateRoot,
   mkdir,
   createConductorStatus,
@@ -14,12 +13,20 @@ export default async function startConductorRun({
   metadataVersion,
   assertMetadataVersion,
 }) {
-  const runId = `${compactTimestamp()}-${randomUUID().slice(0, 8)}`;
-  const statusDirectory = path.join(stateRoot, "status", runId);
-  await mkdir(statusDirectory, { recursive: true });
-  process.env.CONDUCTOR_TRACE_LOG = path.join(statusDirectory, "conductor.trace.jsonl");
-  const conductorStatus = createConductorStatus({ directory: statusDirectory, runId, log });
-  conductorStatus.start();
+  const runId = createRunId();
+  const statusDirectory = dryRun ? "" : path.join(stateRoot, "status", runId);
+  const conductorStatus = dryRun
+    ? {
+        localStatus: () => ({ update: async () => {} }),
+        start() {},
+        stop() {},
+      }
+    : createConductorStatus({ directory: statusDirectory, runId, log });
+  if (!dryRun) {
+    await mkdir(statusDirectory, { recursive: true });
+    process.env.CONDUCTOR_TRACE_LOG = path.join(statusDirectory, "conductor.trace.jsonl");
+    conductorStatus.start();
+  }
   log(`run ${runId} started`, dryRun ? "(dry-run)" : "");
   const readJson = async (file, fallback) => {
     try {

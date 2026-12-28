@@ -84,15 +84,26 @@ test("resumes a candidate after Smoke-1 passed", async () => {
     candidate_run_id: "run0",
     candidate_dir: path.join("/work", "run0", lane.id),
     validation: { run_id: "run0" },
-    build: { source_commit: lane.sourceCommit },
+    build: { provider: "buildkit", source_commit: lane.sourceCommit },
   };
+  const verifyBuildProof = jest.fn(async () => true);
   await expect(
     prepareLanePackage(
-      setup({ previousCheckpoint: { package_candidate: pending }, exists: async () => true }),
+      setup({
+        previousCheckpoint: { package_candidate: pending },
+        exists: async () => true,
+        verifyBuildProof,
+        run: jest.fn(),
+        readFile: async () => JSON.stringify({ build: { provider: "buildkit" } }),
+      }),
     ),
   ).resolves.toMatchObject({
     candidate: path.join("/work", "run0", lane.id),
     smoke: { run_id: "run0" },
+  });
+  expect(verifyBuildProof).toHaveBeenCalledWith({
+    candidateDir: path.join("/work", "run0", lane.id),
+    run: expect.any(Function),
   });
 });
 
@@ -120,6 +131,24 @@ test("resumes a pending GitHub workflow with its original request and candidate 
     candidate: path.join("/work", "run0", lane.id),
     smoke: { status: "passed" },
   });
+});
+
+test("resumes legacy pending package state without carrying its old request identifier", async () => {
+  const pending = {
+    status: "package-workflow-pending",
+    source_commit: lane.sourceCommit,
+    candidate_run_id: "run0",
+    candidate_dir: path.join("/work", "run0", lane.id),
+  };
+  const log = jest.fn();
+  await prepareLanePackage(
+    setup({
+      previousCheckpoint: { package_candidate: pending },
+      buildLocalPackage: async () => ({ validation: { status: "passed" } }),
+      log,
+    }),
+  );
+  expect(log).toHaveBeenCalledWith(`${lane.id}: package build resumed`, "request=new");
 });
 
 test("rejects incompatible workflow state and missing resumed Smoke-1 evidence", async () => {

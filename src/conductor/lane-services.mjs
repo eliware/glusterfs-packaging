@@ -1,3 +1,4 @@
+import { createReadStream } from "node:fs";
 import { default as attachPublishedPackageCheckpoint } from "../package/validation/attach-checkpoint.mjs";
 import { default as mergePackageValidation } from "../package/validation/merge/validation.mjs";
 import { default as packageCandidateForPublication } from "../package/validation/candidate-for-publication.mjs";
@@ -27,10 +28,16 @@ import runLanePackage from "./run/lane/package.mjs";
 import createPackagePaths from "./package/paths.mjs";
 import createLaneProvenanceWriters from "./provenance-writers.mjs";
 import { default as imageTargetsForLane } from "../lane-config/image-targets.mjs";
-import createActionsClient from "./github/actions-client.mjs";
-import runPackageWorkflow from "./run/package-workflow.mjs";
 import createKubernetesClient from "./kubernetes/client.mjs";
 import runKubernetesSmokeJob from "./kubernetes/run-smoke-job.mjs";
+import createPackageSmokeRunner from "./package-smoke-runner.mjs";
+import runPackageBuildKit from "./run/package/buildkit.mjs";
+import createPackageBuildContext from "./package/build-context.mjs";
+import runBuildctl from "./workers/buildctl.mjs";
+import writeCandidateManifest from "../candidate-readiness/write.mjs";
+import signBuildProof from "../sign/build-proof.mjs";
+import verifyBuildProof from "../verify/build-proof.mjs";
+import createImageBuildContext from "./image/buildkit/context.mjs";
 
 export default function createLaneServices() {
   return {
@@ -63,9 +70,16 @@ export default function createLaneServices() {
     createPackagePaths,
     createLaneProvenanceWriters,
     imageTargetsForLane,
-    createActionsClient,
-    runPackageWorkflow,
     createKubernetesClient,
     runKubernetesSmokeJob,
+    createPackageSmokeRunner,
+    runPackageBuildKit,
+    createPackageBuildContext,
+    runBuildctl,
+    writeCandidateManifest,
+    signBuildProof,
+    verifyBuildProof,
+    openFile: createReadStream,
+    createImageBuildContext,
   };
 }

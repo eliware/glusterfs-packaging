@@ -44,6 +44,7 @@ export default async function recordImageFailure({
         base_image_digest: error?.base_key ? baseImageDigests[error.base_key] : null,
         distribution,
         error: message,
+        pending_publication: error?.pendingPublication || null,
         provenance: failureProvenance,
         failed_at: new Date().toISOString(),
       },

@@ -3,6 +3,7 @@ import createKubernetesLeasePolicy from "../lease/policy.mjs";
 const leaseEndpoint = (namespace, name) =>
   `/apis/coordination.k8s.io/v1/namespaces/${encodeURIComponent(namespace)}/leases/${encodeURIComponent(name)}`;
 const { leaseSpec, timestamp, assertTakeoverAllowed } = createKubernetesLeasePolicy();
+const exclusionAnnotation = "eliware.io/build-worker-exclusion";
 
 export default async function acquireLeaseResource({
   request,
@@ -28,6 +29,11 @@ export default async function acquireLeaseResource({
   } catch (error) {
     if (error.status !== 409) throw error;
     const lease = await request(endpoint);
+    const exclusion = lease.metadata?.annotations?.[exclusionAnnotation];
+    if (exclusion)
+      throw new Error(
+        `Kubernetes Lease ${name} excludes a worker after uncertain termination: ${exclusion}`,
+      );
     assertTakeoverAllowed({
       lease,
       identity,

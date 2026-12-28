@@ -19,6 +19,7 @@ const setup = (overrides = {}) => {
     fields: { packaging_commit: "commit", package_candidate: "p1", package_provenance: "prov" },
     workspaceRoot: "/work",
     runId: "run1",
+    smokeIdentity: { requestId: "1234567890124", attempt: 2 },
     repoRoot: "/repo",
     baseImages: { base: "base:tag" },
     baseImageDigests: { base: "sha256:base" },
@@ -87,4 +88,34 @@ test("uses the publish flag and supplied runtime", async () => {
     PUBLISH_IMAGE: "0",
     CONTAINER_RUNTIME: "podman",
   });
+});
+
+test("uses remote BuildKit for scheduled Kubernetes image builds", async () => {
+  const buildRemoteImage = jest.fn(async () => {});
+  const input = setup({
+    env: (key, fallback) =>
+      key === "KUBERNETES_SERVICE_HOST" ? "kubernetes.default.svc" : fallback,
+    buildRemoteImage,
+    createRequestId: jest.fn(() => "1234567890124"),
+    reserveBuildWorker: jest.fn(),
+    createImageBuildContext: jest.fn(),
+    runBuildctl: jest.fn(),
+    exists: jest.fn(),
+    rm: jest.fn(),
+    readFile: jest.fn(),
+    writeFile: jest.fn(),
+    signal: new AbortController().signal,
+  });
+  await runLocalImageBuild(input);
+  expect(buildRemoteImage).toHaveBeenCalledWith(
+    expect.objectContaining({
+      lane: input.lane,
+      distribution: input.distribution,
+      fields: input.fields,
+      createRequestId: input.createRequestId,
+      runBuildctl: input.runBuildctl,
+      signal: input.signal,
+    }),
+  );
+  expect(input.command).not.toHaveBeenCalled();
 });

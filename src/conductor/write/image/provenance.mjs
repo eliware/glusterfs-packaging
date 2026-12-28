@@ -44,6 +44,17 @@ export default async function writeImageProvenance({
   ];
   if (imageResult.build_log && (await exists(imageResult.build_log)))
     args.push("--asset", "image-build-log", imageResult.build_log);
+  if (imageResult.build?.provider === "buildkit") {
+    const proofExists =
+      imageResult.build_proof_file && (await exists(imageResult.build_proof_file));
+    const signatureExists =
+      imageResult.build_proof_signature_file &&
+      (await exists(imageResult.build_proof_signature_file));
+    if (!proofExists || !signatureExists)
+      throw new Error("direct image BuildKit proof and signature files are required");
+    args.push("--asset", "build-proof", imageResult.build_proof_file);
+    args.push("--asset", "build-proof-signature", imageResult.build_proof_signature_file);
+  }
   await runInteractive("node", args, { env: process.env, silent: true });
   await runInteractive("node", [path.join(repoRoot, "bin/verify-provenance.mjs"), outputDir], {
     silent: true,

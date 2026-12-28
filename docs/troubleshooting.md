@@ -20,7 +20,11 @@ The repository has no Kubernetes development environment for API integration tes
 
 Read the lane build log under the configured workspace root.
 The conductor checks the candidate archive before it extracts package files.
-Smoke-1 runs in a privileged Job on a selected disposable node.
+Smoke Jobs require a configured FUSE device resource and a selected disposable node.
+They run without privileged mode or privilege escalation. They use the `RuntimeDefault` seccomp profile.
+They drop all capabilities before adding `SYS_ADMIN` and `DAC_OVERRIDE`.
+
+If a Job cannot request the configured device, report the admission or device allocation failure and stop that stage.
 Smoke-2 runs in a Kubernetes Job for each RPM and DEB package target.
 
 ## Check a publication failure

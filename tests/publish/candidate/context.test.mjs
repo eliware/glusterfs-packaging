@@ -26,7 +26,7 @@ test("creates generation and release paths within the root", async () => {
     exists: async () => true,
     run: async () => ({ stdout: "true\n" }),
   });
-  expect(context.generation).toMatch(/^\d{8}T\d{9}Z-\d+-[a-f\d]{8}$/);
+  expect(context.generation).toMatch(/^\d+$/);
   expect(context.generationRoot).toBe(path.join("/repo", ".generations", context.generation));
   expect(context.releaseTarget("metadata/file")).toBe(path.join("/repo", "metadata/file"));
 });

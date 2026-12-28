@@ -1,5 +1,15 @@
 import path from "node:path";
-import { appendFile, mkdir, readFile, writeFile, rm, readdir } from "node:fs/promises";
+import {
+  appendFile,
+  cp,
+  mkdir,
+  readFile,
+  readdir,
+  rename,
+  rm,
+  stat,
+  writeFile,
+} from "node:fs/promises";
 import { default as atomicWrite } from "../../lib/atomic-write.mjs";
 import { default as env } from "../../lib/env.mjs";
 import { default as exists } from "../../lib/exists.mjs";
@@ -23,7 +33,7 @@ import { CONDUCTOR_HELP } from "../cli.mjs";
 import createLocalStageLock from "../stage/lock.mjs";
 import validatePublishedArtifacts from "../final-validation.mjs";
 import writeConductorRunState from "../write/run-state.mjs";
-import createLaneExecution from "../create-lane-execution.mjs";
+import createLaneExecution from "../create-lane/execution.mjs";
 import resolveRunContext from "../resolve-run/context.mjs";
 import executeRunWorkflow from "../execute-run-workflow.mjs";
 import reconcileConductorCatalog from "../reconcile-catalog.mjs";
@@ -36,10 +46,13 @@ import validatePublicationStages from "../validate-publication-stages.mjs";
 import createConductorRuntime from "../runtime.mjs";
 import readConductorOptions from "../options.mjs";
 import validateConductorRoots from "../validate/roots.mjs";
-import createActionsClient from "../github/actions-client.mjs";
 import createKubernetesClient from "../kubernetes/client.mjs";
 import acquireKubernetesLease from "../kubernetes/lease.mjs";
 import acquireConductorLease from "../kubernetes/acquire-conductor-lease.mjs";
+import loadBuildWorkers from "../workers/config.mjs";
+import createBuildWorkerRequest from "../workers/request.mjs";
+import reserveBuildWorker from "../workers/reserve.mjs";
+import { createSnowflakeGenerator } from "@eliware/common";
 
 export default function createConductorDefaults() {
   return {
@@ -47,11 +60,14 @@ export default function createConductorDefaults() {
     consoleObject: console,
     path,
     appendFile,
+    cp,
     mkdir,
     readFile,
     writeFile,
     rm,
     readdir,
+    rename,
+    stat,
     atomicWrite,
     env,
     exists,
@@ -88,9 +104,19 @@ export default function createConductorDefaults() {
     createConductorRuntime,
     readConductorOptions,
     validateConductorRoots,
-    createActionsClient,
     createKubernetesClient,
     acquireKubernetesLease,
+    createReservationId: createSnowflakeGenerator({
+      workerId: Number(process.env.CONDUCTOR_SNOWFLAKE_WORKER_ID || 0),
+      processId: 3,
+    }),
     acquireConductorLease,
+    loadBuildWorkers,
+    createBuildWorkerRequest,
+    reserveBuildWorker,
+    createRequestId: createSnowflakeGenerator({
+      workerId: Number(process.env.CONDUCTOR_SNOWFLAKE_WORKER_ID || 0),
+      processId: 2,
+    }),
   };
 }

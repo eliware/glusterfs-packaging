@@ -31,3 +31,28 @@ test("assembles package provenance from lane and workflow data", async () => {
     smoke2: { status: "passed" },
   });
 });
+
+test("writes direct BuildKit proof without Actions workflow fields", async () => {
+  const build = { schema: 1, provider: "buildkit", request_id: "1234567890124" };
+  const record = await createPackageRecord({
+    lane: {
+      id: "debian",
+      channel: "stable",
+      version: "11.2",
+      packageVersion: "11.2-1",
+      sourceRef: "main",
+      sourceCommit: "source-commit",
+    },
+    result: { run_id: "conductor-run", build },
+    runId: "conductor-run",
+    repoRoot: "/repo",
+    run: async () => ({ stdout: "package-commit\n" }),
+    packageRepository: "/stable/",
+    validation: { status: "passed" },
+    smoke2: { status: "passed" },
+  });
+  expect(record.build).toBe(build);
+  expect(record).not.toHaveProperty("workflow");
+  expect(record).not.toHaveProperty("workflow_run_id");
+  expect(record).not.toHaveProperty("workflow_url");
+});

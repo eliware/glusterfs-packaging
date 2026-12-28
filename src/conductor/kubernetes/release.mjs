@@ -10,6 +10,7 @@ export default async function releaseKubernetesLease({
   try {
     const current = await request(endpoint);
     if (current.spec?.holderIdentity !== identity) return;
+    if (current.metadata?.annotations?.["eliware.io/build-worker-exclusion"]) return;
     await request(endpoint, {
       method: "DELETE",
       body: {

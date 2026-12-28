@@ -9,6 +9,10 @@ export default async function runConductorLane(lane, context) {
   if (!context.dryRun) {
     imageState = await context.runLaneImages({
       lane,
+      smokeIdentity: {
+        requestId: packageState.result?.request_id,
+        attempt: packageState.result?.attempt ?? packageState.result?.run_attempt,
+      },
       checkpoint: packageState.checkpoint,
       packageCheckpoint: packageState.packageCheckpoint,
       packageRecord: packageState.packageRecord,
@@ -48,6 +52,16 @@ export default async function runConductorLane(lane, context) {
       saveStageCheckpoint: context.saveStageCheckpoint,
       notifyConductor: context.notifyConductor,
       mkdir: context.mkdir,
+      createRequestId: context.createRequestId,
+      reserveBuildWorker: context.reserveBuildWorker,
+      createImageBuildContext: context.createImageBuildContext,
+      runBuildctl: context.runBuildctl,
+      signBuildProof: context.signBuildProof,
+      verifyBuildProof: context.verifyBuildProof,
+      openFile: context.openFile,
+      rm: context.rm,
+      writeFile: context.writeFile,
+      signal: context.signal,
     });
   }
   return context.finishLaneResult({

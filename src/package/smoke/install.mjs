@@ -52,6 +52,7 @@ export default async function runRpmSmoke(
         image: target.image,
         package_core: { status: "passed" },
         selinux: { status, detail },
+        smoke_validation: output.validation,
       };
     } catch (error) {
       logError(`[${target.id}] package core failed: ${error.message}`);

@@ -5,6 +5,8 @@ const input = () => ({
   name: "smoke-job",
   namespace: "smoke",
   requestId: "12345678-1234-1234-1234-123456789abc",
+  attempt: 2,
+  identityKey: "identity-key",
   runId: "run-1",
   lane: {
     id: "epel10-stable",
@@ -15,15 +17,16 @@ const input = () => ({
   stage: "smoke-1",
   candidateDigest: `sha256:${"b".repeat(64)}`,
   candidateRelative: "run-1/candidate",
-  resultRelative: "run-1/epel10/smoke-1",
+  resultRelative: "run-1/epel10/12345678-1234-1234-1234-123456789abc/2/epel10/smoke-1/identity-key",
   workspacePvcSubPath: "staging/workspaces",
   resultPvcSubPath: "staging/results",
   pvcName: "packaging",
+  fuseDeviceName: "devices.example.org/fuse",
   image: `ghcr.io/eliware/builder@sha256:${"c".repeat(64)}`,
   nodeSelector: { "eliware.org/pool": "disposable-smoke" },
 });
 
-test("creates a privileged isolated smoke Job with read-only candidate data", () => {
+test("creates a restricted isolated smoke Job with read-only candidate data", () => {
   const job = createSmokeJob({ ...input(), imagePullSecret: "registry-auth" });
   expect(job.spec.template.spec.volumes[0].persistentVolumeClaim.claimName).toBe("packaging");
   expect(job.spec.template.spec.volumes[1].persistentVolumeClaim.claimName).toBe("packaging");
@@ -33,7 +36,17 @@ test("creates a privileged isolated smoke Job with read-only candidate data", ()
     imagePullSecrets: [{ name: "registry-auth" }],
   });
   expect(job.spec.template.spec.containers[0]).toMatchObject({
-    securityContext: { privileged: true, runAsUser: 0 },
+    resources: {
+      requests: { "devices.example.org/fuse": "1" },
+      limits: { "devices.example.org/fuse": "1" },
+    },
+    securityContext: {
+      privileged: false,
+      allowPrivilegeEscalation: false,
+      runAsUser: 0,
+      capabilities: { drop: ["ALL"], add: ["SYS_ADMIN", "DAC_OVERRIDE"] },
+      seccompProfile: { type: "RuntimeDefault" },
+    },
     volumeMounts: expect.arrayContaining([
       {
         name: "candidate",
@@ -41,7 +54,12 @@ test("creates a privileged isolated smoke Job with read-only candidate data", ()
         readOnly: true,
         subPath: "staging/workspaces/run-1/candidate",
       },
-      { name: "result", mountPath: "/result", subPath: "staging/results/run-1/epel10/smoke-1" },
+      {
+        name: "result",
+        mountPath: "/result",
+        subPath:
+          "staging/results/run-1/epel10/12345678-1234-1234-1234-123456789abc/2/epel10/smoke-1/identity-key",
+      },
     ]),
   });
   expect(job.metadata.labels["glusterfs.eliware.org/candidate-sha"]).toBe("b".repeat(32));
@@ -86,6 +104,7 @@ test.each([
     workspacePvcSubPath: "staging/shared/run-1/epel10/smoke-1",
     candidateRelative: "candidate",
     resultPvcSubPath: "staging/shared",
+    resultRelative: "run-1/epel10/smoke-1/candidate",
   },
   {
     workspacePvcSubPath: "staging/shared",
@@ -102,5 +121,18 @@ test("attaches signed packages at the Smoke-2 path", () => {
   expect(job.spec.template.spec.containers[0].volumeMounts[0]).toMatchObject({
     mountPath: "/repo",
     readOnly: true,
+  });
+});
+
+test("derives distribution defaults from the target format", () => {
+  const job = createSmokeJob({
+    ...input(),
+    lane: { ...input().lane, distribution: undefined },
+  });
+  const container = job.spec.template.spec.containers[0];
+  expect(job.metadata.labels["glusterfs.eliware.org/distribution"]).toBe(input().lane.id);
+  expect(container.env).toContainEqual({
+    name: "SMOKE_DISTRIBUTION",
+    value: "centos-stream-10",
   });
 });

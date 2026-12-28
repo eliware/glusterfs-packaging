@@ -3,7 +3,7 @@ export default async function acquireConductorLease({
   readFile,
   createKubernetesClient,
   acquireKubernetesLease,
-  processId,
+  createReservationId,
   controller,
 }) {
   const host = env("KUBERNETES_SERVICE_HOST", "");
@@ -18,11 +18,14 @@ export default async function acquireConductorLease({
     `https://${host}:${env("KUBERNETES_SERVICE_PORT_HTTPS", "443")}`,
   );
   const request = createKubernetesClient({ apiRoot, token });
+  const identity = createReservationId();
+  if (!/^\d+$/.test(identity))
+    throw new Error("conductor Lease holder identity must be a decimal Snowflake string");
   return acquireKubernetesLease({
     request,
     namespace: env("CONDUCTOR_KUBERNETES_NAMESPACE", "default"),
     name: env("CONDUCTOR_KUBERNETES_LEASE_NAME", "gluster-packaging-conductor"),
-    identity: env("CONDUCTOR_KUBERNETES_LEASE_IDENTITY", env("HOSTNAME", `conductor-${processId}`)),
+    identity,
     durationSeconds: Number(env("CONDUCTOR_KUBERNETES_LEASE_SECONDS", "90")),
     renewEveryMs: Number(env("CONDUCTOR_KUBERNETES_RENEW_MS", "30000")),
     controller,

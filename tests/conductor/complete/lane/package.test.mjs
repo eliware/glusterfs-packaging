@@ -5,7 +5,7 @@ const setup = (overrides = {}) => ({
   lane: { id: "lane1", format: "rpm", version: "1", packageVersion: "1-1", sourceCommit: "abc" },
   checkpoint: {},
   packageCheckpoint: null,
-  result: { validation: { status: "passed" } },
+  result: { validation: { status: "passed" }, request_id: "1234567890124", run_attempt: 2 },
   smoke: { status: "passed" },
   candidate: "/candidate",
   validationFile: "/candidate/validation.json",
@@ -40,6 +40,9 @@ const setup = (overrides = {}) => ({
 test("completes smoke tests and saves candidate checkpoints", async () => {
   const input = setup();
   const output = await completeLanePackage(input);
+  expect(input.runPackageSmoke2).toHaveBeenCalledWith(
+    expect.objectContaining({ requestId: "1234567890124", attempt: 2 }),
+  );
   expect(output.packageRecord).not.toHaveProperty("rpm_metadata_sha256");
   expect(input.writeProvenance).toHaveBeenCalled();
   expect(input.saveStageCheckpoint).toHaveBeenCalledTimes(2);

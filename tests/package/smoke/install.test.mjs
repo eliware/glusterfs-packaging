@@ -1,5 +1,5 @@
 import { expect, jest, test } from "@jest/globals";
-const lifecycleJob = jest.fn(async () => ({ stdout: "ok" }));
+const lifecycleJob = jest.fn(async () => ({ stdout: "ok", validation: { request_id: "1234" } }));
 jest.unstable_mockModule("../../../src/conductor/kubernetes/lifecycle.mjs", () => ({
   default: lifecycleJob,
 }));
@@ -100,6 +100,13 @@ test("uses a Kubernetes Job in the cluster", async () => {
     const { input, dependencies } = setup();
     await runRpmSmoke(input, dependencies);
     expect(lifecycleJob).toHaveBeenCalledTimes(1);
+    expect(dependencies.writeValidation).toHaveBeenCalledWith(
+      expect.objectContaining({
+        record: expect.objectContaining({
+          distributions: [expect.objectContaining({ smoke_validation: { request_id: "1234" } })],
+        }),
+      }),
+    );
   } finally {
     delete process.env.KUBERNETES_SERVICE_HOST;
   }

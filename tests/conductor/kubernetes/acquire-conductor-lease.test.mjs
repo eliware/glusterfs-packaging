@@ -10,7 +10,7 @@ test("skips Lease creation outside Kubernetes", async () => {
       readFile: jest.fn(),
       createKubernetesClient: jest.fn(),
       acquireKubernetesLease,
-      processId: 10,
+      createReservationId: () => "42",
       controller: new AbortController(),
     }),
   ).resolves.toBeNull();
@@ -29,7 +29,7 @@ test("loads the service token and acquires a named Kubernetes Lease", async () =
     readFile,
     createKubernetesClient,
     acquireKubernetesLease,
-    processId: 10,
+    createReservationId: () => "42",
     controller: new AbortController(),
   });
   expect(readFile).toHaveBeenCalledWith(
@@ -45,7 +45,7 @@ test("loads the service token and acquires a named Kubernetes Lease", async () =
       request,
       namespace: "default",
       name: "gluster-packaging-conductor",
-      identity: "conductor-pod",
+      identity: "42",
       durationSeconds: 90,
       renewEveryMs: 30_000,
     }),
@@ -59,7 +59,6 @@ test("honors explicit Lease configuration", async () => {
     CONDUCTOR_KUBERNETES_API: "https://api.example",
     CONDUCTOR_KUBERNETES_NAMESPACE: "packaging",
     CONDUCTOR_KUBERNETES_LEASE_NAME: "lease-name",
-    CONDUCTOR_KUBERNETES_LEASE_IDENTITY: "fixed-pod",
     CONDUCTOR_KUBERNETES_LEASE_SECONDS: "120",
     CONDUCTOR_KUBERNETES_RENEW_MS: "20000",
   };
@@ -70,7 +69,7 @@ test("honors explicit Lease configuration", async () => {
     readFile: jest.fn(async () => "token"),
     createKubernetesClient: jest.fn(() => request),
     acquireKubernetesLease,
-    processId: 10,
+    createReservationId: () => "43",
     controller: new AbortController(),
   });
   expect(acquireKubernetesLease).toHaveBeenCalledWith(
@@ -78,9 +77,24 @@ test("honors explicit Lease configuration", async () => {
       request,
       namespace: "packaging",
       name: "lease-name",
-      identity: "fixed-pod",
+      identity: "43",
       durationSeconds: 120,
       renewEveryMs: 20_000,
     }),
   );
+});
+
+test("rejects a non-Snowflake conductor Lease holder identity", async () => {
+  await expect(
+    acquireConductorLease({
+      env: jest.fn((name, fallback) =>
+        name === "KUBERNETES_SERVICE_HOST" ? "10.0.0.3" : fallback,
+      ),
+      readFile: jest.fn(async () => "token"),
+      createKubernetesClient: jest.fn(() => jest.fn()),
+      acquireKubernetesLease: jest.fn(),
+      createReservationId: () => "fixed-hostname",
+      controller: new AbortController(),
+    }),
+  ).rejects.toThrow("decimal Snowflake string");
 });

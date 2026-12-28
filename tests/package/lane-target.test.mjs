@@ -36,7 +36,7 @@ jest.unstable_mockModule("../../src/lib/run.mjs", () => ({
 const { default: runPackageSmoke2Target } = await import("../../src/package/lane-target.mjs");
 
 const input = (overrides = {}) => ({
-  lane: { id: "epel10-stable", format: "rpm" },
+  lane: { id: "epel10-stable", format: "rpm", sourceCommit: "a".repeat(40) },
   packageDir: "/candidate/rpm",
   smokeWorkspace: "/workspace",
   candidateRoot: "/candidate",
@@ -47,6 +47,8 @@ const input = (overrides = {}) => ({
   log: jest.fn(),
   repoRoot: "/repo",
   runId: "run-1",
+  requestId: "1234567890124",
+  attempt: 2,
   onResult: jest.fn(),
   ...overrides,
 });
@@ -60,6 +62,14 @@ test("package smoke target records a validated run", async () => {
   });
   expect(options.onResult).toHaveBeenCalledTimes(1);
   expect(fs.lastEnv.UNSIGNED_CANDIDATE).toBe("0");
+  expect(fs.lastEnv).toMatchObject({
+    CONDUCTOR_SMOKE_REQUEST_ID: "1234567890124",
+    CONDUCTOR_SMOKE_ATTEMPT: "2",
+    CONDUCTOR_SMOKE_STAGE: "smoke-2",
+    CONDUCTOR_SMOKE_LANE: "epel10-stable",
+    CONDUCTOR_SMOKE_DISTRIBUTION: "centos-stream-10",
+    CONDUCTOR_SOURCE_REVISION: "a".repeat(40),
+  });
   await runPackageSmoke2Target(input({ candidateRoot: null }));
   expect(fs.lastEnv.UNSIGNED_CANDIDATE).toBe("0");
 });
@@ -84,4 +94,20 @@ test("identifies Kubernetes checks", async () => {
   } finally {
     delete process.env.KUBERNETES_SERVICE_HOST;
   }
+});
+
+test.each([
+  [{ requestId: "bad" }, "smoke request ID"],
+  [{ requestId: undefined }, "smoke request ID"],
+  [{ attempt: 0 }, "smoke attempt"],
+  [{ attempt: undefined }, "smoke attempt"],
+  [{ lane: { id: "epel10-stable", format: "rpm" } }, "source commit"],
+])("rejects incomplete smoke identity %j", async (changes, message) => {
+  await expect(runPackageSmoke2Target(input(changes))).rejects.toThrow(message);
+});
+
+test("accepts a legacy request ID for resumed smoke work", async () => {
+  await expect(
+    runPackageSmoke2Target(input({ requestId: "12345678-1234-1234-1234-123456789abc" })),
+  ).resolves.toMatchObject({ target_os: "centos-stream-10" });
 });

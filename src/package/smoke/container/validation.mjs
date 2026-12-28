@@ -7,6 +7,7 @@ export default async function writeContainerSmokeValidation({
   detail,
   repositoryDetail,
   provenanceDetail,
+  smokeValidation,
   record,
   now,
 }) {
@@ -19,6 +20,7 @@ export default async function writeContainerSmokeValidation({
     detail,
     repositoryDetail,
     provenanceDetail,
+    smokeValidation,
     generated: now()
       .toISOString()
       .replace(/\.\d{3}Z$/, "Z"),

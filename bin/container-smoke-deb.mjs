@@ -27,6 +27,7 @@ const output = await runContainerProcess({
 });
 await recordContainerSmokeRun({
   ...output,
+  smokeValidation: output.validation,
   runId: conductorRunId,
   resultFile,
   distribution: target.id,

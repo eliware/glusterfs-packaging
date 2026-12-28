@@ -48,6 +48,7 @@ const setup = (targets = []) => {
     enqueuePublication: jest.fn(),
     repoRoot: "/repo",
     runId: "r1",
+    smokeIdentity: { requestId: "1234567890124", attempt: 2 },
     runInteractive: jest.fn(),
     tempDir: jest.fn(),
     validationFile: "/validation",
@@ -85,6 +86,11 @@ test("builds and records selected image targets", async () => {
   expect(result.imagesChanged).toBe(true);
   expect(input.createImageWorkflowFields).toHaveBeenCalled();
   expect(input.runLocalImageBuild).toHaveBeenCalled();
+  expect(input.runLocalImageBuild).toHaveBeenCalledWith(
+    expect.objectContaining({
+      smokeIdentity: { requestId: "1234567890124", attempt: 2 },
+    }),
+  );
   expect(input.completeLaneImage).toHaveBeenCalledWith(
     expect.objectContaining({
       fields: expect.objectContaining({ package_provenance: "prov", package_candidate: "p1" }),

@@ -15,16 +15,16 @@ The pipeline has six package lanes:
 | `ubuntu-stable`  | DEB         | Ubuntu 24.04 noble |
 | `ubuntu-rolling` | DEB preview | Ubuntu 24.04 noble |
 
-## Intended runtime
+## Required runtime
 
 The systemd unit and timer remain the operator entrypoints in this repository.
 The Kubernetes CronJob describes the planned runtime and is not a deployment instruction.
 
-Build the conductor from the repository Dockerfile on `ghcr.io/eliware/centos10-node26:latest`.
-Build with `docker build --pull` to fetch the current `latest` tag.
-Increase the package version before you publish an updated conductor image.
-The GHCR workflow publishes only the matching `vMAJOR.MINOR.PATCH` tag.
-The image contains the Docker CLI and Buildx client. It does not contain a Docker daemon.
+Build the conductor image from the repository Dockerfile on `ghcr.io/eliware/centos10-node26:latest`.
+The Dockerfile includes the pinned BuildKit v0.35.2 `buildctl` client.
+Resolve `CONDUCTOR_NODE_RUNTIME_IMAGE` to a digest before each package build.
+Use the matching `vMAJOR.MINOR.PATCH` image tag for conductor releases.
+Keep publication separate from deployment.
 
 Run the conductor as an unprivileged Kubernetes CronJob.
 Attach separate staging and live checkouts, durable state, logs, and disposable scratch.
@@ -33,25 +33,38 @@ Keep the conductor and ARC runners unprivileged.
 Give the conductor access to the Kubernetes API token and CA certificate.
 Grant the conductor permission to manage its Lease and create, read, and delete smoke Jobs.
 
-Start one package workflow for each changed lane. Run workflows on nonroot `glusterfs-build` ARC runners.
-Check out the exact workflow and conductor commits before each build.
-Reserve a shared TLS BuildKit worker only during package or image builds.
+Set `CONDUCTOR_BUILD_WORKERS_CONFIG_FILE` to a JSON file with each worker endpoint, Lease, retry limit, TLS server name, and certificate paths.
+Attach worker certificates to the conductor as read-only files.
 
-The workflow checkout runs the launcher against the separate conductor checkout.
-The runner uses `configure-buildx` to reserve `arc-buildkit` and releases the worker after the job.
-Grant the workflow secret `GHCR_TOKEN` read access to all three private builders.
+Run one direct BuildKit build for each changed package lane.
+Give each request a separate context and empty output directory.
+Reserve one shared BuildKit worker through its Kubernetes Lease.
+Require mutual TLS for the worker endpoint.
+Verify conductor and worker Leases before each build and before accepting output.
+If the conductor Lease or worker Lease expires, cancel the build.
+
+Include only the required source files and lane configuration in each context.
+Record the resolved builder and Node runtime digests and every build argument in the proof.
+Sanitize retained build logs before recording their hash.
+Reject unsafe output files and enforce byte, entry, and directory depth limits before reading.
+
+Verify every package hash in the conductor.
+Promote the complete candidate atomically before recording its checkpoint.
+Release the worker after verified export, before smoke checks.
+If export or ownership verification fails, remove incomplete output and let the worker Lease expire.
 
 Connect the smoke PVC at `CONDUCTOR_WORKSPACE_ROOT` in the conductor.
 Set `CONDUCTOR_WORKSPACE_PVC_SUBPATH` to the matching directory inside that PVC.
 Smoke Jobs read candidate files from that PVC path without copying them.
 
-Do not reserve a worker while a workflow waits, a smoke Job runs, or a different worker is busy.
-Return a candidate archive with packages, hashes, readiness records, build details, and logs.
-Identify each archive by request, lane, source commit, workflow revision, run, and try number.
+Attach each Job, path, and result to the full identity: run, lane, request, `attempt`, `distribution`, stage, source commit, and candidate digest.
+Reject any result with a missing or mismatched identity field.
 
-Reject untrusted, stale, corrupt, unsafe, duplicate, or oversized archives before extraction.
+Run FUSE smoke checks in short-lived Jobs on isolated disposable workers. Set `CONDUCTOR_SMOKE_FUSE_DEVICE` to the allocated `domain/resource` device name.
+Disable API token mounts in smoke Jobs. Set `privileged` and privilege escalation to false. Use the `RuntimeDefault` seccomp profile.
 
-Run FUSE smoke checks in short-lived privileged Jobs on isolated disposable workers. Disable API token mounts in smoke Jobs.
+Drop all capabilities before adding `SYS_ADMIN` and `DAC_OVERRIDE`. Keep UID 0 and both capabilities inside the GlusterFS container.
+
 Give each Job read-only candidate data and local scratch for volume bricks and FUSE paths.
 Start `glusterd`, create a volume, attach it through FUSE, test file operations, then clean up.
 Test cleanup after timeout and cancellation.
@@ -61,39 +74,85 @@ Do not provide smoke Jobs with signing keys, production storage, or live checkou
 
 The repository contains the conductor image, its versioned release workflow, separate webhook reporting, root validation, and staging push with direct live pull.
 The conductor image uses the shared `centos10-node26:latest` base and runs as UID 10001.
-The conductor dispatches six package lanes to the RPM and DEB ARC workflows.
-The workflows check exact source revisions and build candidates through remote BuildKit.
-The conductor validates artifact identity, archive contents, and file hashes before extraction.
+The scheduled conductor builds package lanes directly through reserved remote BuildKit workers.
+The conductor validates candidate identity, output paths, file limits, and hashes before promotion.
 
-The conductor holds a Kubernetes Lease and cancels an active package workflow when the Lease expires.
-Smoke-1 uses short-lived privileged Kubernetes Jobs on nodes selected for disposable smoke work.
-The Smoke-1 Jobs disable API token mounts and attach candidate files read-only.
+The conductor holds a Kubernetes Lease and cancels an active BuildKit client when authority expires.
+Smoke-1 uses short-lived Kubernetes Jobs on disposable workers.
+The Jobs disable API token mounts and attach candidate files read-only.
 
 In Kubernetes, Smoke-2 copies signed packages into a separate workspace for each target.
 The Job reads that copy at `/repo`.
 Smoke-3 tests the runtime image by digest in a separate Job before GHCR publication.
 Outside Kubernetes, both checks use the local container runtime.
 
-## Configure image builds in Kubernetes
+Scheduled package and image builds use reserved remote BuildKit workers.
+Image builds export OCI archives and use Skopeo for private GHCR staging and release publication.
+Smoke-3 receives the staged image by immutable digest and runs in a restricted Kubernetes Job.
+Local commands keep the Docker Engine image pipeline and separate smoke checks.
+
+Kubernetes guidance says `CAP_SYS_ADMIN` conflicts with disabled privilege escalation.
+In Kubernetes v1.38.0, the validation check compares the literal `CAP_SYS_ADMIN` value.
+The v1.38.0 server accepted `SYS_ADMIN` and rejected `CAP_SYS_ADMIN` when escalation was disabled.
+Three workers mounted FUSE with both required capabilities, active seccomp, and `NoNewPrivs: 1`.
+Limit those results to the tested workers and Kubernetes version.
+Check admission and runtime behavior on each worker before a cluster or runtime upgrade.
+
+## Configure BuildKit and GHCR staging
 
 Use the default container entrypoint for scheduled runs.
 The release build reads the detached Git `HEAD` without copying Git metadata into the image.
 For a branch build, pass the full commit with `--build-arg CONDUCTOR_SOURCE_REVISION=<sha>`.
 If you override the revision at runtime, match the full commit to the deployed image.
 
-1. Set `DOCKER_HOST` to a dedicated remote Docker Engine with mutual TLS.
-2. Set `DOCKER_TLS_VERIFY=1` and configure `DOCKER_CERT_PATH` for the client.
-3. Provide a writable Docker configuration with a remote Buildx builder.
-4. Set `BUILDX_BUILDER` to that builder name.
-5. Set `CONDUCTOR_SMOKE_REGISTRY_REPOSITORY` to a private repository such as `registry.example.org/qa/gluster`.
-6. Grant the conductor push access and the smoke workers pull access to that repository.
-7. Configure short retention for temporary tags after the Jobs complete.
+1. Set `CONDUCTOR_BUILD_WORKERS_CONFIG_FILE` to a JSON file outside Git.
+2. Give each worker an ID, TCP endpoint, namespace, Lease name, TLS server name, and approved BuildKit image digest.
+3. Set Lease expiry, renewal interval, retry count, and retry interval for each worker.
+4. Set absolute paths for the trusted CA, client certificate, and client key.
+5. Set `CONDUCTOR_SMOKE_REGISTRY_REPOSITORY` to a separate private package under `ghcr.io/eliware`.
+6. Set `CONDUCTOR_GHCR_AUTH_FILE` to a Skopeo auth file outside Git.
+7. Set `GHCR_TOKEN_FILE` to a GitHub token file with package read access.
+8. Give the conductor write access and smoke workers pull access to the staging package.
+9. Verify private visibility before every Skopeo copy or retry.
+10. Verify the staged manifest and digest before a smoke Job uses the image.
 
-Buildx loads the result into the remote engine for label checks, staging and publication.
-Do not attach the worker Docker socket in the conductor.
-The staging registry must remain separate from GHCR.
-Use disposable workers for all three smoke stages.
-Give staging registry access only to the build and smoke components.
+Use this worker entry as the shape for each configured worker:
+
+```json
+{
+  "id": "buildkit-a",
+  "endpoint": "tcp://buildkit-a.example.org:1234",
+  "namespace": "packaging",
+  "leaseName": "buildkit-a",
+  "serverName": "buildkit-a.example.org",
+  "builderDigest": "sha256:aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+  "leaseDurationSeconds": 90,
+  "renewEveryMs": 30000,
+  "maxAttempts": 4,
+  "retryDelayMs": 1000,
+  "caFile": "/run/secrets/buildkit/ca.pem",
+  "certFile": "/run/secrets/buildkit/client.pem",
+  "keyFile": "/run/secrets/buildkit/client-key.pem"
+}
+```
+
+Replace every example endpoint, digest, namespace, Lease name, and path with the approved worker values.
+Store certificate files as read-only files outside Git.
+
+## BuildKit worker exclusions
+
+The conductor excludes a worker when an interrupted BuildKit command leaves termination uncertain.
+The worker Lease keeps that exclusion after its holder stops renewing.
+Keep the worker excluded until an operator confirms that the prior build stopped.
+If you confirm that the prior build stopped, run `kubectl annotate lease -n <namespace> <lease-name> eliware.io/build-worker-exclusion-`.
+Keep the exclusion while the prior BuildKit process may run.
+
+Scheduled image builds use BuildKit OCI exports and Skopeo for staging, publication, and recovery.
+Use a request-specific staging tag in the private package.
+Keep staging tags outside release packages.
+Verify package visibility before each staging copy and retry.
+Verify the destination digest and immutable provenance labels before Smoke-3.
+Stop when visibility is unknown or the staging package matches a release package.
 
 Local checks cover the same-image offline operation and the unchanged default startup path.
 No Kubernetes development environment exists, so local tests cannot prove Kubernetes API behavior.
@@ -112,17 +171,20 @@ Use `PUBLISH_ROOT` for staging and `GLUSTER_LIVE_REPOSITORY_ROOT` for the live c
 Keep all configured roots separate.
 
 Refresh the Kubernetes Lease during each run.
-When lease refresh fails, abort package workflow polling and cancel active workflows.
-Reconcile uncertain results before retrying a failed or interrupted workflow.
+When Lease refresh fails, cancel active BuildKit clients and reject late results.
+Reconcile uncertain results before retrying a failed or interrupted build.
 Preserve valid checkpoints and reject state that does not match without overwriting it.
 
 ## Staging and live checkouts
 
 After final validation, commit and push changes from the staging checkout.
+Before each push retry, fetch the remote and compare local and remote branch history.
+When the remote contains the local commit, verify that history before continuing.
 After the push succeeds, run `git pull --ff-only` directly in the clean live checkout.
 Verify that both checkouts point to the same commit.
 Stop when the live checkout has local changes or diverges.
-Retry pending pushes and pulls when no new build is needed.
+
+Retry a pending pull only after you verify the staging commit and clean live checkout.
 Readers may see files change during the live pull.
 
 ## Development checks

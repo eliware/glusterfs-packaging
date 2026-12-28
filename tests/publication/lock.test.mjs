@@ -26,7 +26,6 @@ const fs = {
   }),
 };
 jest.unstable_mockModule("node:fs/promises", () => fs);
-jest.unstable_mockModule("node:crypto", () => ({ randomUUID: () => "lock-id" }));
 jest.unstable_mockModule("node:os", () => ({ default: { hostname: () => "test-host" } }));
 jest.unstable_mockModule("../../src/lib/env.mjs", () => ({
   default: (() => ({
@@ -76,7 +75,7 @@ test("creates and releases a publication lock once", async () => {
   const release = await acquirePublicationLock("/publish");
   expect(fs.mkdir).toHaveBeenCalledWith(expect.stringMatching(/metadata$/), { recursive: true });
   expect(JSON.parse(lockContents)).toMatchObject({
-    id: "lock-id",
+    id: expect.stringMatching(/^\d+$/),
     pid: process.pid,
     host: "test-host",
   });
@@ -103,7 +102,7 @@ test("removes an expired lock owned by a stopped local process", async () => {
   });
   const release = await acquirePublicationLock("/publish");
   expect(fs.rm).toHaveBeenCalledWith(expect.stringMatching(/publication\.lock$/), { force: true });
-  expect(JSON.parse(lockContents).id).toBe("lock-id");
+  expect(JSON.parse(lockContents).id).toMatch(/^\d+$/);
   await release();
 });
 
@@ -112,7 +111,7 @@ test("removes a stale foreign lock and retries acquisition", async () => {
   opens = [errorWithCode("EEXIST")];
   const release = await acquirePublicationLock("/publish");
   expect(fs.rm).toHaveBeenCalledWith(expect.stringMatching(/publication\.lock$/), { force: true });
-  expect(JSON.parse(lockContents).id).toBe("lock-id");
+  expect(JSON.parse(lockContents).id).toMatch(/^\d+$/);
   await release();
 });
 

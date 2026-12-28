@@ -3,6 +3,7 @@ import { default as env } from "./lib/env.mjs";
 import { default as run } from "./lib/run.mjs";
 import readPublishedGeneration from "./repository/generation.mjs";
 import synchronizeLiveRepository from "./commit-publish-repository/live-sync.mjs";
+import syncGitBranch from "./commit-publish-repository/git-history.mjs";
 
 export default async function commitPublishRepository(dependencies = {}) {
   const {
@@ -28,11 +29,12 @@ export default async function commitPublishRepository(dependencies = {}) {
     configuredBranch || (await git(["symbolic-ref", "--quiet", "--short", "HEAD"])).stdout.trim();
   if (!branch) throw new Error("repository HEAD is detached; set REPOSITORY_GIT_BRANCH");
   if (!status.stdout.trim()) {
-    await git(["push", remote, `${branch}:${branch}`], { capture: false });
+    await syncGitBranch({ git, remote, branch });
     await synchronizeLiveRepository({ liveRoot, root, remote, branch, execute, log });
-    log("[repo-git] repository is clean. Push completed.");
+    log("[repo-git] repository is clean. Remote history verified.");
     return;
   }
+  await syncGitBranch({ git, remote, branch, dirty: true, push: false });
   const generation = await readPublishedGeneration({ root, list, read });
   await git(["add", "--all"]);
   await git(
@@ -47,7 +49,7 @@ export default async function commitPublishRepository(dependencies = {}) {
     ],
     { capture: false },
   );
-  await git(["push", remote, `${branch}:${branch}`], { capture: false });
+  await syncGitBranch({ git, remote, branch });
   await synchronizeLiveRepository({ liveRoot, root, remote, branch, execute, log });
   log(`[repo-git] committed and pushed generation ${generation}`);
 }

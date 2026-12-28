@@ -13,6 +13,13 @@ test("writes a container lifecycle result with shared check statuses", async () 
     repositoryDetail: "checked later",
     provenanceDetail: "checked later",
     generated: "2026-12-01T12:00:00Z",
+    smokeValidation: {
+      run_id: "run-1",
+      request_id: "1234",
+      attempt: 2,
+      stage: "smoke-3",
+      candidate_digest: `sha256:${"a".repeat(64)}`,
+    },
     write,
   });
   expect(validation.checks).toEqual(
@@ -27,6 +34,11 @@ test("writes a container lifecycle result with shared check statuses", async () 
       ].map((name) => [name, { status: "passed" }]),
     ),
   );
+  expect(validation.smoke_job_result).toMatchObject({
+    request_id: "1234",
+    attempt: 2,
+    stage: "smoke-3",
+  });
   expect(validation.distributions[0]).toEqual({
     id: "centos-stream-10",
     label: "CentOS Stream 10",

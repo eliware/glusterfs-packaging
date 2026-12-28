@@ -6,6 +6,6 @@ export default async function cleanupSmokeJob({ deleteJob, signal, request, jobU
       body: { apiVersion: "v1", kind: "DeleteOptions", propagationPolicy: "Background" },
     });
   } catch (error) {
-    throw new Error("could not delete the privileged smoke Job", { cause: error });
+    throw new Error("could not delete the smoke Job", { cause: error });
   }
 }

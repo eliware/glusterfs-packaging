@@ -1,9 +1,13 @@
 import os from "node:os";
 import path from "node:path";
-import { randomUUID } from "node:crypto";
+import { createSnowflakeGenerator } from "@eliware/common";
 import { mkdir, open, readFile, rm } from "node:fs/promises";
 import { default as env } from "../lib/env.mjs";
 const staleAfterMs = Number(env("PUBLICATION_LOCK_STALE_MS", 6 * 60 * 60 * 1000));
+const createLockId = createSnowflakeGenerator({
+  workerId: Number(process.env.CONDUCTOR_SNOWFLAKE_WORKER_ID || 0),
+  processId: 5,
+});
 export default async function acquirePublicationLock(publishRoot) {
   const metadataDir = path.join(publishRoot, "metadata");
   const lockPath = path.join(metadataDir, "publication.lock");
@@ -11,7 +15,7 @@ export default async function acquirePublicationLock(publishRoot) {
     recursive: true,
   });
   const record = {
-    id: randomUUID(),
+    id: createLockId(),
     pid: process.pid,
     host: os.hostname(),
     started: new Date().toISOString(),

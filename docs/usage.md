@@ -12,15 +12,21 @@ npm ci --omit=dev
 
 Read `.env.example` for documented environment variables and defaults. Package build scripts read configuration files under `config/`, then apply process environment overrides. The conductor does not load a local `.env` file automatically.
 
+Set `CONDUCTOR_SNOWFLAKE_WORKER_ID` to an integer from 0 through 31. Give each active conductor deployment a distinct value. The conductor stores new run, request, and reservation holder IDs as decimal strings.
+
+Set `CONDUCTOR_DISCORD_WEBHOOK` to a comma-delimited list of webhook URLs. The conductor trims entries, skips blanks and duplicates, and sends each destination the same notification. It reads `DISCORD_WEBHOOK` only when the primary list has no entries.
+
 Keep signing keys, webhook secrets, registry credentials, and deployment settings outside Git. Use operator-managed secret stores for credentials.
 
 ## Inspect a release
 
-Run a dry run to check inputs and planned work without building or publishing:
+Run a dry run to read inputs and report planned work:
 
 ```sh
 node bin/conductor.mjs --dry-run
 ```
+
+The dry run leaves state, locks, Leases, Jobs, builds, and publications unchanged. It sends no notifications.
 
 Use `--help` to list supported modes and path overrides:
 

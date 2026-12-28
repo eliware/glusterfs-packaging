@@ -32,6 +32,6 @@ export default async function cleanupConductorRun({
       });
     }
   } finally {
-    if (publicationCommitted) await rm(lockDir, { recursive: true, force: true });
+    if (publicationCommitted && lockDir) await rm(lockDir, { recursive: true, force: true });
   }
 }

@@ -6,6 +6,7 @@ const environment = {
   CONDUCTOR_SMOKE_PVC: "packaging",
   CONDUCTOR_WORKSPACE_PVC_SUBPATH: "staging/workspaces",
   CONDUCTOR_SMOKE_RESULT_PVC_SUBPATH: "staging/results",
+  CONDUCTOR_SMOKE_FUSE_DEVICE: "devices.example.org/fuse",
   CONDUCTOR_SMOKE_NODE_SELECTOR: '{"pool":"disposable"}',
 };
 const lane = {
@@ -20,6 +21,7 @@ const options = {
   lane,
   runId: "run-1",
   requestId: "12345678-1234-1234-1234-123456789abc",
+  attempt: 2,
   candidateDigest: `sha256:${"b".repeat(64)}`,
   candidateDir: "/work/run-1/candidate",
   workspaceRoot: "/work",
@@ -36,12 +38,11 @@ test("prepares a configured smoke Job and result path", async () => {
   const prepared = await prepareSmokeJob(options);
   expect(prepared).toMatchObject({
     namespace: "smoke",
-    name: expect.stringMatching(
-      /^gluster-smoke-run-1-debian-stable-smoke-2-12345678-1-[a-f0-9]{10}$/,
-    ),
+    name: expect.stringMatching(/^gluster-smoke-run-1-debian-stable-smoke-2-1234-[a-f0-9]{16}$/),
     collectionUrl: "/apis/batch/v1/namespaces/smoke/jobs",
-    resultFile:
-      "/state/results/run-1/debian-stable/12345678-1234-1234-1234-123456789abc-smoke-2/validation.json",
+    resultFile: expect.stringContaining(
+      "/state/results/run-1/debian-stable/12345678-1234-1234-1234-123456789abc/2/debian/smoke-2/",
+    ),
   });
   expect(prepared.body.spec.template.spec.containers[0]).toMatchObject({
     command: ["sh", "-ec"],
@@ -49,7 +50,9 @@ test("prepares a configured smoke Job and result path", async () => {
     env: expect.arrayContaining([{ name: "CHECK_MODE", value: "offline" }]),
   });
   expect(options.mkdir).toHaveBeenCalledWith(
-    "/state/results/run-1/debian-stable/12345678-1234-1234-1234-123456789abc-smoke-2",
+    expect.stringContaining(
+      "/state/results/run-1/debian-stable/12345678-1234-1234-1234-123456789abc/2/debian/smoke-2/",
+    ),
     { recursive: true },
   );
 });

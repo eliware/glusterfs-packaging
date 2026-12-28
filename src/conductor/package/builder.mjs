@@ -4,7 +4,6 @@ export default function resolvePackageBuilder({ lane, env }) {
     (lane.format === "deb" && ["debian", "ubuntu"].includes(lane.distribution));
   if (!supportedDistribution)
     throw new Error(`unsupported package lane: ${lane.format}/${lane.distribution}`);
-  const workflow = lane.format === "rpm" ? "rpm-package-build.yml" : "deb-package-build.yml";
   const builderImageVariable =
     lane.format === "rpm"
       ? "RPM_BUILDER_IMAGE"
@@ -22,5 +21,5 @@ export default function resolvePackageBuilder({ lane, env }) {
     throw new Error(
       `${builderImageVariable} must use the approved builder image with a SHA256 digest`,
     );
-  return { workflow, builderImage };
+  return { builderImage };
 }

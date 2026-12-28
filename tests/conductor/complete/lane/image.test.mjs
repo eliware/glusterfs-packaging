@@ -64,6 +64,32 @@ test("skips publication when configured", async () => {
   expect(result.imageResult.container_validation).toEqual({ status: "passed" });
 });
 
+test("completes a reconciled image without reading a result file", async () => {
+  const imageResult = JSON.parse(await setup().readFile("/work/result.json", "utf8"));
+  const input = setup({ recoveredImageResult: imageResult, readFile: jest.fn() });
+  const result = await completeLaneImage(input);
+  expect(result.imageCheckpoint.status).toBe("published");
+  expect(input.readFile).not.toHaveBeenCalled();
+  expect(input.recordImage).toHaveBeenCalled();
+});
+
+test("removes verified temporary image inputs after provenance is published", async () => {
+  const result = JSON.parse(await setup().readFile("/work/result.json", "utf8"));
+  result.build = { provider: "buildkit", manifest_digest: result.digest };
+  result.image_export_file = "/work/image.oci.tar";
+  result.build_proof_dir = "/work/image-proofs/123";
+  result.build_log = "/work/image.log";
+  const rm = jest.fn(async () => {});
+  const input = setup({ readFile: async () => JSON.stringify(result), rm });
+  await completeLaneImage(input);
+  expect(rm).toHaveBeenNthCalledWith(1, "/work/image.oci.tar", { force: true });
+  expect(rm).toHaveBeenNthCalledWith(2, "/work/image-proofs/123", {
+    recursive: true,
+    force: true,
+  });
+  expect(rm).toHaveBeenNthCalledWith(3, "/work/image.log", { force: true });
+});
+
 test("rejects image results without container validation", async () => {
   await expect(
     completeLaneImage(setup({ readFile: async () => JSON.stringify({ image: "repo:tag" }) })),

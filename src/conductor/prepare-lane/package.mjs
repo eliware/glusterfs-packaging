@@ -18,6 +18,8 @@ export default async function prepareLanePackage({
   buildLocalPackage,
   dryRun,
   assertValidationRecord,
+  verifyBuildProof,
+  run,
 }) {
   let checkpoint = stageCheckpoint || previousCheckpoint;
   const packageCheckpoint = await publishedPackage(lane, checkpoint);
@@ -25,7 +27,9 @@ export default async function prepareLanePackage({
   const pendingCandidate = /^[A-Za-z0-9_-]+$/.test(pendingPackage?.candidate_run_id || "")
     ? path.join(workspaceRoot, pendingPackage.candidate_run_id, lane.id)
     : null;
-  const workflowPending = pendingPackage?.status === "package-workflow-pending";
+  const workflowPending = ["package-build-pending", "package-workflow-pending"].includes(
+    pendingPackage?.status,
+  );
   const pendingWorkflowCompatible =
     workflowPending &&
     !packageCheckpoint &&
@@ -90,9 +94,14 @@ export default async function prepareLanePackage({
       assertValidationRecord(smoke, { coreField: "package_core", label: `${lane.id} package` });
       validationFile = path.join(candidate, "validation.json");
       await writeFile(validationFile, JSON.stringify(smoke, null, 2) + "\n");
-      log(`${lane.id}: package workflow resumed`, `request=${pendingPackage.workflow_request_id}`);
+      log(
+        `${lane.id}: package build resumed`,
+        `request=${pendingPackage.request_id || pendingPackage.workflow_request_id || "new"}`,
+      );
     } else {
       result = JSON.parse(await readFile(path.join(candidate, "result.json"), "utf8"));
+      if (result.build?.provider === "buildkit")
+        await verifyBuildProof({ candidateDir: candidate, run });
       smoke = pendingPackage.validation;
       smoke2 = pendingPackage.smoke2 || [];
       validationFile = path.join(candidate, "validation.json");

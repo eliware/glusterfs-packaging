@@ -1,5 +1,5 @@
 import { expect, jest, test } from "@jest/globals";
-const lifecycleJob = jest.fn(async () => ({ stdout: "ok" }));
+const lifecycleJob = jest.fn(async () => ({ stdout: "ok", validation: { request_id: "1234" } }));
 jest.unstable_mockModule("../../../src/conductor/kubernetes/lifecycle.mjs", () => ({
   default: lifecycleJob,
 }));
@@ -89,12 +89,20 @@ test("rejects invalid settings and writes failure validation when configured", a
 test("uses a Kubernetes Job in the cluster", async () => {
   process.env.KUBERNETES_SERVICE_HOST = "cluster";
   try {
+    const writeValidation = jest.fn();
     await runDebSmoke(input, {
-      writeValidation: jest.fn(),
+      writeValidation,
       buildLifecycle: () => "script",
       log: jest.fn(),
     });
     expect(lifecycleJob).toHaveBeenCalledTimes(1);
+    expect(writeValidation).toHaveBeenCalledWith(
+      expect.objectContaining({
+        record: expect.objectContaining({
+          distributions: [expect.objectContaining({ smoke_validation: { request_id: "1234" } })],
+        }),
+      }),
+    );
   } finally {
     delete process.env.KUBERNETES_SERVICE_HOST;
   }

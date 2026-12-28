@@ -21,8 +21,13 @@ const base = () => {
       revision += 1;
       lease = {
         ...lease,
-        metadata: { ...lease.metadata, resourceVersion: String(revision + 1) },
-        spec: options.body.spec,
+        metadata: {
+          ...lease.metadata,
+          ...options.body.metadata,
+          annotations: options.body.metadata.annotations || lease.metadata.annotations,
+          resourceVersion: String(revision + 1),
+        },
+        spec: options.body.spec || lease.spec,
       };
       return lease;
     }
@@ -70,9 +75,61 @@ const input = (values = {}) => ({
 
 test("creates its Lease and starts renewal", async () => {
   const fake = base();
-  await acquireKubernetesLease(input(fake));
+  const lease = await acquireKubernetesLease(input(fake));
   expect(fake.current().spec).toMatchObject({ holderIdentity: "pod-a", leaseDurationSeconds: 90 });
   expect(fake.setIntervalObject).toHaveBeenCalledTimes(1);
+  await expect(lease.verify()).resolves.toBe(fake.current());
+});
+
+test("abandons an uncertain operation and leaves the Lease until expiry", async () => {
+  const fake = base();
+  const lease = await acquireKubernetesLease(input(fake));
+  lease.abandon();
+  expect(fake.clearIntervalObject).toHaveBeenCalledWith(1);
+  expect(fake.current().spec.holderIdentity).toBe("pod-a");
+  expect(fake.request).not.toHaveBeenCalledWith(
+    expect.any(String),
+    expect.objectContaining({ method: "DELETE" }),
+  );
+});
+
+test("excludes a worker after uncertain termination and preserves its Lease", async () => {
+  const fake = base();
+  const lease = await acquireKubernetesLease(input(fake));
+  await expect(lease.exclude("BuildKit termination is uncertain")).resolves.toContain("excluded");
+  expect(fake.current().metadata.annotations["eliware.io/build-worker-exclusion"]).toContain(
+    "BuildKit termination is uncertain",
+  );
+  await lease.release();
+  expect(fake.current()).not.toBeNull();
+  expect(fake.request).not.toHaveBeenCalledWith(
+    expect.any(String),
+    expect.objectContaining({ method: "DELETE" }),
+  );
+});
+
+test("aborts the Lease when verification finds a different owner", async () => {
+  const fake = base();
+  const lease = await acquireKubernetesLease(input(fake));
+  fake.seed({ ...fake.current(), spec: { ...fake.current().spec, holderIdentity: "pod-b" } });
+  await expect(lease.verify()).rejects.toThrow("changed owners");
+  expect(lease.signal.aborted).toBe(true);
+});
+
+test("rejects an expired Lease and uses API server time when available", async () => {
+  const fake = base();
+  const lease = await acquireKubernetesLease(input(fake));
+  fake.request.serverNow = () => Date.parse("2026-12-25T00:00:00.000Z");
+  await expect(lease.verify()).resolves.toBe(fake.current());
+  fake.seed({
+    ...fake.current(),
+    spec: {
+      ...fake.current().spec,
+      renewTime: "2026-12-24T00:00:00.000Z",
+      leaseDurationSeconds: 3,
+    },
+  });
+  await expect(lease.verify()).rejects.toThrow("expired");
 });
 
 test("validates the Lease settings", async () => {

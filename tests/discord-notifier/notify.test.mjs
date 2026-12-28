@@ -42,7 +42,6 @@ test("sends a formatted notification with report fields and a card image", async
   expect(sendMessage).toHaveBeenCalledWith(
     expect.objectContaining({
       url: "https://discord.example/webhook",
-      timeoutMs: 10_000,
       body: expect.objectContaining({
         username: "GlusterFS Conductor",
         embeds: [

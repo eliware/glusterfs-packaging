@@ -20,7 +20,7 @@ test("wraps Job deletion failures", async () => {
       jobUrl: "/job",
     }),
   ).rejects.toMatchObject({
-    message: "could not delete the privileged smoke Job",
+    message: "could not delete the smoke Job",
     cause: expect.objectContaining({ message: "denied" }),
   });
 });

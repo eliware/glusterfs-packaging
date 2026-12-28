@@ -12,6 +12,7 @@ export default async function run(command, args = [], options = {}) {
         cwd: options.cwd,
         env: options.env || process.env,
         stdio: ["ignore", "pipe", "pipe"],
+        signal: options.signal,
       });
       let stdout = "";
       let stderr = "";
@@ -70,6 +71,7 @@ export default async function run(command, args = [], options = {}) {
       env: options.env || process.env,
       maxBuffer: 64 * 1024 * 1024,
       timeout: options.timeout,
+      signal: options.signal,
     });
   } catch (error) {
     await trace("command-end", {

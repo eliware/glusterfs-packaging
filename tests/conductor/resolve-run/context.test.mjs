@@ -21,7 +21,7 @@ test("starts the run and resolves its selected inputs", async () => {
   };
   const runtime = { log: jest.fn(), retryUpstream: jest.fn() };
   const dependencies = {
-    crypto: { randomUUID: jest.fn(() => "uuid") },
+    createRunId: jest.fn(() => "1234567890123"),
     startConductorRun,
     resolveConductorRunInputs,
     env: jest.fn(),

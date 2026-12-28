@@ -10,11 +10,45 @@ jest.unstable_mockModule("node:fs/promises", () => ({
   }),
 }));
 const { default: lifecycle } = await import("../../../src/conductor/kubernetes/lifecycle.mjs");
+test("requires the original smoke identity", async () => {
+  await expect(lifecycle({ runId: "one", target: "test" })).rejects.toThrow(
+    "complete smoke identity environment is required",
+  );
+});
+test.each([undefined, "[]"])("rejects invalid Smoke-3 expected labels: %s", async (labels) => {
+  const environment = {
+    CONDUCTOR_SMOKE_REQUEST_ID: "1234567890124",
+    CONDUCTOR_SMOKE_ATTEMPT: "1",
+    CONDUCTOR_SMOKE_STAGE: "smoke-3",
+    CONDUCTOR_SMOKE_LANE: "rpm-stable",
+    CONDUCTOR_SOURCE_REVISION: "a".repeat(40),
+  };
+  if (labels !== undefined) environment.CONDUCTOR_SMOKE_EXPECTED_LABELS = labels;
+  await expect(
+    lifecycle(
+      { runId: "one", target: "test" },
+      { environment, read: async () => "token", stage: jest.fn() },
+    ),
+  ).rejects.toThrow(labels === undefined ? "labels are required" : "must be an object");
+});
 test("stops before staging when the account file is unavailable", async () => {
-  await expect(lifecycle({})).rejects.toThrow("missing token");
+  await expect(
+    lifecycle(
+      { runId: "one", target: "test" },
+      {
+        environment: {
+          CONDUCTOR_SMOKE_REQUEST_ID: "12345678-1234-1234-1234-123456789abc",
+          CONDUCTOR_SMOKE_ATTEMPT: "1",
+          CONDUCTOR_SMOKE_STAGE: "smoke-2",
+          CONDUCTOR_SMOKE_LANE: "rpm-stable",
+          CONDUCTOR_SOURCE_REVISION: "a".repeat(40),
+        },
+      },
+    ),
+  ).rejects.toThrow("missing token");
 });
 test.each(["/packages", undefined])("isolates the smoke workspace for %s", async (repoDir) => {
-  const submit = jest.fn(async () => "checked");
+  const submit = jest.fn(async () => ({ output: "checked" }));
   const copy = jest.fn(),
     remove = jest.fn(),
     make = jest.fn();
@@ -26,6 +60,12 @@ test.each(["/packages", undefined])("isolates the smoke workspace for %s", async
         CONDUCTOR_KUBERNETES_API: "https://api",
         CONDUCTOR_KUBERNETES_TOKEN_FILE: "/token",
       };
+  environment.CONDUCTOR_SMOKE_REQUEST_ID = "12345678-1234-1234-1234-123456789abc";
+  environment.CONDUCTOR_SMOKE_ATTEMPT = "2";
+  environment.CONDUCTOR_SMOKE_STAGE = repoDir ? "smoke-2" : "smoke-3";
+  environment.CONDUCTOR_SMOKE_LANE = "rpm-stable";
+  environment.CONDUCTOR_SOURCE_REVISION = "a".repeat(40);
+  if (!repoDir) environment.CONDUCTOR_SMOKE_EXPECTED_LABELS = JSON.stringify({ revision: "a" });
   const options = {
     environment,
     submit,
@@ -39,6 +79,8 @@ test.each(["/packages", undefined])("isolates the smoke workspace for %s", async
   const input = { repoDir, script: "check", image: "example", runId: "one", target: "test" };
   await expect(lifecycle(input, options)).resolves.toMatchObject({ stdout: "checked", code: 0 });
   const job = submit.mock.calls[0][0];
+  expect(job.requestId).toBe(environment.CONDUCTOR_SMOKE_REQUEST_ID);
+  expect(job.attempt).toBe(2);
   expect(job.stage).toBe(repoDir ? "smoke-2" : "smoke-3");
   expect(job.candidateDigest).toMatch(/^sha256:[a-f0-9]{64}$/);
   expect(job.args[0]).toContain("check");

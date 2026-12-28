@@ -19,11 +19,17 @@ test("delegates a passing result with trimmed output details", async () => {
     label: "Debian 12",
     repositoryDetail: "repository checked",
     provenanceDetail: "provenance checked",
+    validation: { request_id: "1234", attempt: 2, stage: "smoke-3" },
     record: input.record,
     log: input.log,
     setExitCode: input.setExitCode,
   });
-  expect(input.record).toHaveBeenCalledWith(expect.objectContaining({ runId: "run-1" }));
+  expect(input.record).toHaveBeenCalledWith(
+    expect.objectContaining({
+      runId: "run-1",
+      smokeValidation: { request_id: "1234", attempt: 2, stage: "smoke-3" },
+    }),
+  );
   expect(input.log).toHaveBeenCalledWith(JSON.stringify(validation, null, 2));
   expect(input.setExitCode).not.toHaveBeenCalled();
 });

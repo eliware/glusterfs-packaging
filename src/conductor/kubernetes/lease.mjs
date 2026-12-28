@@ -1,6 +1,8 @@
 import startKubernetesLeaseRenewal from "./renewal.mjs";
 import releaseKubernetesLease from "./release.mjs";
 import acquireLeaseResource from "./lease/acquire.mjs";
+import createKubernetesLeasePolicy from "./lease/policy.mjs";
+import excludeKubernetesLease from "./lease/exclude.mjs";
 
 export default async function acquireKubernetesLease({
   request,
@@ -25,6 +27,16 @@ export default async function acquireKubernetesLease({
     durationSeconds,
     now,
   });
+  const { isExpired } = createKubernetesLeasePolicy();
+  const verify = async () => {
+    const current = await request(endpoint);
+    if (current.spec?.holderIdentity !== identity)
+      throw new Error(`Kubernetes Lease ${name} changed owners`);
+    const serverNow = request.serverNow?.();
+    const currentTime = Number.isFinite(serverNow) ? serverNow : now();
+    if (isExpired(current, () => currentTime)) throw new Error(`Kubernetes Lease ${name} expired`);
+    return current;
+  };
   let stopRenewal;
   try {
     stopRenewal = startKubernetesLeaseRenewal({
@@ -55,6 +67,17 @@ export default async function acquireKubernetesLease({
   }
   return {
     signal: controller.signal,
+    verify: async () => {
+      try {
+        return await verify();
+      } catch (error) {
+        controller.abort(error);
+        throw error;
+      }
+    },
     release: () => releaseKubernetesLease({ request, endpoint, identity, controller, stopRenewal }),
+    exclude: (reason) =>
+      excludeKubernetesLease({ request, endpoint, name, identity, reason, stopRenewal, now }),
+    abandon: () => stopRenewal(),
   };
 }

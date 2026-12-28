@@ -32,9 +32,44 @@ export default async function buildPackageWorkflow(overrides = {}) {
     lane,
   } = validatePackageWorkflow(environment);
   await verifyPackageSourceRevision({ sourceRoot, conductorRevision, execute });
+  const logPath = await preparePackageWorkflowOutput({ outputRoot, makeDirectory });
+  const build = async (builderName) => {
+    await executeInteractive(
+      "docker",
+      createPackageBuildArguments({
+        environment,
+        output: outputRoot,
+        builderName,
+        builderImage,
+        sourceRoot,
+      }),
+      { cwd: sourceRoot, logFile: logPath },
+    );
+    const manifest = await writePackageBuildResult({
+      environment,
+      builderImage,
+      sourceCommit: upstreamCommit,
+      outputRoot,
+      requestId,
+      lane,
+      workflowRevision,
+      conductorRevision,
+      runId,
+      attempt,
+      read,
+      write,
+      writeManifest,
+      readdir: list,
+      stat: overrides.stat || stat,
+    });
+    return { outputRoot, builderName, manifest };
+  };
+  if (environment.ARC_BUILD_POOL === "1") {
+    await execute("configure-buildx", []);
+    return build("arc-buildkit");
+  }
   const { endpoint, tls } = await readBuildkitSettings(environment, read);
   const builderName = `package-${runId}-${attempt}`;
-  const logPath = await preparePackageWorkflowOutput({ outputRoot, makeDirectory });
   const createArguments = [
     "buildx",
     "create",
@@ -48,40 +83,5 @@ export default async function buildPackageWorkflow(overrides = {}) {
   if (environment.BUILDKIT_TLS_SERVER_NAME)
     createArguments.push("--driver-opt", `servername=${environment.BUILDKIT_TLS_SERVER_NAME}`);
   createArguments.push(endpoint);
-  return runBuildx({
-    execute,
-    builderName,
-    createArguments,
-    build: async () => {
-      await executeInteractive(
-        "docker",
-        createPackageBuildArguments({
-          environment,
-          output: outputRoot,
-          builderName,
-          builderImage,
-          sourceRoot,
-        }),
-        { cwd: sourceRoot, logFile: logPath },
-      );
-      const manifest = await writePackageBuildResult({
-        environment,
-        builderImage,
-        sourceCommit: upstreamCommit,
-        outputRoot,
-        requestId,
-        lane,
-        workflowRevision,
-        conductorRevision,
-        runId,
-        attempt,
-        read,
-        write,
-        writeManifest,
-        readdir: list,
-        stat: overrides.stat || stat,
-      });
-      return { outputRoot, builderName, manifest };
-    },
-  });
+  return runBuildx({ execute, builderName, createArguments, build: () => build(builderName) });
 }

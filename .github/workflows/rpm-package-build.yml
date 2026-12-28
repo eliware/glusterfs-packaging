@@ -48,7 +48,8 @@ permissions:
 
 jobs:
   build:
-    runs-on: [self-hosted, linux, centos10-node26]
+    if: github.ref == 'refs/heads/main'
+    runs-on: centos10-node26
     timeout-minutes: 120
     concurrency:
       group: gluster-package-buildkit-shared
@@ -68,10 +69,12 @@ jobs:
 
       - name: Check workflow and source revisions
         env:
+          REQUESTED_OS: ${{ inputs.target_os }}
           REQUESTED_WORKFLOW_REVISION: ${{ inputs.workflow_revision }}
           CONDUCTOR_REVISION: ${{ inputs.conductor_revision }}
         run: |
           set -eu
+          test "$REQUESTED_OS" = epel10 || test "$REQUESTED_OS" = el10
           test "$GITHUB_SHA" = "$REQUESTED_WORKFLOW_REVISION"
           git -C workflow fetch origin main
           git -C workflow merge-base --is-ancestor "$CONDUCTOR_REVISION" "$GITHUB_SHA"
@@ -79,6 +82,7 @@ jobs:
       - uses: actions/checkout@v6
         with:
           ref: ${{ inputs.conductor_revision }}
+          persist-credentials: false
           path: source
           fetch-depth: 1
 
@@ -86,6 +90,12 @@ jobs:
         env:
           CONDUCTOR_REVISION: ${{ inputs.conductor_revision }}
         run: test "$(git -C source rev-parse HEAD)" = "$CONDUCTOR_REVISION"
+
+      - uses: docker/login-action@v4
+        with:
+          registry: ghcr.io
+          username: ${{ github.actor }}
+          password: ${{ secrets.GHCR_TOKEN }}
 
       - name: Build RPM candidate with remote BuildKit
         env:
@@ -101,15 +111,13 @@ jobs:
           SOURCE_COMMIT: ${{ inputs.source_commit }}
           GLUSTER_VERSION: ${{ inputs.gluster_version }}
           PACKAGE_VERSION: ${{ inputs.package_version }}
-          TARGET_OS: ${{ inputs.target_os }}
-          DEB_SUITE: none
+          TARGET_OS: el10
+          DEB_SUITE: ""
           BUILDER_IMAGE: ${{ inputs.builder_image }}
-          BUILDKIT_HOST: ${{ vars.BUILDKIT_HOST }}
-          BUILDKIT_TLS_CA: ${{ vars.BUILDKIT_TLS_CA_PATH }}
-          BUILDKIT_TLS_CERT: ${{ vars.BUILDKIT_TLS_CERT_PATH }}
-          BUILDKIT_TLS_KEY: ${{ vars.BUILDKIT_TLS_KEY_PATH }}
-          BUILDKIT_TLS_SERVER_NAME: ${{ vars.BUILDKIT_TLS_SERVER_NAME }}
-        run: node source/bin/build-package-workflow.mjs
+        run: |
+          set -eu
+          test "$ARC_BUILD_POOL" = 1
+          node workflow/bin/build-package-workflow.mjs
 
       - uses: actions/upload-artifact@v4
         with:

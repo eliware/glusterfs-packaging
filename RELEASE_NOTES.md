@@ -4,6 +4,7 @@
 
 ### Changed
 
+- After release, the package workflows on main use ARC reservations and map the epel10 lane to EL10.
 - Update the shared test and webhook dependencies to 27.0.0.
 - Use lowercase eliware project names in reader-facing text.
 - Remove the obsolete syntax-check command.

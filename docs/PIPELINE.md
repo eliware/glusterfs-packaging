@@ -37,6 +37,10 @@ Start one package workflow for each changed lane. Run workflows on nonroot `cent
 Check out the exact workflow and conductor commits before each build.
 Reserve a shared TLS BuildKit worker only during package or image builds.
 
+The workflow checkout runs the launcher against the separate conductor checkout.
+The runner uses `configure-buildx` to reserve `arc-buildkit` and releases the worker after the job.
+Grant the workflow secret `GHCR_TOKEN` read access to all three private builders.
+
 Connect the smoke PVC at `CONDUCTOR_WORKSPACE_ROOT` in the conductor.
 Set `CONDUCTOR_WORKSPACE_PVC_SUBPATH` to the matching directory inside that PVC.
 Smoke Jobs read candidate files from that PVC path without copying them.

@@ -218,3 +218,16 @@ test("rejects links and special files in the candidate output", async () => {
   const special = setup({ listing: [{ ...fileEntry("fifo"), isFile: () => false }] });
   await expect(buildPackageWorkflow(special.input)).rejects.toThrow("special file");
 });
+
+test("uses the ARC reservation without creating or removing a builder", async () => {
+  const state = setup({ environment: { ARC_BUILD_POOL: "1", BUILDKIT_HOST: "" } });
+  await buildPackageWorkflow(state.input);
+  expect(state.execute).toHaveBeenCalledWith("configure-buildx", []);
+  expect(state.executeInteractive.mock.calls[0][1].slice(0, 4)).toEqual([
+    "buildx",
+    "build",
+    "--builder",
+    "arc-buildkit",
+  ]);
+  expect(state.execute.mock.calls.some(([cmd]) => cmd === "docker")).toBe(false);
+});

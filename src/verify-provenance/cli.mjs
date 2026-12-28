@@ -4,6 +4,7 @@ export default function parseVerifyProvenanceArguments({
   treeRoot,
 } = {}) {
   const resolvedDirectory = directory || argv[2];
+  if (!resolvedDirectory) throw new Error("usage: verify-provenance.mjs PROVENANCE_DIR");
   if (treeRoot) return { directory: resolvedDirectory, treeRoot };
   const index = argv.indexOf("--tree-root");
   return {

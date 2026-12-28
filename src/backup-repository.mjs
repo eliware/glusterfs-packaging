@@ -1,6 +1,5 @@
 import readBackupConfig from "./backup/config.mjs";
-import createBackupManifest from "./backup/manifest.mjs";
-import createBackupMetadata from "./backup/metadata.mjs";
+import writeBackupManifest from "./backup/manifest/writer.mjs";
 import {
   mkdir as createDirectory,
   readdir as readDirectory,
@@ -48,13 +47,7 @@ export default async function backupRepository(dependencies = {}) {
       `${repositoryRoot}/`,
       `${staging}/`,
     ]);
-    await write(
-      path.join(staging, "BACKUP-MANIFEST.txt"),
-      createBackupManifest({
-        repositoryRoot,
-        ...createBackupMetadata({ environment, now }),
-      }),
-    );
+    await writeBackupManifest({ staging, repositoryRoot, environment, now, write });
     const rollbackRotation = await rotateBackupGenerations({
       root: backupRoot,
       retention,

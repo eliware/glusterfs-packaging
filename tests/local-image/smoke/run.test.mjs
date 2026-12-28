@@ -1,5 +1,5 @@
 import { test, expect, jest } from "@jest/globals";
-import runLocalImageSmoke from "../../../src/local-image/smoke/runner.mjs";
+import runLocalImageSmoke from "../../../src/local-image/smoke/run.mjs";
 
 test.each([
   ["rpm", "centos-stream", "container-smoke.mjs"],

@@ -1,6 +1,7 @@
 import path from "node:path";
 import reclaimLock from "./reclaim-lock.mjs";
 import processIdentity from "./process-identity.mjs";
+import isRunLockStale from "./lock/stale.mjs";
 
 export default async function acquireRunLock({
   lockDir,
@@ -16,19 +17,7 @@ export default async function acquireRunLock({
   identify = processIdentity,
 }) {
   const ownerFile = path.join(lockDir, "owner.json");
-  const isStale = async () => {
-    try {
-      const owner = parseJson(await readFile(ownerFile, "utf8"), "conductor lock owner");
-      kill(owner.pid, 0);
-      const identity = owner.identity && (await identify(owner.pid));
-      if (identity && identity !== owner.identity) return true;
-      return false;
-    } catch (error) {
-      if (error.code === "ESRCH") return true;
-      if (error.code === "ENOENT") throw new Error("conductor lock is being initialized");
-      throw error;
-    }
-  };
+  const isStale = () => isRunLockStale({ ownerFile, readFile, parseJson, kill, identify });
   try {
     await mkdir(lockDir);
   } catch (error) {

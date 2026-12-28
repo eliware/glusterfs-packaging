@@ -6,6 +6,7 @@ import { default as parseEnvFile } from "./lib/parse-env-file.mjs";
 import { repoRoot } from "./lib/values.mjs";
 import { default as remove } from "./lib/remove.mjs";
 import { default as runInteractive } from "./lib/run-interactive.mjs";
+import loadWorkspaceConfig from "./build-workspace/config.mjs";
 
 export default async function buildWorkspace(dependencies = {}) {
   const {
@@ -19,9 +20,13 @@ export default async function buildWorkspace(dependencies = {}) {
     environment = process.env,
     log = console.log,
   } = dependencies;
-  const configFile = readEnv("BUILD_CONFIG", path.join(root, "config/el10-x86_64.env"));
-  if (!(await has(configFile))) throw new Error(`build config does not exist: ${configFile}`);
-  const config = { ...(await parse(configFile)), ...environment };
+  const { configFile, config } = await loadWorkspaceConfig({
+    root,
+    environment,
+    readEnv,
+    has,
+    parse,
+  });
   const workspace = readEnv("WORKSPACE_ROOT", "/workspaces/stable");
   const version = config.GLUSTER_VERSION;
   const output = readEnv("OUTPUT_DIR", path.join(root, `artifacts/el10/x86_64/${version}`));

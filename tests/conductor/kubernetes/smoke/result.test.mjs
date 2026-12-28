@@ -1,5 +1,5 @@
 import { expect, jest, test } from "@jest/globals";
-import collectSmokeJobResult from "../../../../src/conductor/kubernetes/smoke/collect-result.mjs";
+import collectSmokeJobResult from "../../../../src/conductor/kubernetes/smoke/result.mjs";
 
 const input = (overrides = {}) => ({
   request: jest.fn(async (url) =>

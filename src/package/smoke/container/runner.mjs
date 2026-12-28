@@ -14,7 +14,7 @@ export default async function recordContainerSmokeRun({
   now = () => new Date(),
 }) {
   const { exitCode, status, detail } = createContainerSmokeResult({ code, stdout, stderr });
-  const validation = await record({
+  const validation = await writeContainerSmokeValidation({
     runId,
     resultFile,
     distribution,
@@ -23,12 +23,12 @@ export default async function recordContainerSmokeRun({
     detail,
     repositoryDetail,
     provenanceDetail,
-    generated: now()
-      .toISOString()
-      .replace(/\.\d{3}Z$/, "Z"),
+    record,
+    now,
   });
   log(JSON.stringify(validation, null, 2));
   if (exitCode !== 0) setExitCode(exitCode);
   return validation;
 }
 import createContainerSmokeResult from "./result.mjs";
+import writeContainerSmokeValidation from "./validation.mjs";

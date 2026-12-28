@@ -1,6 +1,6 @@
 import prepareSmokeJob from "./smoke/prepare-job.mjs";
 import waitForSmokeJob from "./smoke/wait-job.mjs";
-import collectSmokeJobResult from "./smoke/collect-result.mjs";
+import collectSmokeJobResult from "./smoke/result.mjs";
 import createSmokeRequestWithTimeout from "./smoke/request-timeout.mjs";
 import cleanupSmokeJob from "./smoke/job/cleanup.mjs";
 export default async function runKubernetesSmokeJob({

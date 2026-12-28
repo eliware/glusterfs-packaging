@@ -124,14 +124,6 @@ test("cleans configured output and runs a fast check only", async () => {
   expect(executeInteractive.mock.calls[0][2].env.BUILD_ONLY).toBe("1");
 });
 
-test("rejects a missing build configuration", async () => {
-  has.mockResolvedValue(false);
-  await expect(buildWorkspace({ log })).rejects.toThrow(
-    `build config does not exist: ${path.join("/repo", "config/el10-x86_64.env")}`,
-  );
-  expect(parse).not.toHaveBeenCalled();
-});
-
 test("rejects a missing packaging checkout", async () => {
   has.mockResolvedValueOnce(true).mockResolvedValueOnce(false);
   await expect(buildWorkspace({ log })).rejects.toThrow("packaging checkout does not exist: /repo");

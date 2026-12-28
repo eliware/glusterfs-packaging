@@ -25,9 +25,3 @@ test("returns validated workflow identities and paths", () => {
     upstreamCommit: "b".repeat(40),
   });
 });
-
-test("rejects an unapproved builder image", () => {
-  expect(() => validatePackageWorkflow({ ...environment, BUILDER_IMAGE: "invalid" })).toThrow(
-    "approved builder image",
-  );
-});

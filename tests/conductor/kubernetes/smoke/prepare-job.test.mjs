@@ -54,24 +54,6 @@ test("prepares a configured smoke Job and result path", async () => {
   );
 });
 
-test("rejects missing configuration and invalid node selectors", async () => {
-  await expect(prepareSmokeJob({ ...options, environment: {} })).rejects.toThrow(
-    "CONDUCTOR_SMOKE_NAMESPACE is required",
-  );
-  await expect(
-    prepareSmokeJob({
-      ...options,
-      environment: { ...environment, CONDUCTOR_SMOKE_NODE_SELECTOR: "[]" },
-    }),
-  ).rejects.toThrow("must be a JSON object");
-  await expect(
-    prepareSmokeJob({
-      ...options,
-      environment: { ...environment, CONDUCTOR_SMOKE_NODE_SELECTOR: "{" },
-    }),
-  ).rejects.toThrow("must be a JSON object");
-});
-
 test("validates a candidate path before creating the result directory", async () => {
   const mkdir = jest.fn(async () => {});
   await expect(

@@ -1,12 +1,7 @@
 import path from "node:path";
 import createSmokeJob from "./job.mjs";
 import createSmokeJobIdentity from "./job/identity.mjs";
-
-function required(environment, name) {
-  const value = environment[name];
-  if (!value) throw new Error(`${name} is required for isolated smoke Jobs`);
-  return value;
-}
+import readSmokeJobEnvironment from "./environment.mjs";
 
 export default async function prepareSmokeJob({
   environment,
@@ -24,18 +19,8 @@ export default async function prepareSmokeJob({
   extraEnv,
   mkdir,
 }) {
-  const namespace = required(environment, "CONDUCTOR_SMOKE_NAMESPACE");
-  const pvcName = required(environment, "CONDUCTOR_SMOKE_PVC");
-  const workspacePvcSubPath = required(environment, "CONDUCTOR_WORKSPACE_PVC_SUBPATH");
-  const resultPvcSubPath = required(environment, "CONDUCTOR_SMOKE_RESULT_PVC_SUBPATH");
-  let nodeSelector;
-  try {
-    nodeSelector = JSON.parse(required(environment, "CONDUCTOR_SMOKE_NODE_SELECTOR"));
-  } catch {
-    throw new Error("CONDUCTOR_SMOKE_NODE_SELECTOR must be a JSON object");
-  }
-  if (typeof nodeSelector !== "object" || Array.isArray(nodeSelector) || !nodeSelector)
-    throw new Error("CONDUCTOR_SMOKE_NODE_SELECTOR must be a JSON object");
+  const { namespace, pvcName, workspacePvcSubPath, resultPvcSubPath, nodeSelector } =
+    readSmokeJobEnvironment(environment);
   const candidateRelative = path.relative(workspaceRoot, candidateDir).split(path.sep).join("/");
   const resultRelative = path.posix.join(runId, lane.id, `${requestId}-${stage}`);
   const resultFile = path.join(smokeResultRoot, ...resultRelative.split("/"), "validation.json");

@@ -1,5 +1,5 @@
 import { expect, test } from "@jest/globals";
-import parseVerifyProvenanceArguments from "../../src/verify-provenance/arguments.mjs";
+import parseVerifyProvenanceArguments from "../../src/verify-provenance/cli.mjs";
 
 test("resolves directory and tree-root command arguments", () => {
   expect(
@@ -24,4 +24,10 @@ test("resolves directory and tree-root command arguments", () => {
   } finally {
     process.argv = originalArgv;
   }
+});
+
+test("requires a provenance directory", () => {
+  expect(() => parseVerifyProvenanceArguments({ argv: ["node", "verify.mjs"] })).toThrow(
+    "usage: verify-provenance.mjs PROVENANCE_DIR",
+  );
 });

@@ -1,8 +1,8 @@
-import readGhcrImages from "./ghcr-images.mjs";
+import readGhcrImages from "./inputs/ghcr.mjs";
 import path from "node:path";
 import { default as env } from "../lib/env.mjs";
 import { default as run } from "../lib/run.mjs";
-import readCatalogImages from "./catalog-reader.mjs";
+import readCatalogImages from "./inputs/catalog.mjs";
 import findOrphanImages from "./orphans.mjs";
 export default async function auditCatalog({
   catalogFile = env(

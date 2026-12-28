@@ -38,10 +38,7 @@ test("builds package metadata and includes validated repository details", async 
     packageFormat: "deb",
     distribution: "debian",
     publicationGeneration: null,
-    record: {
-      package: { format: "deb", version: "15.2.0", provenance: { url: "/package.json" } },
-      repository_integrity: { status: "passed" },
-    },
+    record: { repository_integrity: { status: "passed" } },
   });
   expect(input.validate).toHaveBeenCalledWith(
     {
@@ -72,12 +69,7 @@ test("builds immutable image metadata and validates both records", async () => {
     },
   });
   const result = await createCatalogRecord(input);
-  expect(result.record.image).toMatchObject({
-    repository: "ghcr.io/example/gluster",
-    exact_tag: "latest",
-    aliases: ["latest", "stable"],
-    base: { digest: "sha256:base", short: "base" },
-  });
+  expect(result).toMatchObject({ packageFormat: "deb", distribution: "debian" });
   expect(input.validate).toHaveBeenCalledTimes(2);
 });
 

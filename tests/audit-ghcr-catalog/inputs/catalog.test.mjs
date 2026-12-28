@@ -1,5 +1,5 @@
 import { expect, test } from "@jest/globals";
-import readCatalogImages from "../../src/audit-ghcr-catalog/catalog-reader.mjs";
+import readCatalogImages from "../../../src/audit-ghcr-catalog/inputs/catalog.mjs";
 
 test("reads and collects GHCR references from a catalog", async () => {
   await expect(

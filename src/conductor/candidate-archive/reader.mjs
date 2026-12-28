@@ -1,6 +1,7 @@
 import readZipEntry from "./entry-reader.mjs";
 import readZipDirectory from "./directory.mjs";
 import readZipEntryRecord from "./entry.mjs";
+import addCandidateArchiveBytes from "./size.mjs";
 
 export default function readZipEntries({ bytes, maximumBytes = 1024 ** 3 }) {
   if (!Buffer.isBuffer(bytes)) throw new Error("candidate archive must be a buffer");
@@ -34,8 +35,7 @@ export default function readZipEntries({ bytes, maximumBytes = 1024 ** 3 }) {
       uncompressedSize,
       remainingBytes: maximumBytes - totalBytes,
     });
-    totalBytes += data.length;
-    if (totalBytes > maximumBytes) throw new Error("candidate archive exceeds the size limit");
+    totalBytes = addCandidateArchiveBytes(totalBytes, data.length, maximumBytes);
     entries.push({
       name,
       type: "file",

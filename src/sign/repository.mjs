@@ -6,6 +6,7 @@ import { default as run } from "../lib/run.mjs";
 import { default as runInteractive } from "../lib/run-interactive.mjs";
 import publishSignedRepository from "./repository/publication.mjs";
 import signRpmRepositoryArtifacts from "./repository/artifacts.mjs";
+import createRepositorySigningEnvironment from "./repository/environment.mjs";
 
 export default async function signRepository(
   versionDir = process.argv[2] || path.join(repoRoot, "artifacts/el10/x86_64/stable"),
@@ -25,11 +26,10 @@ export default async function signRepository(
     environment = process.env,
     log = console.log,
   } = dependencies;
-  const key = readEnv("RPM_SIGNING_KEY");
-  if (!key) throw new Error("set RPM_SIGNING_KEY to the signing key name or fingerprint");
-  const passphrase = readEnv("RPM_SIGNING_PASSPHRASE_FILE");
-  const signingEnv = { ...environment };
-  delete signingEnv.GPG_TTY;
+  const { key, passphrase, signingEnv } = createRepositorySigningEnvironment({
+    readEnv,
+    environment,
+  });
   await signRpmRepositoryArtifacts({
     versionDir,
     key,

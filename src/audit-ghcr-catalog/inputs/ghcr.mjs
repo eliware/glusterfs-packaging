@@ -1,4 +1,4 @@
-import parseGhcrImages from "./parse-images.mjs";
+import parseGhcrImages from "../parse-images.mjs";
 
 export default async function readGhcrImages({ packages, owner, runImpl }) {
   return (

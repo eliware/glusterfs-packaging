@@ -1,3 +1,5 @@
+import readLocalZipEntry from "./local-entry.mjs";
+
 export default function readZipEntryRecord(bytes, offset, directoryEnd, localBoundary) {
   if (offset + 46 > directoryEnd || bytes.readUInt32LE(offset) !== 0x02014b50)
     throw new Error("candidate archive has an invalid ZIP entry");
@@ -21,17 +23,12 @@ export default function readZipEntryRecord(bytes, offset, directoryEnd, localBou
   const fileType = (externalAttributes >>> 16) & 0o170000;
   if (fileType !== 0 && fileType !== 0o100000)
     throw new Error("candidate archive contains a link or special file");
-  if (localOffset + 30 > localBoundary || bytes.readUInt32LE(localOffset) !== 0x04034b50)
-    throw new Error("candidate archive has an invalid local ZIP entry");
-  const localNameLength = bytes.readUInt16LE(localOffset + 26);
-  const localExtraLength = bytes.readUInt16LE(localOffset + 28);
-  const localName = bytes.subarray(localOffset + 30, localOffset + 30 + localNameLength);
-  if (!localName.equals(centralName))
-    throw new Error("candidate archive local and central names do not match");
-  const dataOffset = localOffset + 30 + localNameLength + localExtraLength;
-  const dataEnd = dataOffset + compressedSize;
-  if (dataOffset > localBoundary || dataEnd > localBoundary)
-    throw new Error("candidate archive entry exceeds its local data boundary");
+  const { dataOffset, dataEnd } = readLocalZipEntry(bytes, {
+    centralName,
+    localOffset,
+    compressedSize,
+    localBoundary,
+  });
   return {
     name,
     method,

@@ -1,17 +1,18 @@
-import path from "node:path";
 import { default as defaultNotifyConductor } from "../discord-notifier/notify.mjs";
 import { default as defaultRun } from "../lib/run.mjs";
 import { repoRoot } from "../lib/values.mjs";
+import resolveConductorPath from "./service/conductor-path.mjs";
 
 export default async function runConductorService(overrides = {}) {
   const processContext = overrides.process || process;
   const consoleContext = overrides.console || console;
   const run = overrides.run || defaultRun;
   const notifyConductor = overrides.notifyConductor || defaultNotifyConductor;
-  const conductor =
-    overrides.conductor ||
-    processContext.env.CONDUCTOR_SERVICE_CONDUCTOR ||
-    path.join(repoRoot, "bin/conductor.mjs");
+  const conductor = resolveConductorPath({
+    override: overrides.conductor,
+    environment: processContext.env,
+    root: repoRoot,
+  });
   let phase = "dry-run";
 
   try {

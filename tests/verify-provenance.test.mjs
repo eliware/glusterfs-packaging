@@ -30,6 +30,10 @@ const makeFixture = ({ filePath = "package.rpm", contents = Buffer.from("package
   return { directory, files, readFile, stat, realpath: jest.fn(async (file) => file) };
 };
 
+test("uses default verifier dependencies when loading a missing directory", async () => {
+  await expect(verifyProvenance("/missing-provenance-directory")).rejects.toThrow();
+});
+
 test("verifies payload hashes, checksums, and the detached signature", async () => {
   const fixture = makeFixture();
   const run = jest.fn(async () => {});
@@ -82,13 +86,6 @@ test("rejects an asset path that resolves through a symlink outside provenance",
 });
 
 test("rejects an absent directory, malformed checksum, and invalid paths", async () => {
-  const originalArgv = process.argv;
-  process.argv = ["node", "verify-provenance.mjs"];
-  try {
-    await expect(verifyProvenance()).rejects.toThrow("usage: verify-provenance.mjs PROVENANCE_DIR");
-  } finally {
-    process.argv = originalArgv;
-  }
   const malformed = makeFixture();
   malformed.files.set(path.join(malformed.directory, "checksums.sha256"), "bad line\n");
   await expect(

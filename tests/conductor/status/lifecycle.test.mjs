@@ -2,7 +2,7 @@ import { afterEach, beforeEach, test, expect, jest } from "@jest/globals";
 import path from "node:path";
 
 const files = new Map();
-const directories = new Set(["/status", "C:\\status"]);
+const directories = new Set(["/status"]);
 const fs = {
   readdir: jest.fn(async (directory) => {
     if (!directories.has(String(directory))) throw new Error("missing directory");
@@ -24,7 +24,7 @@ const fs = {
 jest.unstable_mockModule("node:fs/promises", () => fs);
 const { default: createConductorStatusLifecycle } =
   await import("../../../src/conductor/status/lifecycle.mjs");
-const root = "C:\\status";
+const root = "/status";
 
 beforeEach(() => {
   files.clear();

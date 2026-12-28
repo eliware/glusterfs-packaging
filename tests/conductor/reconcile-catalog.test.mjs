@@ -1,16 +1,11 @@
-import { test, expect, jest } from "@jest/globals";
-import path from "node:path";
+import { afterAll, test, expect, jest } from "@jest/globals";
 import reconcileCatalog from "../../src/conductor/reconcile-catalog.mjs";
 import { PACKAGE_CHECKS } from "../../src/validation-schema/checks.mjs";
 
 jest.useFakeTimers();
 jest.setSystemTime(new Date("2026-01-01T00:00:00.000Z"));
+afterAll(() => jest.useRealTimers());
 const root = "/publish";
-const files = [
-  "el10/x86_64/stable/validation.json",
-  "debian/bookworm/amd64/stable/validation.json",
-  "ubuntu/noble/amd64/stable/validation.json",
-];
 const passed = {
   checks: Object.fromEntries(PACKAGE_CHECKS.map((check) => [check, { status: "passed" }])),
   repository_integrity: { status: "passed" },
@@ -32,10 +27,9 @@ const current = {
   distributions: passed.distributions,
 };
 const makeRead =
-  ({ missing = false, matches = false, failed = false, noDistributions = false } = {}) =>
+  ({ matches = false, failed = false, noDistributions = false } = {}) =>
   async (file) => {
     if (file.endsWith("validation.json")) {
-      if (missing && file === path.join(root, files[2])) throw new Error("missing");
       return JSON.stringify(
         failed
           ? { ...passed, repository_integrity: { status: "failed" }, distributions: [] }
@@ -49,13 +43,15 @@ const makeRead =
     return JSON.stringify(matches ? { validation: current } : {});
   };
 
-test("defers reconciliation when an input validation is missing", async () => {
+test("defers when the coordinator cannot load its inputs", async () => {
   const log = jest.fn();
   await expect(
     reconcileCatalog({
       publicationRoot: root,
       metadataVersion: 1,
-      readFile: makeRead({ missing: true }),
+      readFile: async () => {
+        throw new Error("missing");
+      },
       atomicWrite: jest.fn(),
       log,
     }),

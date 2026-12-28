@@ -1,33 +1,34 @@
-import path from "node:path";
 import { expect, jest, test } from "@jest/globals";
-import updateCandidateValidation from "../../../src/publish/package-candidate/validation.mjs";
+import preparePackageCandidate from "../../../src/publish/package-candidate/validation.mjs";
 
-test("updates validation and provenance together", async () => {
-  const input = {
-    validationFile: "validation",
+test("validates candidate data and prepares provenance arguments", async () => {
+  const assertRecord = jest.fn();
+  const markVerified = jest.fn((record) => ({ ...record, verified: true }));
+  const write = jest.fn(async () => {});
+  const has = jest.fn(async (file) => file.endsWith("validation.json"));
+  const read = jest.fn(async (file) =>
+    file.endsWith(".provenance-record.json")
+      ? JSON.stringify({ candidate: "candidate-1" })
+      : JSON.stringify({ checks: {}, distributions: [] }),
+  );
+  const result = await preparePackageCandidate({
     candidateRoot: "/candidate",
+    packageRoot: "/candidate/rpm",
     packageFormat: "rpm",
-    result: { validation: {} },
-    has: async () => true,
-    read: async (file) => (file === "validation" ? '{"status":"passed"}' : '{"candidate":"p1"}'),
-    write: jest.fn(),
-    assertRecord: jest.fn(),
-    markVerified: () => ({ verified: true }),
-  };
-  await updateCandidateValidation(input);
-  expect(input.result.validation).toEqual({ verified: true });
-  expect(input.write).toHaveBeenCalledWith(
-    path.join("/candidate", ".provenance-record.json"),
-    expect.stringContaining('"candidate": "p1"'),
+    result: { version: "27.0.0" },
+    root: "/repo",
+    has,
+    read,
+    write,
+    assertRecord,
+    markVerified,
+  });
+  expect(result.validationFile).toBe("/candidate/validation.json");
+  expect(result.provenanceArgs[0]).toBe("node");
+  expect(result.provenanceArgs[1][0]).toContain("write-package-provenance.mjs");
+  expect(assertRecord).toHaveBeenCalled();
+  expect(write).toHaveBeenCalledWith(
+    "/candidate/validation.json",
+    expect.stringContaining("verified"),
   );
-  expect(input.assertRecord).toHaveBeenCalledWith(
-    { status: "passed" },
-    { coreField: "package_core", label: "rpm package" },
-  );
-});
-
-test("leaves candidates without validation untouched", async () => {
-  const write = jest.fn();
-  await updateCandidateValidation({ has: async () => false, write });
-  expect(write).not.toHaveBeenCalled();
 });

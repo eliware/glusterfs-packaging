@@ -1,5 +1,5 @@
 import { expect, jest, test } from "@jest/globals";
-import readGhcrImages from "../../src/audit-ghcr-catalog/ghcr-images.mjs";
+import readGhcrImages from "../../../src/audit-ghcr-catalog/inputs/ghcr.mjs";
 
 test("queries tagged GHCR versions and parses the response", async () => {
   const runImpl = jest.fn(async () => ({ stdout: "latest\tsha256:abc\tnow\n" }));

@@ -1,6 +1,7 @@
 import path from "node:path";
 import createCatalogValidation from "./reconcile-catalog/validation.mjs";
 import catalogNeedsRepair from "./reconcile-catalog/needs-repair.mjs";
+import loadCatalogReconciliationInputs from "./reconcile-catalog/inputs.mjs";
 
 export default async function reconcileCatalog({
   publicationRoot,
@@ -9,20 +10,8 @@ export default async function reconcileCatalog({
   atomicWrite,
   log,
 }) {
-  const validationPaths = [
-    "el10/x86_64/stable/validation.json",
-    "debian/bookworm/amd64/stable/validation.json",
-    "ubuntu/noble/amd64/stable/validation.json",
-  ].map((relative) => path.join(publicationRoot, relative));
-  const validations = [];
-  for (const file of validationPaths) {
-    try {
-      validations.push(JSON.parse(await readFile(file, "utf8")));
-    } catch {
-      log("catalog reconciliation deferred", `missing ${file}`);
-      return false;
-    }
-  }
+  const validations = await loadCatalogReconciliationInputs({ publicationRoot, readFile, log });
+  if (!validations) return false;
   const validation = createCatalogValidation({ validations, metadataVersion });
   const catalogPath = path.join(publicationRoot, "metadata/catalog.json");
   const stablePath = path.join(publicationRoot, "metadata/stable.json");

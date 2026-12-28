@@ -1,6 +1,5 @@
 import { test, expect } from "@jest/globals";
-import method from "../../../../src/image/identifiers/image/reference.mjs";
 import { default as imageReference } from "../../../../src/image/identifiers/image/reference.mjs";
 
-test("exports image reference formatting through the public identifiers module", () =>
-  expect(imageReference).toBe(method));
+test("formats an immutable image reference from its tag", () =>
+  expect(imageReference("v27.0.0")).toBe("ghcr.io/eliware/centos10-gluster:v27.0.0"));

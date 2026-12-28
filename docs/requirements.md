@@ -29,5 +29,6 @@ Read [the pipeline guide](PIPELINE.md) for storage boundaries and recovery steps
 
 Use the local commands in [the usage guide](usage.md) for dry runs and one-off runs.
 Install RPM repository tools only when a local command requires them.
+Install Google Chrome for release cards. Set `CHROME_BIN` when its path differs from `/usr/bin/google-chrome`.
 Use Docker Engine for local image builds and package or image smoke checks.
 Keep local smoke credentials and inputs separate from scheduled release credentials.

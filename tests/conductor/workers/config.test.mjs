@@ -84,6 +84,19 @@ test("rejects duplicate or unsafe worker identities and endpoints", async () => 
   );
 });
 
+test("rejects endpoint and Lease conflicts in both directions", async () => {
+  await expect(
+    load([worker({ id: "buildkit-a" }), worker({ id: "buildkit-b", leaseName: "buildkit-b" })])
+      .promise,
+  ).rejects.toThrow("shares an endpoint with buildkit-a");
+  await expect(
+    load([
+      worker({ id: "buildkit-a" }),
+      worker({ id: "buildkit-b", endpoint: "tcp://buildkit-b.example.org:1234" }),
+    ]).promise,
+  ).rejects.toThrow("shares Lease packaging/buildkit-a with buildkit-a");
+});
+
 test("requires valid Lease time limits and readable absolute TLS file paths", async () => {
   await expect(load([worker({ leaseDurationSeconds: 2 })]).promise).rejects.toThrow(
     "invalid Lease duration",

@@ -112,10 +112,35 @@ test("stops a container smoke process after its time limit", async () => {
 
 test("uses a Kubernetes Job in the cluster", async () => {
   process.env.KUBERNETES_SERVICE_HOST = "cluster";
+  process.env.IMAGE_DISTRIBUTION = "debian";
+  process.env.CONDUCTOR_SMOKE_DISTRIBUTION = "debian";
   try {
     await runContainerProcess({ image: "example", script: "check" });
     expect(lifecycleJob).toHaveBeenCalledTimes(1);
   } finally {
     delete process.env.KUBERNETES_SERVICE_HOST;
+    delete process.env.IMAGE_DISTRIBUTION;
+    delete process.env.CONDUCTOR_SMOKE_DISTRIBUTION;
+  }
+});
+
+test.each([
+  [undefined, "debian"],
+  ["ubuntu", "debian"],
+])("rejects missing or conflicting Kubernetes Smoke-3 target %s", async (target, expected) => {
+  lifecycleJob.mockClear();
+  process.env.KUBERNETES_SERVICE_HOST = "cluster";
+  if (target === undefined) delete process.env.IMAGE_DISTRIBUTION;
+  else process.env.IMAGE_DISTRIBUTION = target;
+  process.env.CONDUCTOR_SMOKE_DISTRIBUTION = expected;
+  try {
+    expect(() => runContainerProcess({ image: "image", script: "check" })).toThrow(
+      "target distribution is missing or conflicting",
+    );
+    expect(lifecycleJob).not.toHaveBeenCalled();
+  } finally {
+    delete process.env.KUBERNETES_SERVICE_HOST;
+    delete process.env.IMAGE_DISTRIBUTION;
+    delete process.env.CONDUCTOR_SMOKE_DISTRIBUTION;
   }
 });

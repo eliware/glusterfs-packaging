@@ -49,6 +49,11 @@ test("resumes a matching Job after an uncertain create and rejects a conflicting
         "glusterfs.eliware.org/candidate-digest": options.candidateDigest,
         "glusterfs.eliware.org/source-commit": lane.sourceCommit,
         "glusterfs.eliware.org/run-id": options.runId,
+        "glusterfs.eliware.org/request-id": options.requestId,
+        "glusterfs.eliware.org/lane": lane.id,
+        "glusterfs.eliware.org/stage": "smoke-1",
+        "glusterfs.eliware.org/attempt": String(options.attempt),
+        "glusterfs.eliware.org/distribution": "epel10",
         "glusterfs.eliware.org/identity-key": createSmokeJobIdentity({
           runId: options.runId,
           lane,
@@ -137,7 +142,6 @@ test("rejects missing configuration and invalid node selectors", async () => {
     }),
   ).rejects.toThrow("must be a JSON object");
 });
-
 test("reports failed Jobs and still deletes the smoke Job", async () => {
   const input = {
     ...options,
@@ -169,7 +173,6 @@ test("rejects mismatched results", async () => {
   };
   await expect(runKubernetesSmokeJob(mismatch)).rejects.toThrow("did not complete");
 });
-
 test("reports cleanup errors and preserves earlier Job failures", async () => {
   const failed = {
     ...options,

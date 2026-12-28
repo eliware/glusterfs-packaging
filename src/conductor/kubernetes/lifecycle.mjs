@@ -33,6 +33,8 @@ export default async function runLifecycle(
     !sourceCommit
   )
     throw new Error("complete smoke identity environment is required");
+  if (!target || target !== environment.CONDUCTOR_SMOKE_DISTRIBUTION)
+    throw new Error("Smoke-3 target distribution is missing or conflicting");
   const workspaceRoot =
     environment.CONDUCTOR_WORKSPACE_ROOT || "/var/lib/gluster-packaging/workspaces";
   const smokeResultRoot =

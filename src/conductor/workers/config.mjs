@@ -21,6 +21,8 @@ export default async function loadBuildWorkers({ environment, readFile }) {
   if (!Array.isArray(workers) || workers.length === 0)
     throw new Error("build worker configuration must contain at least one worker");
   const ids = new Set();
+  const endpoints = new Map();
+  const leases = new Map();
   return Promise.all(
     workers.map(async (worker, index) => {
       if (!worker || typeof worker !== "object" || Array.isArray(worker))
@@ -45,10 +47,20 @@ export default async function loadBuildWorkers({ environment, readFile }) {
       }
       if (address.protocol !== "tcp:" || !address.hostname || !address.port)
         throw new Error(`build worker ${id} endpoint must be a TCP URL`);
+      const normalizedEndpoint = address.toString().replace(/\/$/, "");
       if (!/^[a-z0-9](?:[-a-z0-9.]*[a-z0-9])?$/.test(namespace))
         throw new Error(`build worker ${id} has an invalid Lease namespace`);
       if (!/^[a-z0-9](?:[-a-z0-9.]*[a-z0-9])?$/.test(leaseName))
         throw new Error(`build worker ${id} has an invalid Lease name`);
+      const leaseKey = `${namespace}/${leaseName}`;
+      if (endpoints.has(normalizedEndpoint))
+        throw new Error(
+          `build worker ${id} shares an endpoint with ${endpoints.get(normalizedEndpoint)}`,
+        );
+      if (leases.has(leaseKey))
+        throw new Error(`build worker ${id} shares Lease ${leaseKey} with ${leases.get(leaseKey)}`);
+      endpoints.set(normalizedEndpoint, id);
+      leases.set(leaseKey, id);
       if (!/^[a-z0-9](?:[-a-z0-9.]*[a-z0-9])?$/.test(serverName))
         throw new Error(`build worker ${id} has an invalid TLS server name`);
       const leaseDurationSeconds = Number(worker.leaseDurationSeconds);
@@ -81,7 +93,7 @@ export default async function loadBuildWorkers({ environment, readFile }) {
       }
       return {
         id,
-        endpoint: address.toString().replace(/\/$/, ""),
+        endpoint: normalizedEndpoint,
         namespace,
         leaseName,
         serverName,

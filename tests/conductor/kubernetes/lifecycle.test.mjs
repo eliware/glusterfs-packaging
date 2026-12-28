@@ -21,6 +21,7 @@ test.each([undefined, "[]"])("rejects invalid Smoke-3 expected labels: %s", asyn
     CONDUCTOR_SMOKE_ATTEMPT: "1",
     CONDUCTOR_SMOKE_STAGE: "smoke-3",
     CONDUCTOR_SMOKE_LANE: "rpm-stable",
+    CONDUCTOR_SMOKE_DISTRIBUTION: "test",
     CONDUCTOR_SOURCE_REVISION: "a".repeat(40),
   };
   if (labels !== undefined) environment.CONDUCTOR_SMOKE_EXPECTED_LABELS = labels;
@@ -30,6 +31,23 @@ test.each([undefined, "[]"])("rejects invalid Smoke-3 expected labels: %s", asyn
       { environment, read: async () => "token", stage: jest.fn() },
     ),
   ).rejects.toThrow(labels === undefined ? "labels are required" : "must be an object");
+});
+test("rejects a conflicting Smoke-3 target distribution", async () => {
+  const environment = {
+    CONDUCTOR_SMOKE_REQUEST_ID: "1234567890124",
+    CONDUCTOR_SMOKE_ATTEMPT: "1",
+    CONDUCTOR_SMOKE_STAGE: "smoke-3",
+    CONDUCTOR_SMOKE_LANE: "rpm-stable",
+    CONDUCTOR_SMOKE_DISTRIBUTION: "debian",
+    CONDUCTOR_SOURCE_REVISION: "a".repeat(40),
+    CONDUCTOR_SMOKE_EXPECTED_LABELS: "{}",
+  };
+  await expect(
+    lifecycle(
+      { runId: "one", target: "ubuntu" },
+      { environment, read: async () => "token", stage: jest.fn() },
+    ),
+  ).rejects.toThrow("target distribution is missing or conflicting");
 });
 test("stops before staging when the account file is unavailable", async () => {
   await expect(
@@ -41,6 +59,7 @@ test("stops before staging when the account file is unavailable", async () => {
           CONDUCTOR_SMOKE_ATTEMPT: "1",
           CONDUCTOR_SMOKE_STAGE: "smoke-2",
           CONDUCTOR_SMOKE_LANE: "rpm-stable",
+          CONDUCTOR_SMOKE_DISTRIBUTION: "test",
           CONDUCTOR_SOURCE_REVISION: "a".repeat(40),
         },
       },
@@ -64,6 +83,7 @@ test.each(["/packages", undefined])("isolates the smoke workspace for %s", async
   environment.CONDUCTOR_SMOKE_ATTEMPT = "2";
   environment.CONDUCTOR_SMOKE_STAGE = repoDir ? "smoke-2" : "smoke-3";
   environment.CONDUCTOR_SMOKE_LANE = "rpm-stable";
+  environment.CONDUCTOR_SMOKE_DISTRIBUTION = "test";
   environment.CONDUCTOR_SOURCE_REVISION = "a".repeat(40);
   if (!repoDir) environment.CONDUCTOR_SMOKE_EXPECTED_LABELS = JSON.stringify({ revision: "a" });
   const options = {

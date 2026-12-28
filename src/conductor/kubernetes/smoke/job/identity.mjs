@@ -58,6 +58,11 @@ export default function createSmokeJobIdentity(input) {
         annotations["glusterfs.eliware.org/candidate-digest"] === fields.candidateDigest &&
         annotations["glusterfs.eliware.org/source-commit"] === fields.sourceCommit &&
         annotations["glusterfs.eliware.org/run-id"] === fields.runId &&
+        annotations["glusterfs.eliware.org/request-id"] === fields.requestId &&
+        annotations["glusterfs.eliware.org/lane"] === fields.laneId &&
+        annotations["glusterfs.eliware.org/stage"] === fields.stage &&
+        annotations["glusterfs.eliware.org/attempt"] === String(fields.attempt) &&
+        annotations["glusterfs.eliware.org/distribution"] === fields.distribution &&
         annotations["glusterfs.eliware.org/identity-key"] === key
       );
     },

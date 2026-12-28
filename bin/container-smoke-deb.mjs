@@ -4,9 +4,9 @@ import recordContainerSmokeRun from "../src/package/smoke/container/runner.mjs";
 import recordContainerSmokeResult from "../src/package/smoke/container/record.mjs";
 import runContainerProcess from "../src/package/smoke/container/process.mjs";
 import createDebSmokeScript from "../src/package/smoke/container/scripts/deb.mjs";
+import createSmokePaths from "../src/package/smoke/paths.mjs";
 
-const smokeMount = "/" + ["tmp", "gluster-smoke"].join("/");
-const smokeBrick = "/" + ["var", "lib", "gluster", "smoke-brick"].join("/");
+const { mountRoot: smokeMount, brickRoot: smokeBrick } = createSmokePaths();
 const image = process.env.IMAGE || process.env.IMAGE_TAG;
 const distribution = process.env.DISTRIBUTION || "debian";
 const resultFile = process.env.CONTAINER_VALIDATION_FILE || "validation.json";

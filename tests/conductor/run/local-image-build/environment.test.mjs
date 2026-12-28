@@ -45,6 +45,7 @@ test("sets RPM build values and stable image aliases", () => {
     DOCKERFILE: path.join("repo", "containers/centos10-gluster.Dockerfile"),
     PACKAGE_FORMAT: "rpm",
     DISTRIBUTION: "centos",
+    IMAGE_DISTRIBUTION: "centos",
     VERSION: "16",
     BASE_IMAGE: "base:tag",
     BASE_IMAGE_DIGEST: "sha256:digest",

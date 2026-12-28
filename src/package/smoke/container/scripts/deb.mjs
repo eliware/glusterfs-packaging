@@ -6,7 +6,7 @@ apt-get update
 apt-get install -y --no-install-recommends procps
 dpkg-query --show glusterfs-client glusterfs-server
 gluster --version
-mkdir -p /run/gluster /var/log/gluster /var/lib/gluster/smoke-brick MOUNT_PATH
+mkdir -p /run/gluster /var/log/gluster "%BRICK_PATH%" MOUNT_PATH
 glusterd --no-daemon >/var/log/gluster/glusterd-smoke.log 2>&1 &
 daemon=$!
 cleanup() { set +e; umount MOUNT_PATH 2>/dev/null; gluster --mode=script volume stop smoke 2>/dev/null; gluster --mode=script volume delete smoke 2>/dev/null; kill $daemon 2>/dev/null; wait $daemon 2>/dev/null; }

@@ -31,6 +31,7 @@ export default function createImageBuildEnvironment({
           : path.join(repoRoot, "containers/centos10-gluster.Dockerfile"),
     PACKAGE_FORMAT: lane.format,
     DISTRIBUTION: distribution,
+    IMAGE_DISTRIBUTION: distribution,
     VERSION: lane.version,
     BASE_IMAGE: baseImages[baseKey],
     BASE_IMAGE_DIGEST: baseImageDigests[baseKey],

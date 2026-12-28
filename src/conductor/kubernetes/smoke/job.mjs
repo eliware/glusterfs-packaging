@@ -1,7 +1,6 @@
 import path from "node:path";
 import validateSmokeJobInput from "./input-validation.mjs";
 import validateSmokeEnvironment from "./job/environment.mjs";
-
 export default function createSmokeJob({
   name,
   namespace,
@@ -89,6 +88,7 @@ export default function createSmokeJob({
                 { name: "PACKAGE_DIR", value: "/candidate" },
                 { name: "SMOKE_RESULT", value: "/result/validation.json" },
                 { name: "SMOKE_BRICK_ROOT", value: "/scratch/bricks" },
+                { name: "SMOKE_MOUNT_ROOT", value: "/scratch/mounts" },
                 {
                   name: "SMOKE_DISTRIBUTION",
                   value:

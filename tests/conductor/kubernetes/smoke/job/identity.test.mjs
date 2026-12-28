@@ -29,6 +29,11 @@ test("creates a stable job name and matches its complete candidate identity", ()
           "glusterfs.eliware.org/candidate-digest": input.candidateDigest,
           "glusterfs.eliware.org/source-commit": input.lane.sourceCommit,
           "glusterfs.eliware.org/run-id": input.runId,
+          "glusterfs.eliware.org/request-id": input.requestId,
+          "glusterfs.eliware.org/lane": input.lane.id,
+          "glusterfs.eliware.org/stage": input.stage,
+          "glusterfs.eliware.org/attempt": String(input.attempt),
+          "glusterfs.eliware.org/distribution": input.lane.id,
           "glusterfs.eliware.org/identity-key": identity.key,
         },
       },
@@ -115,6 +120,11 @@ test.each([
     "glusterfs.eliware.org/candidate-digest": input.candidateDigest,
     "glusterfs.eliware.org/source-commit": input.lane.sourceCommit,
     "glusterfs.eliware.org/run-id": input.runId,
+    "glusterfs.eliware.org/request-id": input.requestId,
+    "glusterfs.eliware.org/lane": input.lane.id,
+    "glusterfs.eliware.org/stage": input.stage,
+    "glusterfs.eliware.org/attempt": String(input.attempt),
+    "glusterfs.eliware.org/distribution": input.lane.id,
     "glusterfs.eliware.org/identity-key": identity.key,
   };
   labels[`glusterfs.eliware.org/${field}`] = value;
@@ -125,6 +135,11 @@ test.each([
   ["candidate-digest", "different"],
   ["source-commit", "different"],
   ["run-id", "different"],
+  ["request-id", "different"],
+  ["lane", "different"],
+  ["stage", "different"],
+  ["attempt", "different"],
+  ["distribution", "different"],
   ["identity-key", "different"],
 ])("rejects a Job with a different %s annotation", (field, value) => {
   const identity = createSmokeJobIdentity(input);
@@ -139,6 +154,11 @@ test.each([
     "glusterfs.eliware.org/candidate-digest": input.candidateDigest,
     "glusterfs.eliware.org/source-commit": input.lane.sourceCommit,
     "glusterfs.eliware.org/run-id": input.runId,
+    "glusterfs.eliware.org/request-id": input.requestId,
+    "glusterfs.eliware.org/lane": input.lane.id,
+    "glusterfs.eliware.org/stage": input.stage,
+    "glusterfs.eliware.org/attempt": String(input.attempt),
+    "glusterfs.eliware.org/distribution": input.lane.id,
     "glusterfs.eliware.org/identity-key": identity.key,
   };
   annotations[`glusterfs.eliware.org/${field}`] = value;

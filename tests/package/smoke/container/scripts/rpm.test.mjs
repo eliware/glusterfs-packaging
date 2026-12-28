@@ -2,8 +2,8 @@ import { test, expect } from "@jest/globals";
 import createRpmSmokeScript from "../../../../../src/package/smoke/container/scripts/rpm.mjs";
 
 test("builds the RPM smoke workload with configured mount paths", () => {
-  const smokeMount = "/" + ["tmp", "smoke"].join("/");
-  const smokeBrick = "/" + ["var", "lib", "brick"].join("/");
+  const smokeMount = "/scratch/mounts";
+  const smokeBrick = "/scratch/bricks";
   const script = createRpmSmokeScript({ smokeMount, smokeBrick });
   expect(script).toContain("rpm -q glusterfs glusterfs-server glusterfs-selinux");
   expect(script).toContain(

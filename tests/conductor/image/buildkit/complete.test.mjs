@@ -2,8 +2,35 @@ import { test, expect, jest } from "@jest/globals";
 import completeImageBuild from "../../../../src/conductor/image/buildkit/complete.mjs";
 
 const digest = `sha256:${"a".repeat(64)}`;
+const validationFor = ({ attempt = 1, digestValue = digest, failed = false } = {}) => ({
+  run_id: "run-1",
+  checks: Object.fromEntries(
+    [
+      "install",
+      "cli_available",
+      "volume_create_mount",
+      "file_lifecycle",
+      "volume_unmount_delete",
+      "service_shutdown",
+      "image_labels",
+    ].map((name) => [name, { status: failed && name === "file_lifecycle" ? "failed" : "passed" }]),
+  ),
+  distributions: [
+    { id: "debian-bookworm", container_core: { status: failed ? "failed" : "passed" } },
+  ],
+  smoke_identity: {
+    run_id: "run-1",
+    lane: "debian-stable",
+    request_id: "1234567890124",
+    attempt,
+    distribution: "debian",
+    stage: "smoke-3",
+    source_commit: "b".repeat(40),
+    candidate_digest: digestValue,
+  },
+});
 const input = (overrides = {}) => ({
-  lane: { id: "debian-stable", format: "deb" },
+  lane: { id: "debian-stable", format: "deb", sourceCommit: "b".repeat(40) },
   distribution: "debian",
   fields: {
     image_tag: "ghcr.io/eliware/gluster-debian:27.0.0",
@@ -23,11 +50,12 @@ const input = (overrides = {}) => ({
   imageResultFile: "/work/image.json",
   imageBuildLog: "/work/image.log",
   requestId: "1234567890124",
+  attempt: 1,
   build: { provider: "buildkit", manifest_digest: digest },
   output: "/work/image.oci.tar",
   proofDirectory: "/work/proof",
   proofFiles: { proofPath: "/work/proof/build.json", signaturePath: "/work/proof/build.json.asc" },
-  validation: { status: "passed" },
+  validation: validationFor(),
   source: "oci-archive:/work/image.oci.tar:latest",
   sourceImage: { digest },
   labels: { version: "27.0.0" },
@@ -80,4 +108,16 @@ test("writes local validation without publishing", async () => {
     values.imageResultFile,
     expect.stringContaining('"digest": "local"'),
   );
+});
+
+test.each([
+  [validationFor({ failed: true }), "validation check failed"],
+  [validationFor({ attempt: 2 }), "matching Smoke-3 proof"],
+  [validationFor({ digestValue: `sha256:${"d".repeat(64)}` }), "matching Smoke-3 proof"],
+  [undefined, "validation record is missing"],
+])("rejects invalid Smoke-3 proof before publication", async (validation, message) => {
+  const values = input({ validation });
+  await expect(completeImageBuild(values)).rejects.toThrow(message);
+  expect(values.publishImage).not.toHaveBeenCalled();
+  expect(values.writeFile).not.toHaveBeenCalled();
 });

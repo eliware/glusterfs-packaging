@@ -65,6 +65,31 @@ test("selects the matching Debian or Ubuntu build configuration", async () => {
   }
 });
 
+test("includes the required patch from the conductor image for every package lane", async () => {
+  const lanes = [
+    { format: "rpm", distribution: "centos-stream" },
+    { format: "rpm", distribution: "rocky" },
+    { format: "rpm", distribution: "alma" },
+    { format: "rpm", distribution: "oracle" },
+    { format: "deb", distribution: "debian", suite: "bookworm" },
+    { format: "deb", distribution: "ubuntu", suite: "noble" },
+  ];
+  for (const lane of lanes) {
+    const copied = [];
+    await createPackageBuildContext(
+      createInput({
+        sourceRoot: "/app",
+        lane,
+        cp: jest.fn(async (...args) => copied.push(args)),
+        exists: jest.fn(async () => true),
+      }),
+    );
+    expect(copied.map(([source]) => path.relative("/app", source))).toContain(
+      "patches/python312-version-detection.patch",
+    );
+  }
+});
+
 test("rejects unsafe paths, unsupported lanes, and missing inputs before copying", async () => {
   await expect(createPackageBuildContext(createInput({ sourceRoot: "relative" }))).rejects.toThrow(
     "paths must be absolute",

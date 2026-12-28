@@ -81,6 +81,8 @@ test("supports direct shell smoke stages for each package target", () => {
   expect(container.command).toEqual(["bash", "-euc"]);
   expect(container.args).toEqual(["install and verify"]);
   expect(container.env).toContainEqual({ name: "SMOKE_DISTRIBUTION", value: "debian-bookworm" });
+  expect(container.env).toContainEqual({ name: "SMOKE_BRICK_ROOT", value: "/scratch/bricks" });
+  expect(container.env).toContainEqual({ name: "SMOKE_MOUNT_ROOT", value: "/scratch/mounts" });
   expect(container.env).toContainEqual({ name: "SIGNED_CANDIDATE", value: "true" });
   expect(job.metadata.labels["glusterfs.eliware.org/stage"]).toBe("smoke-2-debian-bookworm");
 });

@@ -11,14 +11,18 @@ export default function runContainerProcess({
   onStdout,
   onStderr,
 }) {
-  if (process.env.KUBERNETES_SERVICE_HOST)
+  if (process.env.KUBERNETES_SERVICE_HOST) {
+    const target = process.env.IMAGE_DISTRIBUTION;
+    if (!target || target !== process.env.CONDUCTOR_SMOKE_DISTRIBUTION)
+      throw new Error("Smoke-3 target distribution is missing or conflicting");
     return runLifecycle({
       image,
       script,
       format: process.env.PACKAGE_FORMAT,
-      target: process.env.IMAGE_DISTRIBUTION,
+      target,
       runId: process.env.CONDUCTOR_RUN_ID,
     });
+  }
   return new Promise((resolve) => {
     const child = spawn(
       runtime,

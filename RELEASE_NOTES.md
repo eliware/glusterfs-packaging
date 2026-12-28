@@ -54,6 +54,12 @@
 
 ### Fixed
 
+- Include the required Python patch in the conductor image so package build contexts work in all six lanes.
+- Pass and verify the exact target OS ID through every Smoke-3 launcher.
+- Require a new passing Smoke-3 record for the exact image request, retry number, target, and digest before publication.
+- Preserve image request identity across retries and reject incomplete Kubernetes Job identity annotations.
+- Keep FUSE paths under `/scratch` for Kubernetes smoke Jobs.
+- Reject BuildKit worker configurations that give one endpoint or Lease to multiple workers.
 - Reject invalid repository backup retry counts.
 - Remove stale files when staging package source workspaces.
 - Remove an acquired Kubernetes Lease when renewal setup fails.

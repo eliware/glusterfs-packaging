@@ -1,10 +1,13 @@
 import path from "node:path";
-import createImageBuildArguments from "../../image/buildkit/arguments.mjs";
 import publishOciImage from "../../image/publish-oci.mjs";
-import expectedImageLabels from "../../image/expected-labels.mjs";
-import createImageBuildProof from "../../image/buildkit/proof.mjs";
 import completeImageBuild from "../../image/buildkit/complete.mjs";
-import exportOciImage from "./export.mjs";
+import loadImageBuildIdentity from "./buildkit/identity.mjs";
+import runImageSmoke from "./buildkit/smoke.mjs";
+import createSignedImageBuildProof from "./buildkit/proof.mjs";
+import exportImageCandidate from "./buildkit/export-candidate.mjs";
+import createImageBuildPaths from "./buildkit/paths.mjs";
+import isImageBuildRetrySafe from "./buildkit/retry-safe.mjs";
+
 export default async function runBuildKitImage({
   lane,
   distribution,
@@ -31,12 +34,26 @@ export default async function runBuildKitImage({
   skipPublication,
   signal,
 }) {
-  const requestId = createRequestId();
-  if (!/^\d+$/.test(requestId || "")) throw new Error("image request ID must be decimal");
-  const output = path.join(workspaceRoot, runId, lane.id, "image-exports", `${requestId}.oci.tar`);
+  const { requestId, attempt } = await loadImageBuildIdentity({
+    file: `${imageResultFile}.request.json`,
+    runId,
+    lane: lane.id,
+    distribution,
+    createRequestId,
+    exists,
+    readFile,
+    writeFile,
+    beforeRetry: (previous) =>
+      isImageBuildRetrySafe(previous, { workspaceRoot, runId, lane: lane.id, exists }),
+  });
+  const { output, contextRoot, proofDirectory } = createImageBuildPaths({
+    workspaceRoot,
+    runId,
+    lane: lane.id,
+    requestId,
+    attempt,
+  });
   if (await exists(output)) throw new Error(`${lane.id}/${distribution} OCI export needs recovery`);
-  const contextRoot = path.join(workspaceRoot, runId, lane.id, "image-contexts", requestId);
-  const proofDirectory = path.join(workspaceRoot, runId, lane.id, "image-proofs", requestId);
   if (await exists(proofDirectory))
     throw new Error(`${lane.id}/${distribution} image proof needs recovery`);
   const context = await createImageBuildContext({
@@ -48,68 +65,64 @@ export default async function runBuildKitImage({
     packageSigningKeyRoot: fields.package_signing_key_root,
   });
   await mkdir(path.dirname(output), { recursive: true });
-  const source = `oci-archive:${output}:latest`;
-  const labels = expectedImageLabels({ lane, distribution, fields });
-  const buildArgs = createImageBuildArguments({ lane, distribution, fields });
-  const { worker, image: sourceImage } = await exportOciImage({
+  const {
+    worker,
+    image: sourceImage,
+    source,
+    labels,
+    buildArgs,
+  } = await exportImageCandidate({
     lane,
+    distribution,
+    fields,
     requestId,
     signal,
     reserveBuildWorker,
     runBuildctl,
     context,
     output,
-    source,
-    buildArgs,
     logFile: imageBuildLog,
-    expectedLabels: labels,
     run,
     rm,
   });
   await mkdir(proofDirectory, { recursive: true });
-  const build = await createImageBuildProof({
+  const { proof: build, files: proofFiles } = await createSignedImageBuildProof({
     requestId,
-    attempt: 1,
+    attempt,
     lane,
     distribution,
     fields,
-    builderDigest: worker.builderDigest,
+    worker,
     buildArgs,
     output,
     logFile: imageBuildLog,
-    manifestDigest: sourceImage.digest,
-    read: readFile,
-    write: writeFile,
+    digest: sourceImage.digest,
+    proofDirectory,
+    environment: smokeEnvironment,
+    readFile,
+    writeFile,
     openFile,
-  });
-  const proofFiles = await signBuildProof({
-    candidateDir: proofDirectory,
-    proof: build,
-    format: lane.format,
-    env: (name, fallback = "") => smokeEnvironment[name] ?? fallback,
     run,
+    signBuildProof,
+    verifyBuildProof,
+  });
+  const validation = await runImageSmoke({
+    runId,
+    lane,
+    distribution,
+    environment: smokeEnvironment,
+    repoRoot,
+    imageResultFile,
+    requestId,
+    attempt,
+    source,
+    digest: sourceImage.digest,
+    signal,
+    run,
+    rm,
+    readFile,
     writeFile,
   });
-  await verifyBuildProof({ candidateDir: proofDirectory, run });
-  const validationFile = `${imageResultFile}.validation.json`;
-  const smokeScript = path.join(
-    repoRoot,
-    lane.format === "deb" ? "bin/container-smoke-deb.mjs" : "bin/container-smoke.mjs",
-  );
-  await run("node", [smokeScript], {
-    capture: true,
-    env: {
-      ...smokeEnvironment,
-      CONDUCTOR_SMOKE_REQUEST_ID: requestId,
-      CONDUCTOR_SMOKE_ATTEMPT: "1",
-      IMAGE: source,
-      IMAGE_TAG: source,
-      CONTAINER_VALIDATION_FILE: validationFile,
-      PUBLISH_IMAGE: "0",
-    },
-    signal,
-  });
-  const validation = JSON.parse(await readFile(validationFile, "utf8"));
   return completeImageBuild({
     lane,
     distribution,
@@ -118,6 +131,7 @@ export default async function runBuildKitImage({
     imageResultFile,
     imageBuildLog,
     requestId,
+    attempt,
     build,
     output,
     proofDirectory,

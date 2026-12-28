@@ -3,7 +3,7 @@ export default function createRpmSmokeScript({ smokeMount, smokeBrick }) {
     "set -euo pipefail",
     "rpm -q glusterfs glusterfs-server glusterfs-selinux",
     "gluster --version",
-    "mkdir -p /var/lib/gluster/smoke-brick MOUNT_PATH",
+    'mkdir -p "%BRICK_PATH%" MOUNT_PATH',
     "glusterd --no-daemon --pid-file=/run/glusterd-smoke.pid >/tmp/glusterd-smoke.log 2>&1 &",
     "daemon=$!",
     "trap 'kill $daemon 2>/dev/null || true' EXIT",

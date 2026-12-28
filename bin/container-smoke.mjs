@@ -3,9 +3,9 @@ import { writeFile } from "node:fs/promises";
 import recordRpmContainerSmokeRun from "../src/package/smoke/container/rpm-runner.mjs";
 import runContainerProcess from "../src/package/smoke/container/process.mjs";
 import createRpmSmokeScript from "../src/package/smoke/container/scripts/rpm.mjs";
+import createSmokePaths from "../src/package/smoke/paths.mjs";
 
-const smokeMount = "/" + ["tmp", "gluster-smoke"].join("/");
-const smokeBrick = "/" + ["var", "lib", "gluster", "smoke-brick"].join("/");
+const { mountRoot: smokeMount, brickRoot: smokeBrick } = createSmokePaths();
 const image = process.env.IMAGE_TAG;
 const resultFile = process.env.CONTAINER_VALIDATION_FILE || "validation.json";
 const distribution = process.env.IMAGE_DISTRIBUTION || "centos-stream";

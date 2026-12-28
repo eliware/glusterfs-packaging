@@ -2,6 +2,7 @@ import { expect, jest, test } from "@jest/globals";
 import { Readable } from "node:stream";
 import runBuildKitImage from "../../../../src/conductor/run/image/buildkit.mjs";
 import expectedImageLabels from "../../../../src/conductor/image/expected-labels.mjs";
+import { CONTAINER_CHECKS } from "../../../../src/validation-schema/checks.mjs";
 
 const digest = `sha256:${"a".repeat(64)}`;
 const lane = {
@@ -43,9 +44,30 @@ const createInput = (overrides = {}) => {
     distribution: overrides.distribution || "debian",
     fields: overrides.fields || fields,
   });
+  const runId = overrides.runId || "1234567890123";
+  const target = overrides.distribution || "debian";
   const run = jest.fn(async (command, args, options) => {
     if (command === "node") {
-      files.set(options.env.CONTAINER_VALIDATION_FILE, Buffer.from('{"status":"passed"}'));
+      const smokeDistribution = {
+        "centos-stream": "centos-stream-10",
+        rocky: "rocky-10",
+        alma: "almalinux-10",
+        oracle: "oracle-linux-10",
+        debian: "debian-bookworm",
+        ubuntu: "ubuntu-noble",
+      }[target];
+      files.set(
+        options.env.CONTAINER_VALIDATION_FILE,
+        Buffer.from(
+          JSON.stringify({
+            run_id: runId,
+            checks: Object.fromEntries(
+              CONTAINER_CHECKS.map((name) => [name, { status: "passed" }]),
+            ),
+            distributions: [{ id: smokeDistribution, container_core: { status: "passed" } }],
+          }),
+        ),
+      );
       return { stdout: "smoke passed" };
     }
     if (args[0] === "copy") return { stdout: "" };
@@ -61,7 +83,7 @@ const createInput = (overrides = {}) => {
     distribution: "debian",
     fields,
     repoRoot: "/repo",
-    runId: "1234567890123",
+    runId,
     workspaceRoot: "/workspace",
     imageResultFile: "/workspace/123/debian/image.json",
     imageBuildLog: "/workspace/123/debian/image.log",
@@ -110,7 +132,7 @@ test("builds an isolated OCI image, runs Smoke-3, and publishes by verified dige
   const result = await runBuildKitImage(input);
   expect(input.runBuildctl).toHaveBeenCalledWith(
     expect.objectContaining({
-      output: "/workspace/1234567890123/debian-stable/image-exports/1234567890124.oci.tar",
+      output: "/workspace/1234567890123/debian-stable/image/exports/1234567890124-1.oci.tar",
       outputType: "oci",
       namedContexts: expect.arrayContaining([
         { name: "package-repository", path: "/published/deb" },
@@ -121,7 +143,7 @@ test("builds an isolated OCI image, runs Smoke-3, and publishes by verified dige
   expect(input.worker.abandon).not.toHaveBeenCalled();
   expect(input.signBuildProof).toHaveBeenCalledWith(
     expect.objectContaining({
-      candidateDir: "/workspace/1234567890123/debian-stable/image-proofs/1234567890124",
+      candidateDir: "/workspace/1234567890123/debian-stable/image/proofs/1234567890124/1",
       proof: expect.objectContaining({
         provider: "buildkit",
         request_id: "1234567890124",
@@ -138,8 +160,10 @@ test("builds an isolated OCI image, runs Smoke-3, and publishes by verified dige
       env: expect.objectContaining({
         CONDUCTOR_SMOKE_REQUEST_ID: "1234567890124",
         CONDUCTOR_SMOKE_ATTEMPT: "1",
+        CONDUCTOR_SMOKE_DISTRIBUTION: "debian",
+        IMAGE_DISTRIBUTION: "debian",
         IMAGE:
-          "oci-archive:/workspace/1234567890123/debian-stable/image-exports/1234567890124.oci.tar:latest",
+          "oci-archive:/workspace/1234567890123/debian-stable/image/exports/1234567890124-1.oci.tar:latest",
       }),
     }),
   );
@@ -170,6 +194,25 @@ test("keeps dry publication local and selects the RPM smoke script", async () =>
   );
 });
 
+test("reuses the request ID and increments the attempt after an image build retry", async () => {
+  const input = createInput({ exists: async (file) => input.files.has(file) });
+  await runBuildKitImage(input);
+  input.runBuildctl.mockClear();
+  input.signBuildProof.mockClear();
+  input.run.mockClear();
+  await runBuildKitImage(input);
+  expect(input.signBuildProof).toHaveBeenCalledWith(
+    expect.objectContaining({
+      proof: expect.objectContaining({ request_id: "1234567890124", attempt: 2 }),
+      candidateDir: "/workspace/1234567890123/debian-stable/image/proofs/1234567890124/2",
+    }),
+  );
+  expect(input.run.mock.calls.find(([command]) => command === "node")[2].env).toMatchObject({
+    CONDUCTOR_SMOKE_REQUEST_ID: "1234567890124",
+    CONDUCTOR_SMOKE_ATTEMPT: "2",
+  });
+});
+
 test("rejects invalid request, stale output, and failed BuildKit export", async () => {
   await expect(runBuildKitImage(createInput({ createRequestId: () => "uuid" }))).rejects.toThrow(
     "request ID must be decimal",
@@ -177,9 +220,11 @@ test("rejects invalid request, stale output, and failed BuildKit export", async 
   await expect(runBuildKitImage(createInput({ createRequestId: () => undefined }))).rejects.toThrow(
     "request ID must be decimal",
   );
-  const stale = createInput({ exists: async () => true });
+  const stale = createInput({
+    exists: async (file) => file.endsWith("1234567890124-1.oci.tar"),
+  });
   await expect(runBuildKitImage(stale)).rejects.toThrow("needs recovery");
-  const staleProof = createInput({ exists: async (file) => file.includes("image-proofs") });
+  const staleProof = createInput({ exists: async (file) => file.includes("image/proofs") });
   await expect(runBuildKitImage(staleProof)).rejects.toThrow("image proof needs recovery");
   const failed = createInput({
     runBuildctl: async () => {
@@ -192,7 +237,7 @@ test("rejects invalid request, stale output, and failed BuildKit export", async 
   );
   expect(failed.worker.release).not.toHaveBeenCalled();
   expect(failed.rm).toHaveBeenCalledWith(
-    "/workspace/1234567890123/debian-stable/image-exports/1234567890124.oci.tar",
+    "/workspace/1234567890123/debian-stable/image/exports/1234567890124-1.oci.tar",
     { force: true },
   );
 });

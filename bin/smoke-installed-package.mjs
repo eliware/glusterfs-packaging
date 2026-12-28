@@ -8,12 +8,14 @@ import { default as runInteractive } from "../src/lib/run-interactive.mjs";
 import writePackageSmokeValidation from "../src/package/smoke/validation.mjs";
 import installSmokePackages from "../src/package/smoke/installed/installer.mjs";
 import runInstalledPackageLifecycle from "../src/package/smoke/installed/lifecycle.mjs";
+import createSmokePaths from "../src/package/smoke/paths.mjs";
 
-const smokeMount = "/tmp/gluster-smoke";
+const smokePaths = createSmokePaths();
+const smokeMount = env("SMOKE_MOUNT_ROOT", smokePaths.mountRoot);
 const format = env("PACKAGE_FORMAT");
 const packageDir = env("PACKAGE_DIR");
 const resultFile = env("SMOKE_RESULT", path.join(repoRoot, "validation.json"));
-const smokeBrickRoot = env("SMOKE_BRICK_ROOT", "/var/lib/gluster-smoke/brick");
+const smokeBrickRoot = env("SMOKE_BRICK_ROOT", smokePaths.brickRoot);
 const distribution = env(
   "SMOKE_DISTRIBUTION",
   format === "rpm" ? "centos-stream-10" : "debian-bookworm",

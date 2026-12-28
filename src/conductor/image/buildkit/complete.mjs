@@ -1,3 +1,5 @@
+import assertValidationRecord from "../../../validation-schema/assert-record.mjs";
+
 export default async function completeImageBuild({
   lane,
   distribution,
@@ -6,6 +8,7 @@ export default async function completeImageBuild({
   imageResultFile,
   imageBuildLog,
   requestId,
+  attempt,
   build,
   output,
   proofDirectory,
@@ -20,6 +23,25 @@ export default async function completeImageBuild({
   run,
   writeFile,
 }) {
+  const expectedSmokeIdentity = {
+    run_id: runId,
+    lane: lane.id,
+    request_id: requestId,
+    attempt,
+    distribution,
+    stage: "smoke-3",
+    source_commit: lane.sourceCommit,
+    candidate_digest: sourceImage.digest,
+  };
+  assertValidationRecord(validation, {
+    coreField: "container_core",
+    label: `${lane.id}/${distribution} Smoke-3`,
+  });
+  if (
+    !validation.smoke_identity ||
+    JSON.stringify(validation.smoke_identity) !== JSON.stringify(expectedSmokeIdentity)
+  )
+    throw new Error(`${lane.id}/${distribution} image publication requires matching Smoke-3 proof`);
   const result = {
     image: fields.image_tag,
     digest: skipPublication ? "local" : sourceImage.digest,
@@ -29,7 +51,7 @@ export default async function completeImageBuild({
     package_candidate: fields.package_candidate,
     package_provenance: fields.package_provenance,
     request_id: requestId,
-    attempt: 1,
+    attempt,
     build,
     image_export_file: output,
     build_proof_dir: proofDirectory,

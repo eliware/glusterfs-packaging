@@ -35,6 +35,7 @@ COPY src/ ./src/
 COPY config/ ./config/
 COPY docs/ ./docs/
 COPY templates/ ./templates/
+COPY patches/ ./patches/
 RUN mkdir -p /var/lib/gluster-packaging/conductor \
     /var/lib/gluster-packaging/workspaces \
     /var/lib/gluster-packaging/smoke-results \

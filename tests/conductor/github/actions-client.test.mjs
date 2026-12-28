@@ -106,7 +106,10 @@ test("does not send the GitHub token to an artifact redirect origin", async () =
     .mockResolvedValueOnce({
       ok: false,
       status: 302,
-      headers: { get: (name) => (name === "location" ? "https://assets.example/file.zip" : null) },
+      headers: {
+        get: (name) =>
+          name === "location" ? "https://release-assets.githubusercontent.com/file.zip" : null,
+      },
     })
     .mockResolvedValueOnce(jsonResponse({ sha: workflowRevision }));
   const client = setup(fetchObject);
@@ -153,7 +156,10 @@ test("restores API authorization after a redirect returns to GitHub", async () =
     .mockResolvedValueOnce({
       ok: false,
       status: 302,
-      headers: { get: (name) => (name === "location" ? "https://assets.example/file" : null) },
+      headers: {
+        get: (name) =>
+          name === "location" ? "https://release-assets.githubusercontent.com/file" : null,
+      },
     })
     .mockResolvedValueOnce({
       ok: false,
@@ -167,6 +173,18 @@ test("restores API authorization after a redirect returns to GitHub", async () =
     undefined,
     "Bearer test-token",
   ]);
+});
+
+test("rejects cross-origin redirects to untrusted HTTPS hosts", async () => {
+  const fetchObject = jest.fn(async () => ({
+    ok: false,
+    status: 302,
+    headers: { get: (name) => (name === "location" ? "https://127.0.0.1/private" : null) },
+  }));
+  await expect(setup(fetchObject).resolveWorkflowRevision("main")).rejects.toThrow(
+    "untrusted host",
+  );
+  expect(fetchObject).toHaveBeenCalledTimes(1);
 });
 
 test("rejects redirects that downgrade to HTTP", async () => {
@@ -185,7 +203,10 @@ test("rejects a cross-origin redirect for a workflow dispatch body", async () =>
   const fetchObject = jest.fn(async () => ({
     ok: false,
     status: 302,
-    headers: { get: (name) => (name === "location" ? "https://relay.example/dispatch" : null) },
+    headers: {
+      get: (name) =>
+        name === "location" ? "https://release-assets.githubusercontent.com/dispatch" : null,
+    },
   }));
   await expect(
     setup(fetchObject).dispatch({

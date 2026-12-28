@@ -36,11 +36,17 @@ export default function createActionsClient({
         throw new Error("GitHub Actions request returned an invalid redirect");
       target = new URL(location, target);
       if (target.protocol !== "https:") throw new Error("GitHub Actions redirects must use HTTPS");
+      const allowedRedirectHost =
+        target.origin === apiOrigin ||
+        ["github.com", "githubusercontent.com", "blob.core.windows.net"].some(
+          (domain) => target.hostname === domain || target.hostname.endsWith(`.${domain}`),
+        );
       if (
         target.origin !== apiOrigin &&
         !["GET", "HEAD"].includes(String(options.method || "GET").toUpperCase())
       )
         throw new Error("GitHub Actions requests with a body cannot redirect outside the API");
+      if (!allowedRedirectHost) throw new Error("GitHub Actions redirect uses an untrusted host");
     }
     if (!response.ok) {
       const error = new Error(`GitHub Actions request failed with HTTP ${response.status}`);

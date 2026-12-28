@@ -26,7 +26,7 @@ test("selects the latest stable release and resolves source commits", async () =
   });
 });
 
-test("selects the highest stable version even when an older release has a newer date", async () => {
+test("selects the most recently published stable release", async () => {
   const input = setup({
     run: async (_command, args) =>
       args[0] === "--fail"
@@ -38,7 +38,7 @@ test("selects the highest stable version even when an older release has a newer 
           }
         : { stdout: commit },
   });
-  await expect(resolveUpstreamInputs(input)).resolves.toMatchObject({ stableTag: "v10.0" });
+  await expect(resolveUpstreamInputs(input)).resolves.toMatchObject({ stableTag: "v9.0" });
 });
 
 test("uses the unpeeled tag and logs quota information when needed", async () => {

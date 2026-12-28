@@ -30,7 +30,13 @@ export default async function resolveUpstreamInputs({
   );
   const stableTag = releases
     .filter((item) => !item.draft && !item.prerelease && /^v\d+\.\d+$/.test(item.tag_name))
-    .sort((a, b) => a.tag_name.localeCompare(b.tag_name, "en", { numeric: true }))
+    .sort((a, b) => {
+      const aPublished = Date.parse(a.published_at || "");
+      const bPublished = Date.parse(b.published_at || "");
+      if (Number.isFinite(aPublished) && Number.isFinite(bPublished) && aPublished !== bPublished)
+        return aPublished - bPublished;
+      return a.tag_name.localeCompare(b.tag_name, "en", { numeric: true });
+    })
     .at(-1)?.tag_name;
   if (!stableTag) throw new Error("no stable GlusterFS release found");
   const tagCommit = (

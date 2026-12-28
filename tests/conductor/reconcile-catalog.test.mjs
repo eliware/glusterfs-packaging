@@ -10,7 +10,14 @@ const passed = {
   checks: Object.fromEntries(PACKAGE_CHECKS.map((check) => [check, { status: "passed" }])),
   repository_integrity: { status: "passed" },
   provenance_verification: { status: "passed" },
-  distributions: [{ id: "debian", package_core: { status: "passed" } }],
+  distributions: [
+    "centos-stream-10",
+    "rocky-10",
+    "almalinux-10",
+    "oracle-linux-10",
+    "debian-bookworm",
+    "ubuntu-noble",
+  ].map((id) => ({ id, package_core: { status: "passed" } })),
 };
 const current = {
   metadata_version: 1,

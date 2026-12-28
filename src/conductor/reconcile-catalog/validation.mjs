@@ -1,3 +1,14 @@
+import assertValidationRecord from "../../validation-schema/assert-record.mjs";
+
+const requiredDistributions = [
+  "centos-stream-10",
+  "rocky-10",
+  "almalinux-10",
+  "oracle-linux-10",
+  "debian-bookworm",
+  "ubuntu-noble",
+];
+
 export default function createCatalogValidation({ validations, metadataVersion }) {
   const distributions = Array.from(
     new Map(
@@ -8,6 +19,9 @@ export default function createCatalogValidation({ validations, metadataVersion }
   );
   const passed =
     validations.length > 0 &&
+    requiredDistributions.every((id) =>
+      distributions.some((distribution) => distribution.id === id),
+    ) &&
     validations.every((validation) => {
       try {
         assertValidationRecord(validation, { coreField: "package_core", label: "package" });
@@ -34,4 +48,3 @@ export default function createCatalogValidation({ validations, metadataVersion }
     distributions,
   };
 }
-import assertValidationRecord from "../../validation-schema/assert-record.mjs";

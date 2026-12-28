@@ -24,7 +24,7 @@ Unit tests use isolated fixtures and mocks where a directive touches external se
 | E-7001.16 | `src/conductor/stage/checkpoints.mjs`, `src/conductor/package/workflow-checkpoints.mjs`, `src/conductor/prepare-lane/package.mjs`, `src/conductor/run/image/buildkit/identity.mjs`, `src/conductor/cleanup-run.mjs`                                                                                                                                                                               | `tests/conductor/stage/checkpoints.test.mjs`, `tests/conductor/package/workflow-checkpoints.test.mjs`, `tests/conductor/prepare-lane/package.test.mjs`, `tests/conductor/run/image/buildkit/identity.test.mjs`, `tests/conductor/cleanup-run.test.mjs`                                                                                                                                                                                                                      |
 | E-7001.17 | `src/conductor/run/package/buildkit.mjs`, `src/conductor/run/image/buildkit/identity.mjs`, `src/conductor/image/buildkit/complete.mjs`, `src/conductor/image/publish-oci.mjs`, `src/conductor/image/reconcile-publication.mjs`, `src/conductor/select-lane-image-jobs.mjs`, `src/commit-publish-repository.mjs`, `src/commit-publish-repository/git-history.mjs`, `src/conductor/cleanup-run.mjs` | `tests/conductor/run/package/buildkit.test.mjs`, `tests/conductor/run/image/buildkit/identity.test.mjs`, `tests/conductor/image/buildkit/complete.test.mjs`, `tests/conductor/image/publish-oci.test.mjs`, `tests/conductor/image/reconcile-publication.test.mjs`, `tests/conductor/select-lane-image-jobs.test.mjs`, `tests/commit-publish-repository.test.mjs`, `tests/commit-publish-repository/git-history.test.mjs`, `tests/conductor/cleanup-run.test.mjs`            |
 
-## Follow-up review corrections
+## Candidate finding fixes
 
 The conductor image copies `patches/` into `/app`. A local image check assembled package contexts for all six package targets from that image filesystem.
 
@@ -32,7 +32,7 @@ Smoke-3 tests verify all six target handoffs. They reject failed, stale, or mism
 
 Retry tests preserve request IDs, increment retry counts, and stop when an earlier export or proof needs recovery.
 
-Kubernetes smoke tests verify complete Job annotations and keep FUSE paths beneath `/scratch`.
+Kubernetes smoke tests verify complete Job annotations and keep FUSE paths inside `/scratch`.
 
 Worker configuration tests reject endpoint and Lease conflicts in both directions.
 

@@ -1,5 +1,5 @@
 import { createHash } from "node:crypto";
-import { readFile as read, stat as getStat } from "node:fs/promises";
+import { readFile as read, realpath as resolveRealPath, stat as getStat } from "node:fs/promises";
 import path from "node:path";
 import { default as runCommand } from "./lib/run.mjs";
 import verifyProvenanceSignature from "./verify-provenance/signature.mjs";
@@ -9,6 +9,7 @@ export default async function verifyProvenance(directory = process.argv[2], depe
   const {
     readFile = read,
     stat = getStat,
+    realpath = resolveRealPath,
     run = runCommand,
     environment = process.env,
     log = console.log,
@@ -42,6 +43,10 @@ export default async function verifyProvenance(directory = process.argv[2], depe
       throw new Error(`checksum manifest contains unlisted file: ${file}`);
   for (const file of provenanceFiles) {
     const { filePath } = resolveProvenancePath(file.path, { directory, treeRoot });
+    const root = file.path.startsWith("assets/") ? directory : treeRoot;
+    const [realRoot, realFile] = await Promise.all([realpath(root), realpath(filePath)]);
+    if (realFile !== realRoot && !realFile.startsWith(`${realRoot}${path.sep}`))
+      throw new Error(`provenance path escapes its root: ${file.path}`);
     const info = await stat(filePath);
     const digest = createHash("sha256")
       .update(await readFile(filePath))

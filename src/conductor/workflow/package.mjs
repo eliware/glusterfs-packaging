@@ -1,4 +1,4 @@
-import { mkdir, readFile, readdir, writeFile } from "node:fs/promises";
+import { mkdir, readFile, readdir, stat, writeFile } from "node:fs/promises";
 import path from "node:path";
 import { default as run } from "../../lib/run.mjs";
 import { default as runInteractive } from "../../lib/run-interactive.mjs";
@@ -109,6 +109,7 @@ export default async function buildPackageWorkflow(overrides = {}) {
     const files = await listCandidateFiles({
       root: outputRoot,
       readdir: list,
+      stat: overrides.stat || stat,
       readFile: read,
     });
     const manifest = {

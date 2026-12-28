@@ -72,6 +72,7 @@ function setup(overrides = {}) {
       run: execute,
       runInteractive: executeInteractive,
       readFile: read,
+      stat: overrides.stat === null ? null : overrides.stat || jest.fn(async () => ({ size: 10 })),
       writeFile: write,
       readdir: list,
       writeCandidateManifest: writeManifest,
@@ -85,7 +86,7 @@ function setup(overrides = {}) {
 }
 
 test("builds and records a digest-bound RPM candidate with TLS BuildKit", async () => {
-  const state = setup();
+  const state = setup({ stat: jest.fn(async () => ({ size: 10 })) });
   const result = await buildPackageWorkflow(state.input);
   expect(result.manifest).toMatchObject({
     request_id: state.input.environment.REQUEST_ID,
@@ -121,6 +122,13 @@ test("builds and records a digest-bound RPM candidate with TLS BuildKit", async 
     state.writeManifest.mock.invocationCallOrder[0],
   );
   expect(state.execute.mock.calls.at(-1)).toEqual(["docker", ["buildx", "rm", "package-42-2"]]);
+});
+
+test("uses the filesystem stat default when no candidate entries need inspection", async () => {
+  const state = setup({ listing: [], stat: null });
+  await expect(buildPackageWorkflow(state.input)).resolves.toMatchObject({
+    manifest: { files: [] },
+  });
 });
 
 test("uses the matching Debian and Ubuntu builder references", async () => {

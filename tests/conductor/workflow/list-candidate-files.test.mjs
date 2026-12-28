@@ -14,7 +14,8 @@ test("lists nested regular files with relative names and SHA256 hashes", async (
     directory === "/candidate" ? [entry("rpm", "directory")] : [entry("package.rpm", "file")],
   );
   const readFile = jest.fn(async () => Buffer.from("rpm-content"));
-  const result = await listCandidateFiles({ root: "/candidate", readdir, readFile });
+  const stat = jest.fn(async () => ({ size: 11 }));
+  const result = await listCandidateFiles({ root: "/candidate", readdir, stat, readFile });
   expect(result).toEqual([
     {
       name: "rpm/package.rpm",
@@ -50,6 +51,16 @@ test("rejects output that exceeds the archive reader limit", async () => {
       root: "/candidate",
       maximumBytes: 3,
       readdir: async () => [entry("package.rpm", "file")],
+      stat: async () => ({ size: 4 }),
+      readFile: async () => Buffer.from("four"),
+    }),
+  ).rejects.toThrow("size limit");
+  await expect(
+    listCandidateFiles({
+      root: "/candidate",
+      maximumBytes: 3,
+      readdir: async () => [entry("package.rpm", "file")],
+      stat: async () => ({ size: 3 }),
       readFile: async () => Buffer.from("four"),
     }),
   ).rejects.toThrow("size limit");
@@ -69,6 +80,7 @@ test("limits candidate depth and entry count", async () => {
       root: "/candidate",
       maximumEntries: 1,
       readdir: async () => [entry("one", "file"), entry("two", "file")],
+      stat: async () => ({ size: 1 }),
       readFile: async () => Buffer.from("x"),
     }),
   ).rejects.toThrow("file count limit");

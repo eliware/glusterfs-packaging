@@ -27,7 +27,7 @@ const makeFixture = ({ filePath = "package.rpm", contents = Buffer.from("package
     if (!files.has(file)) throw Object.assign(new Error(`missing ${file}`), { code: "ENOENT" });
     return { size: files.get(file).length };
   });
-  return { directory, files, readFile, stat };
+  return { directory, files, readFile, stat, realpath: jest.fn(async (file) => file) };
 };
 
 test("verifies payload hashes, checksums, and the detached signature", async () => {
@@ -37,6 +37,7 @@ test("verifies payload hashes, checksums, and the detached signature", async () 
   await verifyProvenance(fixture.directory, {
     readFile: fixture.readFile,
     stat: fixture.stat,
+    realpath: fixture.realpath,
     run,
     log,
   });
@@ -60,6 +61,7 @@ test("uses the configured package tree when the command line names one", async (
     await verifyProvenance(fixture.directory, {
       readFile: fixture.readFile,
       stat: fixture.stat,
+      realpath: fixture.realpath,
       run: jest.fn(async () => {}),
       log: jest.fn(),
     });
@@ -75,12 +77,28 @@ test("uses the provenance directory for assets and permits unsigned development 
   await verifyProvenance(fixture.directory, {
     readFile: fixture.readFile,
     stat: fixture.stat,
+    realpath: fixture.realpath,
     environment: { ALLOW_UNSIGNED_PROVENANCE: "1", PROVENANCE_MODE: "development" },
     warn,
     log: jest.fn(),
   });
   expect(warn).toHaveBeenCalledWith(expect.stringContaining("Signature verification skipped"));
   expect(fixture.readFile).toHaveBeenCalledWith(path.join(fixture.directory, "assets/build.log"));
+});
+
+test("rejects an asset path that resolves through a symlink outside provenance", async () => {
+  const fixture = makeFixture({ filePath: "assets/build.log", contents: Buffer.from("log") });
+  fixture.realpath.mockImplementation(async (file) =>
+    file === path.join(fixture.directory, "assets/build.log") ? "/outside/build.log" : file,
+  );
+  await expect(
+    verifyProvenance(fixture.directory, {
+      readFile: fixture.readFile,
+      stat: fixture.stat,
+      realpath: fixture.realpath,
+      environment: { ALLOW_UNSIGNED_PROVENANCE: "1", PROVENANCE_MODE: "development" },
+    }),
+  ).rejects.toThrow("provenance path escapes its root");
 });
 
 test("rejects an absent directory, malformed checksum, and invalid paths", async () => {
@@ -97,6 +115,7 @@ test("rejects an absent directory, malformed checksum, and invalid paths", async
     verifyProvenance(malformed.directory, {
       readFile: malformed.readFile,
       stat: malformed.stat,
+      realpath: malformed.realpath,
     }),
   ).rejects.toThrow("invalid checksum line: bad line");
   for (const filePath of [".", "../outside", "folder/../../outside", "folder\\file", "..outside"]) {
@@ -105,6 +124,7 @@ test("rejects an absent directory, malformed checksum, and invalid paths", async
       verifyProvenance(fixture.directory, {
         readFile: fixture.readFile,
         stat: fixture.stat,
+        realpath: fixture.realpath,
       }),
     ).rejects.toThrow();
   }
@@ -123,6 +143,7 @@ test("rejects an absent directory, malformed checksum, and invalid paths", async
     verifyProvenance(emptyPath.directory, {
       readFile: emptyPath.readFile,
       stat: emptyPath.stat,
+      realpath: emptyPath.realpath,
     }),
   ).rejects.toThrow("invalid provenance path:");
   const unlisted = makeFixture();
@@ -133,6 +154,7 @@ test("rejects an absent directory, malformed checksum, and invalid paths", async
     verifyProvenance(unlisted.directory, {
       readFile: unlisted.readFile,
       stat: unlisted.stat,
+      realpath: unlisted.realpath,
     }),
   ).rejects.toThrow("checksum manifest contains unlisted file: extra.rpm");
 });
@@ -153,6 +175,7 @@ test("rejects checksum and payload mismatches", async () => {
     verifyProvenance(badEntry.directory, {
       readFile: badEntry.readFile,
       stat: badEntry.stat,
+      realpath: badEntry.realpath,
     }),
   ).rejects.toThrow("checksum manifest mismatch: package.rpm");
   const badManifest = makeFixture();
@@ -168,6 +191,7 @@ test("rejects checksum and payload mismatches", async () => {
     verifyProvenance(badManifest.directory, {
       readFile: badManifest.readFile,
       stat: badManifest.stat,
+      realpath: badManifest.realpath,
     }),
   ).rejects.toThrow("checksum manifest digest does not match provenance");
   const badPayload = makeFixture();
@@ -176,6 +200,7 @@ test("rejects checksum and payload mismatches", async () => {
     verifyProvenance(badPayload.directory, {
       readFile: badPayload.readFile,
       stat: badPayload.stat,
+      realpath: badPayload.realpath,
     }),
   ).rejects.toThrow("provenance hash mismatch: package.rpm");
 });
@@ -193,6 +218,7 @@ test("rejects duplicate checksum and provenance file paths", async () => {
     verifyProvenance(checksumFixture.directory, {
       readFile: checksumFixture.readFile,
       stat: checksumFixture.stat,
+      realpath: checksumFixture.realpath,
     }),
   ).rejects.toThrow("duplicate checksum path: package.rpm");
 
@@ -209,6 +235,7 @@ test("rejects duplicate checksum and provenance file paths", async () => {
     verifyProvenance(provenanceFixture.directory, {
       readFile: provenanceFixture.readFile,
       stat: provenanceFixture.stat,
+      realpath: provenanceFixture.realpath,
     }),
   ).rejects.toThrow("provenance contains duplicate file paths");
 });
@@ -220,6 +247,7 @@ test("rejects a missing signature outside unsigned development mode", async () =
     verifyProvenance(fixture.directory, {
       readFile: fixture.readFile,
       stat: fixture.stat,
+      realpath: fixture.realpath,
       environment: { ALLOW_UNSIGNED_PROVENANCE: "1", PROVENANCE_MODE: "production" },
     }),
   ).rejects.toThrow("missing");
@@ -245,7 +273,8 @@ test("uses empty file lists and the default record label", async () => {
     if (!files.has(file)) throw new Error("missing");
     return { size: files.get(file).length };
   };
+  const realpath = async (file) => file;
   const log = jest.fn();
-  await verifyProvenance(directory, { readFile, stat, run: jest.fn(), log });
+  await verifyProvenance(directory, { readFile, stat, realpath, run: jest.fn(), log });
   expect(log).toHaveBeenCalledWith("Verified provenance for record");
 });

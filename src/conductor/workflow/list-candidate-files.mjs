@@ -11,6 +11,7 @@ export default async function listCandidateFiles({
   maximumDepth = 32,
   depth = 0,
   readdir,
+  stat,
   readFile,
 }) {
   if (depth > maximumDepth) throw new Error("candidate output exceeds the directory depth limit");
@@ -32,9 +33,13 @@ export default async function listCandidateFiles({
         maximumDepth,
         depth: depth + 1,
         readdir,
+        stat,
         readFile,
       });
     else if (entry.isFile()) {
+      const info = await stat(path.join(current, entry.name));
+      if (state.totalBytes + info.size > maximumBytes)
+        throw new Error("candidate output exceeds the 1 GiB size limit");
       const data = await readFile(fullPath);
       if (state.totalBytes + data.length > maximumBytes)
         throw new Error("candidate output exceeds the 1 GiB size limit");

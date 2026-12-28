@@ -55,7 +55,7 @@ Keep signing keys, webhook secrets, registry credentials, and deployment setting
 
 ## Configuration
 
-Read `.env.example` for documented environment variables and defaults. Read the [operator guide](docs/usage.md#prepare-the-operator-host) for configuration behavior.
+Read `.env.example` for documented environment variables and defaults. The conductor reads values from its process environment and does not load `.env` automatically. Export required values before a manual run or set them in the application environment. Read the [operator guide](docs/usage.md#prepare-the-operator-host) for configuration behavior.
 
 ## Support
 

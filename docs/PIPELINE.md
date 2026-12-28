@@ -17,6 +17,9 @@ The pipeline has six package lanes:
 
 ## Intended runtime
 
+The systemd unit and timer remain the operator entrypoints in this repository.
+The Kubernetes CronJob describes the planned runtime and is not a deployment instruction.
+
 Build the conductor from the repository Dockerfile on `ghcr.io/eliware/centos10-node26:latest`.
 Build with `docker build --pull` to fetch the current `latest` tag.
 Increase the package version before you publish an updated conductor image.

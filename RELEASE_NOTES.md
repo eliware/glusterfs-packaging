@@ -8,19 +8,27 @@
 - Use lowercase eliware project names in reader-facing text.
 - Remove the obsolete syntax-check command.
 - Add platform keywords for CentOS Stream, Debian, and Ubuntu.
+- Include Alma, Oracle, and Rocky in the supported platform keywords.
 - Document environment variable names, defaults, and required status in `.env.example`.
 - Send Knit push and version tag events without deployment targets.
 - Add a conductor container based on the shared CentOS Stream 10 Node.js 26 image.
 - Set the conductor container Chrome path to the installed Chromium executable.
 - Publish a versioned conductor image from the GHCR release workflow.
 - Pull the clean live checkout after pushing staged changes.
+- Clarify that Kubernetes CronJob guidance describes a planned runtime while the systemd unit remains the operator entrypoint.
 - Store conductor state under `CONDUCTOR_STATE_ROOT`, outside the publication checkout.
 - Reject overlapping staging, live, workspace, state, log and scratch roots.
 - Build RPM and DEB package candidates with protected GitHub Actions workflows and remote BuildKit.
-- Verify candidate archive identity, contents, and hashes before extraction.
 - Hold a Kubernetes Lease during conductor runs and cancel active package workflows after Lease loss.
-- Run Smoke-1 in isolated privileged Jobs without API token mounts.
+- Run Smoke-1 in isolated privileged Jobs.
 - Keep Smoke-2 and Smoke-3 integration checks for the Kubernetes rollout checklist.
+
+### Security
+
+- Verify candidate archive identity, contents, and hashes against archive limits before extraction.
+- Preserve GitHub authorization only for allowed API redirects and reject HTTP redirects.
+- Reject duplicate provenance paths and external publication URLs.
+- Keep Kubernetes API tokens out of Smoke-1 Jobs.
 
 ### Fixed
 
@@ -30,7 +38,6 @@
 - Fail package workflows when Buildx cleanup fails.
 - Remove an acquired Kubernetes Lease when renewal setup fails.
 - Stop container smoke checks after 30 minutes.
-- Reject workflow candidate output larger than the archive reader limit.
 - Find package workflow runs by exact request ID across result pages.
 - Preserve the latest lane checkpoint when a lane fails.
 - Validate smoke Job paths before creating result directories.
@@ -40,7 +47,6 @@
 - Keep smoke paths and run identity fixed when adding environment values.
 - Require a full SHA-256 image digest during final validation.
 - Keep duplicate catalog records in newest-first order.
-- Reject duplicate provenance paths and external publication URLs.
 - Keep RPM checksum input order stable.
 - Require a Debian changelog version header before package builds.
 - Keep image publication working with registry ports.
@@ -48,19 +54,16 @@
 - Reject package workflow format and target combinations that have no supported builder.
 - Include the final candidate bundle in the readiness manifest.
 - Check candidate archive names, depth, and entry count before extraction.
-- Preserve GitHub authorization only for GitHub API requests after redirects.
 - Stop workflow run pagination when its timeout or cancellation signal fires.
 - Keep package catalog entries separate by suite and package version.
 - Compare published image records with the lane target, candidate, and source commit.
 - Read failed smoke Job logs after the conductor signal aborts.
 - Check Lease expiry with the API clock.
 - Update conductor image guidance with the matching version tag rule.
-- Reject GitHub redirects that use HTTP.
 - Clean package source checkouts before staging workspace files.
 - Set the conductor result from current run outcomes.
 - Keep writable smoke results outside candidate paths.
 - Reject candidate archives with invalid data boundaries.
-- Add Rocky, Alma, and Oracle to the supported platform keywords.
 - Preserve package versions and candidate IDs during catalog rebuilds.
 - Bound Kubernetes API requests during smoke Jobs and Lease renewals.
 - Refresh Lease timestamps before a takeover.

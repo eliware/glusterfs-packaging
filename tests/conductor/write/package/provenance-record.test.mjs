@@ -1,5 +1,5 @@
 import { expect, test } from "@jest/globals";
-import createPackageRecord from "../../../../src/conductor/write/package/record.mjs";
+import createPackageRecord from "../../../../src/conductor/write/package/provenance-record.mjs";
 
 test("assembles package provenance from lane and workflow data", async () => {
   const record = await createPackageRecord({

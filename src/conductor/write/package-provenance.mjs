@@ -1,4 +1,4 @@
-import createPackageRecord from "./package/record.mjs";
+import createPackageRecord from "./package/provenance-record.mjs";
 import readPackageValidation from "./package/validation.mjs";
 import path from "node:path";
 

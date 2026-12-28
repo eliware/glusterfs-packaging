@@ -1,6 +1,6 @@
-import decodeAuth from "./inline-credentials.mjs";
+import decodeAuth from "./config/auth-value.mjs";
 import parseDockerConfig from "./config/parse.mjs";
-import findDockerHubRegistryEntry from "./config/registry.mjs";
+import findDockerHubRegistryEntry from "./config/credentials-entry.mjs";
 
 export default function parseDockerHubCredentials(contents) {
   const config = parseDockerConfig(contents);

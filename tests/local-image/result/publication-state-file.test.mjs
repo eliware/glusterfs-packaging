@@ -4,6 +4,14 @@ import method from "../../../src/local-image/result/publication-state-file.mjs";
 test("exposes the select publication state paths method", () =>
   expect(typeof method).toBe("function"));
 
+test("uses the configured publication state path", () =>
+  expect(method({ publicationStateFile: "/tmp/state.json", outputFile: "/tmp/result.json" })).toBe(
+    "/tmp/state.json",
+  ));
+
+test("uses the pending suffix when no publication state path is configured", () =>
+  expect(method({ outputFile: "/tmp/result.json" })).toBe("/tmp/result.json.pending"));
+
 import saved_path from "node:path";
 import { jest as saved_jest, test as saved_test, expect as saved_expect } from "@jest/globals";
 import saved_createFsPromisesMock from "../../../test-fixtures/mocks/fs-promises.mjs";

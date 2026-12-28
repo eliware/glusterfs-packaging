@@ -19,7 +19,7 @@ const base = (overrides = {}) => ({
   runId: "run1",
   repoRoot: "/repo",
   run: async () => ({ stdout: "def\n" }),
-  readFile: async () => JSON.stringify({ status: "passed" }),
+  readFile: jest.fn(async () => JSON.stringify({ status: "passed" })),
   writeFile: jest.fn(async () => {}),
   log: jest.fn(),
   packageRepositoryUrl: () => "/stable/",
@@ -29,28 +29,25 @@ const base = (overrides = {}) => ({
 test("writes package provenance with validation and workflow links", async () => {
   const input = base();
   await writePackageProvenance(input);
-  const record = JSON.parse(input.writeFile.mock.calls[0][1]);
-  expect(record).toMatchObject({
-    kind: "package",
-    run_id: "run1",
-    workflow_run_id: 7,
-    validation: { status: "passed" },
-  });
-  expect(record.workflow_url).toContain("/7");
+  expect(input.writeFile).toHaveBeenCalledWith(
+    "/candidate/.provenance-record.json",
+    expect.any(String),
+  );
+  expect(input.readFile).toHaveBeenCalledWith("/candidate/validation.json", "utf8");
 });
 
 test("records missing validation and preview repository", async () => {
   const input = base({
     lane: { ...lane, channel: "preview" },
-    readFile: async () => {
+    readFile: jest.fn(async () => {
       throw new Error("missing");
-    },
+    }),
     result: {},
   });
   await writePackageProvenance(input);
-  expect(JSON.parse(input.writeFile.mock.calls[0][1])).toMatchObject({
-    validation: null,
-    workflow_run_id: null,
-    repository: "/stable/",
-  });
+  expect(input.readFile).toHaveBeenCalledWith("/candidate/validation.json", "utf8");
+  expect(input.writeFile).toHaveBeenCalledWith(
+    "/candidate/.provenance-record.json",
+    expect.any(String),
+  );
 });

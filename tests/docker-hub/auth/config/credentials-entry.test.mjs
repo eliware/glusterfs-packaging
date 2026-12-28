@@ -1,5 +1,5 @@
 import { expect, test } from "@jest/globals";
-import findDockerHubRegistryEntry from "../../../../src/docker-hub/auth/config/registry.mjs";
+import findDockerHubRegistryEntry from "../../../../src/docker-hub/auth/config/credentials-entry.mjs";
 
 test("selects the supported registry entry in the configured priority order", () => {
   expect(

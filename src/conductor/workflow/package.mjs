@@ -1,5 +1,4 @@
 import { mkdir, readFile, readdir, stat, writeFile } from "node:fs/promises";
-import path from "node:path";
 import { default as run } from "../../lib/run.mjs";
 import { default as runInteractive } from "../../lib/run-interactive.mjs";
 import { default as writeCandidateManifest } from "../../candidate-readiness/write.mjs";
@@ -8,6 +7,8 @@ import writePackageBuildResult from "./result-writer.mjs";
 import readBuildkitSettings from "./buildkit-settings.mjs";
 import runBuildx from "./buildx.mjs";
 import validatePackageWorkflow from "./validation.mjs";
+import verifyPackageSourceRevision from "./revision.mjs";
+import preparePackageWorkflowOutput from "./output.mjs";
 
 export default async function buildPackageWorkflow(overrides = {}) {
   const environment = overrides.environment || process.env;
@@ -30,15 +31,10 @@ export default async function buildPackageWorkflow(overrides = {}) {
     upstreamCommit,
     lane,
   } = validatePackageWorkflow(environment);
-  const source = (
-    await execute("git", ["rev-parse", "HEAD"], { capture: true, cwd: sourceRoot })
-  ).stdout.trim();
-  if (source !== conductorRevision)
-    throw new Error("checked out conductor revision does not match the request");
+  await verifyPackageSourceRevision({ sourceRoot, conductorRevision, execute });
   const { endpoint, tls } = await readBuildkitSettings(environment, read);
   const builderName = `package-${runId}-${attempt}`;
-  const logPath = `${outputRoot}.build.log`;
-  await makeDirectory(path.dirname(outputRoot), { recursive: true });
+  const logPath = await preparePackageWorkflowOutput({ outputRoot, makeDirectory });
   const createArguments = [
     "buildx",
     "create",

@@ -1,3 +1,5 @@
+import readKubernetesResponse from "./response.mjs";
+
 export default function createKubernetesClient({
   apiRoot,
   token,
@@ -31,14 +33,7 @@ export default function createKubernetesClient({
       serverTime = responseDate;
       receivedAt = performance.now();
     }
-    if (!response.ok) {
-      const error = new Error(`Kubernetes API request failed with HTTP ${response.status}`);
-      error.status = response.status;
-      throw error;
-    }
-    if (response.status === 204) return null;
-    const contentType = response.headers?.get?.("content-type") || "application/json";
-    return contentType.includes("json") ? response.json() : response.text();
+    return readKubernetesResponse(response);
   };
   request.serverNow = () =>
     Number.isFinite(serverTime) && Number.isFinite(receivedAt)

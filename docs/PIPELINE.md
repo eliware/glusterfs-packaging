@@ -30,7 +30,7 @@ Keep publication separate from deployment.
 Run the conductor as an unprivileged Kubernetes CronJob.
 Attach separate staging and live checkouts, durable state, logs, and disposable scratch.
 Keep signing keys, GitHub tokens, registry credentials, and runtime state outside Git.
-Keep the conductor and ARC runners unprivileged.
+Keep the conductor and BuildKit workers unprivileged.
 Give the conductor access to the Kubernetes API token and CA certificate.
 Grant the conductor permission to manage its Lease and create, read, and delete smoke Jobs.
 
@@ -158,7 +158,7 @@ Stop when visibility is unknown or the staging package matches a release package
 Local checks cover the same-image offline operation and the unchanged default startup path.
 No Kubernetes development environment exists, so local tests cannot prove Kubernetes API behavior.
 
-The rollout checklist must verify all six ARC lanes, private registry access, and the full image matrix.
+The rollout checklist must verify all six package lanes, private registry access, and the full image matrix.
 The rollout checklist must also verify connected Smoke-2 and Smoke-3.
 Do not retire the packaging VM until the remaining stages and external runner configuration pass checks.
 

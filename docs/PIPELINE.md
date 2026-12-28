@@ -1,19 +1,17 @@
 # GlusterFS packaging pipeline
 
-This guide records the Kubernetes conductor plan and the current repository status.
+This guide describes the Kubernetes conductor and the current repository status.
 
 ## Release lanes
 
 The pipeline has six package lanes:
 
-| Lane             | Package     | Target             |
-| ---------------- | ----------- | ------------------ |
-| `epel10-stable`  | RPM         | CentOS Stream 10   |
-| `epel10-rolling` | RPM preview | CentOS Stream 10   |
-| `debian-stable`  | DEB         | Debian 12 bookworm |
-| `debian-rolling` | DEB preview | Debian 12 bookworm |
-| `ubuntu-stable`  | DEB         | Ubuntu 24.04 noble |
-| `ubuntu-rolling` | DEB preview | Ubuntu 24.04 noble |
+- `epel10-stable` builds RPM packages for CentOS Stream 10.
+- `epel10-rolling` builds RPM previews for CentOS Stream 10.
+- `debian-stable` builds DEB packages for Debian 12 bookworm.
+- `debian-rolling` builds DEB previews for Debian 12 bookworm.
+- `ubuntu-stable` builds DEB packages for Ubuntu 24.04 noble.
+- `ubuntu-rolling` builds DEB previews for Ubuntu 24.04 noble.
 
 ## Required runtime
 
@@ -61,7 +59,9 @@ Smoke Jobs read candidate files from that PVC path without copying them.
 Attach each Job, path, and result to the full identity: run, lane, request, `attempt`, `distribution`, stage, source commit, and candidate digest.
 Reject any result with a missing or mismatched identity field.
 
-Run FUSE smoke checks in short-lived Jobs on isolated disposable workers. Set `CONDUCTOR_SMOKE_FUSE_DEVICE` to the allocated `domain/resource` device name.
+Run FUSE smoke checks in short-lived Jobs on isolated disposable workers. Set `CONDUCTOR_SMOKE_NODE_SELECTOR` to a JSON object that selects eligible workers.
+Set `CONDUCTOR_SMOKE_FUSE_DEVICE` to the allocated `domain/resource` device name. Request one device for every Job.
+
 Disable API token mounts in smoke Jobs. Set `privileged` and privilege escalation to false. Use the `RuntimeDefault` seccomp profile.
 
 Drop all capabilities before adding `SYS_ADMIN` and `DAC_OVERRIDE`. Keep UID 0 and both capabilities inside the GlusterFS container.
@@ -198,6 +198,7 @@ Do not use production credentials, live settings, the live cluster, GitOps, or t
 
 ## Scope boundaries
 
-Issue #15 covers development changes in this repository with the versioned conductor image release workflow.
-It excludes release tags, actual image publication, infrastructure, credentials, scheduling, deployment, cutover, backups, rollback, VM retirement, and post-deployment tests.
-It does not allow changes to gitops-k8s, ARC, other repositories, the live cluster, or the VM.
+This repository maintains package builds, signed repositories, runtime images, and release records.
+It does not manage infrastructure, credentials, schedules, deployments, cutover, backups, rollback, or VM retirement.
+Keep GitOps, ARC, cluster, and VM changes in their owning repositories or systems.
+Publication does not deploy an image.

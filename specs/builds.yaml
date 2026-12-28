@@ -1,0 +1,50 @@
+version: "27.0"
+description: Defines package candidates and runtime images.
+directives:
+  - id: E-7001.6
+    dos:
+      - Pin the `buildctl` client in the conductor image.
+      - Resolve the approved builder digest independently of workflow filenames.
+      - Use remote BuildKit with a separate context and empty output directory for each build
+        request.
+      - Include only required files in each context.
+      - Preserve the package arguments and output layout of
+        `containers/workflow-package-build.Dockerfile`.
+      - Verify the platform and pinned inputs before accepting any output.
+    donts:
+      - Do not require Docker Engine, Docker CLI, sockets, Buildx or `--load` anywhere in
+        scheduled execution.
+      - Do not use Docker in Docker, remote Docker or QEMU.
+      - Do not include secrets, unrelated state or other lanes in the context.
+  - id: E-7001.7
+    dos:
+      - Inspect the local export before reading file contents.
+      - Reject links, special files, unsafe paths, duplicates and unexpected entries.
+      - Enforce existing file and total byte limits before allocation and during reads.
+      - Match package identity, lane, source, format, architecture, operating system, suite and
+        version against the request.
+      - Compute SHA-256 hashes independently in the conductor.
+      - Create `bundle.json` from the verified request and the complete file list.
+      - Verify the manifest, sizes, hashes and exact file set before accepting the candidate.
+      - Promote the complete candidate atomically into durable storage before recording its
+        checkpoint.
+    donts:
+      - Do not trust builder checksums alone.
+      - Do not accept missing files, incomplete exports or mismatched manifests.
+  - id: E-7001.8
+    dos:
+      - Build final images from matching signed repositories after package validation.
+      - Preserve the local `bin/build-publish-image-local.mjs` interface.
+      - Build RPM images for CentOS Stream, Rocky Linux, AlmaLinux and Oracle Linux.
+      - Match each DEB image to its Debian or Ubuntu target.
+      - Export OCI images through BuildKit.
+      - Use Skopeo to verify manifests, platform, immutable provenance labels and digests.
+      - Copy verified images to `CONDUCTOR_SMOKE_REGISTRY_REPOSITORY` with Skopeo.
+      - Verify the destination manifest against the export before handing its immutable registry
+        reference to Kubernetes.
+      - Limit staging writes to the conductor and give smoke workers only pull access.
+      - Use daemonless transport for staging, publication, digest lookup, retries and recovery.
+    donts:
+      - Do not install packages from the live HTTP repository during image builds.
+      - Do not use GHCR for private staging.
+      - Do not give Kubernetes a local archive or a mutable tag as the image reference.

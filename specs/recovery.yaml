@@ -1,0 +1,39 @@
+version: "27.0"
+description: Defines checkpoints and interruption recovery.
+directives:
+  - id: E-7001.16
+    dos:
+      - Keep canonical checkpoints under `CONDUCTOR_STATE_ROOT` outside both repository checkouts.
+      - Keep locks and temporary status files under the local state root.
+      - Store lane workspaces, caches and retained logs under `CONDUCTOR_WORKSPACE_ROOT`.
+      - Keep separate package and image checkpoints.
+      - Link each checkpoint to its request, lane, source, conductor revision, builder digest and
+        input hash.
+      - Link later proof to the accepted artifact digest.
+      - For each image, compare its own base tag, digest, operating system, package provenance and
+        image tag.
+      - Verify published digests and validation records before skipping completed work across
+        runs.
+      - Record the failed lane and stage before resuming at the first incomplete stage.
+    donts:
+      - Do not mark images complete from package checkpoints.
+      - Do not discard valid proof when a different lane fails.
+  - id: E-7001.17
+    dos:
+      - Before acquisition, limit retries for worker contention.
+      - After an interrupted build or export, apply the cancellation rules in E-7001.5.
+      - Before using a saved candidate again, verify its files and matching smoke results.
+      - After private staging, verify the remote manifest digest before continuing.
+      - After uncertain publication, compare the destination with the intended artifact before
+        retrying.
+      - After an interrupted commit or push, compare local and remote Git history before repeating
+        any write.
+      - After interrupted synchronization, continue only from a verified publication.
+      - If the outcome remains uncertain, stop and report the request, stage and safe recovery
+        step.
+      - After provenance and publication complete, remove temporary candidates and temporary logs.
+      - Keep caches unless an operator explicitly enables removal through the guarded seed restore
+        command.
+    donts:
+      - Do not repeat a completed publication or overwrite conflicting proof.
+      - Do not remove retained logs or pending recovery inputs during cleanup.

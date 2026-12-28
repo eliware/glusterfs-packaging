@@ -1,0 +1,38 @@
+version: "27.0"
+description: Defines publication gates and repository compatibility.
+directives:
+  - id: E-7001.14
+    dos:
+      - Require passing Smoke-1 before preparing the signed candidate repository.
+      - Write package provenance before signing RPM or APT repository metadata.
+      - Require passing Smoke-2, valid provenance, checksums and signatures before package
+        publication.
+      - After publication, verify repository metadata, signatures, checksums and public paths.
+      - Require passing Smoke-3, lifecycle checks and immutable labels before publishing runtime
+        images.
+      - Preserve existing destinations, tags, credential boundaries and publication permissions.
+      - Independently verify the GHCR digest against the approved artifact.
+      - Record each digest and its validation proof in the catalog.
+    donts:
+      - Do not publish an unchecked artifact.
+      - Do not count private staging as release publication.
+  - id: E-7001.15
+    dos:
+      - Serialize shared updates through the publication queue and root lock.
+      - Store repositories and release metadata under `PUBLISH_ROOT`.
+      - Preserve stable and preview URLs, package names, versions, layouts and links to earlier
+        generations.
+      - Keep catalog, index, manifest and HTTP readers compatible with historical and direct
+        records.
+      - Sign and verify complete generations before changing the active reference.
+      - Reconcile the catalog and verify release consistency before committing the staging
+        checkout.
+      - Use the configured script to commit and push packages, metadata, provenance and release
+        records.
+      - Update `GLUSTER_LIVE_REPOSITORY_ROOT` from the verified remote commit.
+      - Verify the live generation and published paths before reporting success.
+      - If synchronization fails, preserve the last valid live generation.
+    donts:
+      - Do not rewrite immutable generations, signatures, historical records or validation proof.
+      - Do not expose incomplete work or change public references after failed verification.
+      - Do not rewrite release metadata on unchanged runs.

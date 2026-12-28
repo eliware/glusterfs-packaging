@@ -1,0 +1,58 @@
+version: "27.0"
+description: Defines Kubernetes smoke checks and FUSE permissions.
+directives:
+  - id: E-7001.9
+    dos:
+      - Use separate short-lived Kubernetes Jobs with explicit node selection for all three
+        stages.
+      - Require permission to create, read and delete smoke Jobs in the configured namespace.
+      - Require a configured device name with the format `domain/resource`.
+      - Request and limit one FUSE device in the GlusterFS container.
+      - >-
+        Set `privileged: false`, `allowPrivilegeEscalation: false` and `seccompProfile.type:
+        RuntimeDefault`.
+      - Drop all capabilities before adding only `SYS_ADMIN` and `DAC_OVERRIDE`.
+      - Confine UID 0 and both capabilities to the GlusterFS container.
+      - Disable automatic API token mounts.
+      - Attach candidate inputs as read-only data and isolate results by request, build number,
+        target and stage.
+      - Use local `emptyDir` storage for bricks and FUSE paths.
+      - Enforce deadlines and clean temporary resources after success, failure or cancellation.
+      - If configuration, admission or device allocation fails, report the failure and stop the
+        affected stage.
+    donts:
+      - Do not use privileged mode, host paths, QEMU or weaker controls as alternatives.
+      - Do not attach production storage or expose publication credentials.
+  - id: E-7001.10
+    dos:
+      - For Smoke-1, verify candidate installation in isolation and store results under
+        `CONDUCTOR_SMOKE_RESULT_ROOT`.
+      - For Smoke-2, copy signed packages to a separate workspace for each RPM or DEB target.
+      - Verify installation from the signed repository for each target.
+      - For Smoke-3, check the exact staged image digest before GHCR publication.
+      - Check installed packages, commands, daemons, volume creation, FUSE mounts, file operations
+        and cleanup.
+      - Match each result to the run, lane, stage, source and candidate digest.
+      - If a result fails or lacks required proof, stop the corresponding publication.
+    donts:
+      - Do not replace image checks with package results.
+      - Do not use results from a different candidate.
+  - id: E-7001.11
+    dos:
+      - Document the difference between Kubernetes guidance and observed behavior on v1.38.0.
+      - Record that the guidance describes `CAP_SYS_ADMIN` as inconsistent with disabled
+        escalation.
+      - Record that the conditional check in `pkg/apis/core/validation/validation.go` compares the
+        literal `CAP_SYS_ADMIN`.
+      - Record that server validation accepted `SYS_ADMIN` and rejected `CAP_SYS_ADMIN` with
+        escalation disabled.
+      - >-
+        Record that all three workers mounted FUSE with both required capabilities, active seccomp
+        and `NoNewPrivs: 1`.
+      - Document why Kubernetes Restricted policy excludes these capabilities.
+      - Before adopting Kubernetes or runtime upgrades, require separate admission and runtime
+        checks on each worker.
+      - Verify the capabilities in `CapEff`, seccomp, `NoNewPrivs` and FUSE mounts.
+      - If compatibility changes, report the conflict without relaxing permissions.
+    donts:
+      - Do not apply these results to a different cluster or version.

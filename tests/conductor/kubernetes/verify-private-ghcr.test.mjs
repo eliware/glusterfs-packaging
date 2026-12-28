@@ -50,8 +50,19 @@ test("rejects package names outside the eliware GHCR namespace", async () => {
   await expect(
     verifyPrivateGhcr({ ...input, repository: "ghcr.io/eliware/../image" }),
   ).rejects.toThrow("separate eliware GHCR package");
+});
+
+test.each([
+  "alma10-gluster",
+  "centos10-gluster",
+  "debian12-gluster",
+  "glusterfs-packaging",
+  "oracle10-gluster",
+  "rocky10-gluster",
+  "ubuntu24-gluster",
+])("rejects release package %s as a staging target", async (name) => {
   await expect(
-    verifyPrivateGhcr({ ...input, repository: "ghcr.io/eliware/centos10-gluster" }),
+    verifyPrivateGhcr({ ...input, repository: `ghcr.io/eliware/${name}` }),
   ).rejects.toThrow("release package");
 });
 

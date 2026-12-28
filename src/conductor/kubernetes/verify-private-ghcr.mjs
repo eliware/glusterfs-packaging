@@ -2,6 +2,7 @@ const releasePackages = new Set([
   "alma10-gluster",
   "centos10-gluster",
   "debian12-gluster",
+  "glusterfs-packaging",
   "oracle10-gluster",
   "rocky10-gluster",
   "ubuntu24-gluster",

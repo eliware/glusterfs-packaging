@@ -9,7 +9,14 @@ const distributionIds = {
   ubuntu: "ubuntu-noble",
 };
 
-export default function validateImageSmoke({ validation, runId, lane, distribution, identity }) {
+export default function validateImageSmoke({
+  validation,
+  runId,
+  lane,
+  distribution,
+  identity,
+  requireStoredIdentity = false,
+}) {
   assertValidationRecord(validation, {
     coreField: "container_core",
     label: `${lane.id}/${distribution} Smoke-3`,
@@ -34,6 +41,11 @@ export default function validateImageSmoke({ validation, runId, lane, distributi
   if (
     !observed ||
     Object.entries(expected).some(([field, value]) => observed[field] !== value) ||
+    (requireStoredIdentity && !validation.smoke_identity) ||
+    (validation.smoke_identity &&
+      Object.entries(expected).some(
+        ([field, value]) => validation.smoke_identity[field] !== value,
+      )) ||
     validation.run_id !== expected.run_id ||
     validation.distributions?.length !== 1 ||
     validation.distributions[0]?.id !== (distributionIds[distribution] || distribution) ||

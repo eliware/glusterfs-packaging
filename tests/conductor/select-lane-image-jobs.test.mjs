@@ -193,9 +193,16 @@ test("reconciles an uncertain publication before queuing an image build", async 
   const recoveredResult = {
     image: expectedImage,
     digest,
+    request_id: "1234567890124",
+    attempt: 2,
     distribution: "debian",
     source_commit: "abc",
-    build: { provider: "buildkit", request_id: "1234567890124", manifest_digest: digest },
+    build: {
+      provider: "buildkit",
+      request_id: "1234567890124",
+      attempt: 2,
+      manifest_digest: digest,
+    },
     build_proof_dir: "/work/proof",
   };
   const run = jest.fn(async (_command, args) =>
@@ -229,6 +236,12 @@ test("reconciles an uncertain publication before queuing an image build", async 
       baseKey: "debian",
       repositoryName: "gluster-debian",
       recoveredResult,
+      recoveryIdentity: {
+        request_id: "1234567890124",
+        attempt: 2,
+        build_request_id: "1234567890124",
+        build_attempt: 2,
+      },
     },
   ]);
   expect(run).toHaveBeenCalledWith(
@@ -237,32 +250,7 @@ test("reconciles an uncertain publication before queuing an image build", async 
     { sensitive: true },
   );
 });
-test("stops recovery when a pending image proof is missing or disagrees", async () => {
-  const digest = `sha256:${"a".repeat(64)}`;
-  const expectedImage = "ghcr.io/eliware/gluster-debian:1";
-  const result = {
-    image: expectedImage,
-    distribution: "debian",
-    source_commit: "abc",
-    build: { provider: "buildkit", request_id: "123", manifest_digest: digest },
-  };
-  const select = (pendingPublication, readFile) =>
-    selectLaneImageJobs({
-      lane: { ...lane, sourceCommit: "abc" },
-      targets: [["debian", "debian", "gluster-debian"]],
-      checkpoint: { images: { debian: { pending_publication: pendingPublication } } },
-      imageInputsMatch: jest.fn(),
-      env: (_name, fallback) => fallback,
-      run: jest.fn(),
-      readFile,
-      log: jest.fn(),
-    });
-  const pending = { destination: expectedImage, digest, result };
-  await expect(select(pending, async () => "{}")).rejects.toThrow("no readable signed build proof");
-  await expect(
-    select({ ...pending, result: { ...result, build_proof_dir: "/work/proof" } }, async () => "{}"),
-  ).rejects.toThrow("does not match its result");
-});
+
 test("reconciles historical pending publication records without a direct build proof", async () => {
   const digest = `sha256:${"a".repeat(64)}`;
   const image = "ghcr.io/eliware/gluster-debian:1";

@@ -104,17 +104,21 @@ export default async function runLifecycle(
       readFile: read,
       captureLogs: true,
     });
+    const smokeValidation = result.validation?.validation || result.validation;
     if (smokeStage === "smoke-3") {
       const digest = pinned.split("@")[1];
       if (!/^sha256:[a-f0-9]{64}$/.test(digest || ""))
         throw new Error("Smoke-3 staged image has no verified digest");
-      result.validation.checks.image_labels = {
+      if (!smokeValidation.checks) smokeValidation.checks = {};
+      if (typeof smokeValidation.checks !== "object" || Array.isArray(smokeValidation.checks))
+        throw new Error("Smoke-3 result checks must be an object");
+      smokeValidation.checks.image_labels = {
         status: "passed",
         digest,
         fields: Object.keys(expectedLabels),
       };
     }
-    return { code: 0, stdout: result.output, stderr: "", validation: result.validation };
+    return { code: 0, stdout: result.output, stderr: "", validation: smokeValidation };
   } finally {
     await remove(candidateDir, { recursive: true, force: true });
   }

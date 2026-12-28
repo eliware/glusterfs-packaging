@@ -2,6 +2,8 @@ import { default as publicationFile } from "../publication/paths/file.mjs";
 import path from "node:path";
 import verifyBuildProof from "../verify/build-proof.mjs";
 import reconcileImagePublication from "./image/reconcile-publication.mjs";
+import getImageRecoveryIdentity from "./select-lane-image-jobs/recovery-identity.mjs";
+import verifyPendingImageBuild from "./select-lane-image-jobs/verify-build-proof.mjs";
 
 export default async function selectLaneImageJobs({
   lane,
@@ -22,16 +24,8 @@ export default async function selectLaneImageJobs({
     const expectedImage = `ghcr.io/eliware/${repositoryName}:${lane.version}`;
     if (imageCheckpoint?.pending_publication) {
       const pendingResult = imageCheckpoint.pending_publication.result;
-      if (pendingResult?.build?.provider === "buildkit") {
-        if (!pendingResult.build_proof_dir || !readFile)
-          throw new Error("pending image publication has no readable signed build proof");
-        await verifyBuildProof({ candidateDir: pendingResult.build_proof_dir, run });
-        const proof = JSON.parse(
-          await readFile(path.join(pendingResult.build_proof_dir, "build-proof.json"), "utf8"),
-        );
-        if (JSON.stringify(proof) !== JSON.stringify(pendingResult.build))
-          throw new Error("pending image build proof does not match its result");
-      }
+      const recoveryIdentity = getImageRecoveryIdentity(pendingResult);
+      await verifyPendingImageBuild({ pendingResult, readFile, run, verifyBuildProof });
       const recoveredResult = await reconcileImagePublication({
         pending: imageCheckpoint.pending_publication,
         expectedImage,
@@ -40,7 +34,13 @@ export default async function selectLaneImageJobs({
         authFile: env("CONDUCTOR_GHCR_AUTH_FILE", ""),
         run,
       });
-      imageJobs.push({ distribution, baseKey, repositoryName, recoveredResult });
+      imageJobs.push({
+        distribution,
+        baseKey,
+        repositoryName,
+        recoveredResult,
+        recoveryIdentity,
+      });
       log(`${lane.id}: image publication reconciled`, distribution);
       continue;
     }

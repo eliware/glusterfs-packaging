@@ -16,7 +16,12 @@ const validationFor = ({ attempt = 1, digestValue = digest, failed = false } = {
       "volume_unmount_delete",
       "service_shutdown",
       "image_labels",
-    ].map((name) => [name, { status: failed && name === "file_lifecycle" ? "failed" : "passed" }]),
+    ].map((name) => [
+      name,
+      name === "image_labels"
+        ? { status: "passed", digest: digestValue }
+        : { status: failed && name === "file_lifecycle" ? "failed" : "passed" },
+    ]),
   ),
   distributions: [
     { id: "debian-bookworm", container_core: { status: failed ? "failed" : "passed" } },
@@ -125,8 +130,8 @@ test("writes local validation without publishing", async () => {
 
 test.each([
   [validationFor({ failed: true }), "validation check failed"],
-  [validationFor({ attempt: 2 }), "matching Smoke-3 proof"],
-  [validationFor({ digestValue: `sha256:${"d".repeat(64)}` }), "matching Smoke-3 proof"],
+  [validationFor({ attempt: 2 }), "identity does not match"],
+  [validationFor({ digestValue: `sha256:${"d".repeat(64)}` }), "identity does not match"],
   [undefined, "validation record is missing"],
 ])("rejects invalid Smoke-3 proof before publication", async (validation, message) => {
   const values = input({ validation });
@@ -148,7 +153,16 @@ test.each([
   const validation = validationFor();
   validation.smoke_job_result[field] = field === "attempt" ? 2 : "mismatched";
   const values = input({ validation });
-  await expect(completeImageBuild(values)).rejects.toThrow("matching Smoke-3 proof");
+  await expect(completeImageBuild(values)).rejects.toThrow("identity does not match");
+  expect(values.publishImage).not.toHaveBeenCalled();
+  expect(values.writeFile).not.toHaveBeenCalled();
+});
+
+test("rejects a missing stored Smoke-3 identity before publication", async () => {
+  const validation = validationFor();
+  delete validation.smoke_identity;
+  const values = input({ validation });
+  await expect(completeImageBuild(values)).rejects.toThrow("identity does not match");
   expect(values.publishImage).not.toHaveBeenCalled();
   expect(values.writeFile).not.toHaveBeenCalled();
 });
@@ -157,9 +171,24 @@ test("rejects a missing observed result before publication", async () => {
   const validation = validationFor();
   delete validation.smoke_job_result;
   const values = input({ validation });
-  await expect(completeImageBuild(values)).rejects.toThrow("matching Smoke-3 proof");
+  await expect(completeImageBuild(values)).rejects.toThrow("identity does not match");
   expect(values.publishImage).not.toHaveBeenCalled();
 });
+
+test.each(["run_id", "distribution", "image_labels.digest"])(
+  "rejects mismatched outer %s before publication",
+  async (field) => {
+    const validation = validationFor();
+    if (field === "run_id") validation.run_id = "other-run";
+    if (field === "distribution") validation.distributions[0].id = "ubuntu-noble";
+    if (field === "image_labels.digest")
+      validation.checks.image_labels.digest = `sha256:${"d".repeat(64)}`;
+    const values = input({ validation });
+    await expect(completeImageBuild(values)).rejects.toThrow();
+    expect(values.publishImage).not.toHaveBeenCalled();
+    expect(values.writeFile).not.toHaveBeenCalled();
+  },
+);
 
 const smokeOutput = async (variant) => {
   const files = new Map();

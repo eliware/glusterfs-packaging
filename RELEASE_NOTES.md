@@ -64,6 +64,8 @@
 - Compare all eight observed Smoke-3 identity fields before publication and recovery.
 - Normalize worker DNS names and reject ambiguous TCP endpoint components.
 - Use shared scratch paths for Kubernetes Smoke-2 mounts and bricks.
+- Initialize missing Smoke-3 checks after image labels and the staged digest pass.
+- Reject outer validation and saved build identity mismatches before publication and during recovery.
 - Reject invalid repository backup retry counts.
 - Remove stale files when staging package source workspaces.
 - Remove an acquired Kubernetes Lease when renewal setup fails.

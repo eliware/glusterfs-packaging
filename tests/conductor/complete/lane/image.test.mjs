@@ -38,6 +38,17 @@ const setup = (overrides = {}) => ({
       attempt: 1,
       container_validation: {
         status: "passed",
+        run_id: "run-1",
+        checks: {
+          install: { status: "passed" },
+          cli_available: { status: "passed" },
+          volume_create_mount: { status: "passed" },
+          file_lifecycle: { status: "passed" },
+          volume_unmount_delete: { status: "passed" },
+          service_shutdown: { status: "passed" },
+          image_labels: { status: "passed", digest },
+        },
+        distributions: [{ id: "debian-bookworm", container_core: { status: "passed" } }],
         smoke_job_result: identity,
         smoke_identity: identity,
       },
@@ -88,12 +99,64 @@ test("skips publication when configured", async () => {
 
 test("completes a reconciled image without reading a result file", async () => {
   const imageResult = JSON.parse(await setup().readFile("/work/result.json", "utf8"));
-  const input = setup({ recoveredImageResult: imageResult, readFile: jest.fn() });
+  imageResult.build = {
+    provider: "buildkit",
+    request_id: imageResult.request_id,
+    attempt: imageResult.attempt,
+    manifest_digest: imageResult.digest,
+  };
+  imageResult.image_export_file = "/work/image.oci.tar";
+  imageResult.build_proof_dir = "/work/proof";
+  imageResult.build_log = "/work/image.log";
+  const recoveryIdentity = {
+    request_id: imageResult.request_id,
+    attempt: imageResult.attempt,
+    build_request_id: imageResult.build.request_id,
+    build_attempt: imageResult.build.attempt,
+  };
+  const input = setup({
+    recoveredImageResult: imageResult,
+    recoveryIdentity,
+    readFile: jest.fn(),
+    rm: jest.fn(),
+  });
   const result = await completeLaneImage(input);
   expect(result.imageCheckpoint.status).toBe("published");
   expect(input.readFile).not.toHaveBeenCalled();
   expect(input.recordImage).toHaveBeenCalled();
 });
+
+test("requires a durable checkpoint identity for BuildKit recovery", async () => {
+  const imageResult = JSON.parse(await setup().readFile("/work/result.json", "utf8"));
+  imageResult.build = { provider: "buildkit" };
+  const input = setup({ recoveredImageResult: imageResult });
+  await expect(completeLaneImage(input)).rejects.toThrow("no checkpoint identity");
+  expect(input.writeImageProvenance).not.toHaveBeenCalled();
+});
+
+test.each(["request_id", "attempt", "build_request_id", "build_attempt"])(
+  "rejects recovered identity when durable %s differs",
+  async (field) => {
+    const imageResult = JSON.parse(await setup().readFile("/work/result.json", "utf8"));
+    imageResult.build = {
+      provider: "buildkit",
+      request_id: imageResult.request_id,
+      attempt: imageResult.attempt,
+      manifest_digest: imageResult.digest,
+    };
+    const recoveryIdentity = {
+      request_id: imageResult.request_id,
+      attempt: imageResult.attempt,
+      build_request_id: imageResult.build.request_id,
+      build_attempt: imageResult.build.attempt,
+    };
+    recoveryIdentity[field] = field.includes("request_id") ? "1234567890125" : 9;
+    const input = setup({ recoveredImageResult: imageResult, recoveryIdentity });
+    await expect(completeLaneImage(input)).rejects.toThrow("does not match its checkpoint");
+    expect(input.writeImageProvenance).not.toHaveBeenCalled();
+    expect(input.recordImage).not.toHaveBeenCalled();
+  },
+);
 
 test("removes verified temporary image inputs after provenance is published", async () => {
   const result = JSON.parse(await setup().readFile("/work/result.json", "utf8"));
@@ -135,12 +198,25 @@ test.each(["smoke_job_result", "smoke_identity"])(
       result.container_validation[proofField][identityField] =
         identityField === "attempt" ? 9 : "mismatched";
       const input = setup({ readFile: async () => JSON.stringify(result) });
-      await expect(completeLaneImage(input)).rejects.toThrow(
-        `recovered Smoke-3 ${proofField} does not match`,
-      );
+      await expect(completeLaneImage(input)).rejects.toThrow("identity does not match");
       expect(input.writeImageProvenance).not.toHaveBeenCalled();
       expect(input.recordImage).not.toHaveBeenCalled();
     }
+  },
+);
+
+test.each(["run_id", "distribution", "image_labels.digest"])(
+  "rejects recovered outer validation mismatch in %s",
+  async (field) => {
+    const result = JSON.parse(await setup().readFile("/work/result.json", "utf8"));
+    if (field === "run_id") result.container_validation.run_id = "other-run";
+    if (field === "distribution") result.container_validation.distributions[0].id = "ubuntu-noble";
+    if (field === "image_labels.digest")
+      result.container_validation.checks.image_labels.digest = `sha256:${"d".repeat(64)}`;
+    const input = setup({ readFile: async () => JSON.stringify(result) });
+    await expect(completeLaneImage(input)).rejects.toThrow();
+    expect(input.writeImageProvenance).not.toHaveBeenCalled();
+    expect(input.recordImage).not.toHaveBeenCalled();
   },
 );
 

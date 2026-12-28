@@ -36,72 +36,75 @@ export default async function runSelectedLaneImages({
   recordImage,
 }) {
   return Promise.allSettled(
-    selected.imageJobs.map(async ({ distribution, baseKey, repositoryName, recoveredResult }) => {
-      const image = `ghcr.io/eliware/${repositoryName}:${lane.version}`;
-      const fields = await createImageWorkflowFields({
-        lane,
-        distribution,
-        image,
-        imageCandidateId: `${lane.id}-${lane.version}-${distribution}`,
-        ...publication,
-        skipPublication,
-        baseKey,
-        baseImages,
-        baseImageDigests,
-        workspaceRoot,
-        run,
-        repoRoot,
-      });
-      let imageResultFile = "";
-      if (!recoveredResult) {
-        ({ imageResultFile } = await runLocalImageBuild({
+    selected.imageJobs.map(
+      async ({ distribution, baseKey, repositoryName, recoveredResult, recoveryIdentity }) => {
+        const image = `ghcr.io/eliware/${repositoryName}:${lane.version}`;
+        const fields = await createImageWorkflowFields({
           lane,
           distribution,
           image,
+          imageCandidateId: `${lane.id}-${lane.version}-${distribution}`,
+          ...publication,
+          skipPublication,
           baseKey,
-          fields,
-          workspaceRoot,
-          runId,
-          smokeIdentity,
-          repoRoot,
           baseImages,
           baseImageDigests,
-          skipPublication,
-          env,
-          localStatus,
-          mkdir,
-          log,
-          withLocalStageLock,
+          workspaceRoot,
           run,
-          createRequestId,
-          reserveBuildWorker,
-          createImageBuildContext,
-          runBuildctl,
-          signBuildProof,
-          verifyBuildProof,
-          openFile,
-          exists,
-          rm,
+          repoRoot,
+        });
+        let imageResultFile = "";
+        if (!recoveredResult) {
+          ({ imageResultFile } = await runLocalImageBuild({
+            lane,
+            distribution,
+            image,
+            baseKey,
+            fields,
+            workspaceRoot,
+            runId,
+            smokeIdentity,
+            repoRoot,
+            baseImages,
+            baseImageDigests,
+            skipPublication,
+            env,
+            localStatus,
+            mkdir,
+            log,
+            withLocalStageLock,
+            run,
+            createRequestId,
+            reserveBuildWorker,
+            createImageBuildContext,
+            runBuildctl,
+            signBuildProof,
+            verifyBuildProof,
+            openFile,
+            exists,
+            rm,
+            readFile,
+            writeFile,
+            signal,
+          }));
+        }
+        return completeLaneImage({
+          lane,
+          distribution,
+          imageResultFile,
+          recoveredImageResult: recoveredResult,
+          recoveryIdentity,
+          fields,
+          skipPublication,
           readFile,
-          writeFile,
-          signal,
-        }));
-      }
-      return completeLaneImage({
-        lane,
-        distribution,
-        imageResultFile,
-        recoveredImageResult: recoveredResult,
-        fields,
-        skipPublication,
-        readFile,
-        assertValidationRecord,
-        markPublicationVerified,
-        writeImageProvenance,
-        recordImage,
-        rm,
-        baseKey,
-      });
-    }),
+          assertValidationRecord,
+          markPublicationVerified,
+          writeImageProvenance,
+          recordImage,
+          rm,
+          baseKey,
+        });
+      },
+    ),
   );
 }

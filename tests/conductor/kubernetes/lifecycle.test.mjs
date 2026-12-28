@@ -149,3 +149,39 @@ test.each(["registry/image@sha256:bad", "registry/image"])(
     ).rejects.toThrow("no verified digest");
   },
 );
+
+import runGeneratedSmokeJson from "../../../test-fixtures/run-generated-smoke-json.mjs";
+
+test("rejects non-object checks from a Smoke-3 job result", async () => {
+  const environment = {
+    CONDUCTOR_SMOKE_REQUEST_ID: "1234567890124",
+    CONDUCTOR_SMOKE_ATTEMPT: "1",
+    CONDUCTOR_SMOKE_STAGE: "smoke-3",
+    CONDUCTOR_SMOKE_LANE: "rpm-stable",
+    CONDUCTOR_SMOKE_DISTRIBUTION: "test",
+    CONDUCTOR_SOURCE_REVISION: "a".repeat(40),
+    CONDUCTOR_SMOKE_EXPECTED_LABELS: "{}",
+  };
+  await expect(
+    lifecycle(
+      { runId: "one", target: "test" },
+      {
+        environment,
+        read: async () => "token",
+        stage: async () => `registry/image@sha256:${"b".repeat(64)}`,
+        submit: async () => ({ output: "checked", validation: { checks: [] } }),
+      },
+    ),
+  ).rejects.toThrow("checks must be an object");
+});
+
+test.each([
+  ["centos-stream", "centos-stream-10"],
+  ["rocky", "rocky-10"],
+  ["alma", "almalinux-10"],
+  ["oracle", "oracle-linux-10"],
+  ["debian", "debian-bookworm"],
+  ["ubuntu", "ubuntu-noble"],
+])("validates generated Smoke-3 JSON for %s without injected checks", async (distribution, id) => {
+  await runGeneratedSmokeJson(lifecycle, distribution, id);
+});

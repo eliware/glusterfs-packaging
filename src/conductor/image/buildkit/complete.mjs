@@ -1,4 +1,4 @@
-import assertValidationRecord from "../../../validation-schema/assert-record.mjs";
+import validateImageSmoke from "../../run/image/buildkit/validation.mjs";
 
 export default async function completeImageBuild({
   lane,
@@ -33,22 +33,14 @@ export default async function completeImageBuild({
     source_commit: lane.sourceCommit,
     candidate_digest: sourceImage.digest,
   };
-  assertValidationRecord(validation, {
-    coreField: "container_core",
-    label: `${lane.id}/${distribution} Smoke-3`,
+  validateImageSmoke({
+    validation,
+    runId,
+    lane,
+    distribution,
+    identity: expectedSmokeIdentity,
+    requireStoredIdentity: true,
   });
-  const observedSmokeIdentity = validation.smoke_job_result;
-  if (
-    !observedSmokeIdentity ||
-    Object.entries(expectedSmokeIdentity).some(
-      ([field, value]) => observedSmokeIdentity[field] !== value,
-    ) ||
-    !validation.smoke_identity ||
-    Object.entries(expectedSmokeIdentity).some(
-      ([field, value]) => validation.smoke_identity[field] !== value,
-    )
-  )
-    throw new Error(`${lane.id}/${distribution} image publication requires matching Smoke-3 proof`);
   const result = {
     image: fields.image_tag,
     digest: skipPublication ? "local" : sourceImage.digest,

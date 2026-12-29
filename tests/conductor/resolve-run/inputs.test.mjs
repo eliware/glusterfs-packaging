@@ -1,3 +1,5 @@
+import createLaneExecution from "../../../src/conductor/create-lane/execution.mjs";
+import { createInput } from "../../../test-fixtures/conductor/package-buildkit.mjs";
 import { test, expect, jest } from "@jest/globals";
 import resolveConductorRunInputs from "../../../src/conductor/resolve-run/inputs.mjs";
 
@@ -8,6 +10,7 @@ const releases = [
   { tag_name: "v11.2", draft: false, prerelease: false, published_at: "2026-01-01" },
 ];
 const commit = "a".repeat(40);
+const packageNodeRuntimeDigest = `sha256:${"d".repeat(64)}`;
 const setup = (overrides = {}) => ({
   env: (name, fallback) => (name === "CONDUCTOR_LANES" ? "debian-stable" : fallback),
   log: jest.fn(),
@@ -16,7 +19,10 @@ const setup = (overrides = {}) => ({
     args[0] === "--fail" ? { stdout: JSON.stringify(releases) } : { stdout: `${commit}\n` },
   checkGitHubRateLimit: async () => ({ checked: false }),
   checkDockerHubPreflight: async () => ({ checked: false }),
-  resolveBaseImageDigests: async () => ({ base: "sha256:base" }),
+  resolveBaseImageDigests: async () => ({
+    base: "sha256:base",
+    packageNodeRuntime: packageNodeRuntimeDigest,
+  }),
   dockerAuthFile: "/auth",
   isDockerHubReference: () => true,
   defaultBaseImages: { base: "repo:tag" },
@@ -34,6 +40,8 @@ test("resolves upstream inputs and selected lanes", async () => {
   expect(output).toMatchObject({
     inputs: { stableTag: "v11.2", sourceCommit: commit, rollingCommit: commit },
     lanes: [{ id: "debian-stable" }],
+    packageNodeRuntimeImage: "ghcr.io/eliware/centos10-node26:latest",
+    packageNodeRuntimeDigest,
   });
   expect(output.baseImageReference(output.lanes[0])).toBe("repo:tag");
   expect(output.baseDigest(output.lanes[0])).toBe("sha256:base");
@@ -132,4 +140,63 @@ test("binds each lane to its configured builder image", async () => {
     builders.DEBIAN_BUILDER_IMAGE,
     builders.UBUNTU_BUILDER_IMAGE,
   ]);
+});
+
+test("passes the resolved Node runtime by digest to buildctl for Debian stable", async () => {
+  const settings = {
+    CONDUCTOR_LANES: "debian-stable",
+    CONDUCTOR_SOURCE_REVISION: commit,
+    DEBIAN_BUILDER_IMAGE: `ghcr.io/eliware/glusterfs-debian-bookworm-package-builder@sha256:${"b".repeat(64)}`,
+  };
+  const env = (name, fallback) => settings[name] ?? fallback;
+  const resolvedInputs = await resolveConductorRunInputs(
+    setup({
+      env,
+      buildLanes: () => [
+        {
+          id: "debian-stable",
+          format: "deb",
+          distribution: "debian",
+          suite: "bookworm",
+          channel: "stable",
+          sourceRef: "v11.2",
+          sourceCommit: commit,
+          version: "11.2",
+          packageVersion: "11.2-1",
+        },
+      ],
+    }),
+  );
+  const fixture = createInput();
+  const run = jest.fn().mockRejectedValue(new Error("intercepted buildctl"));
+  const { laneContext } = createLaneExecution({
+    options: { dryRun: false, config: { skipPublication: true } },
+    runContext: { runId: "555", previous: {} },
+    resolvedInputs,
+    runtime: { log: jest.fn() },
+    dependencies: {
+      env,
+      run,
+      mkdir: fixture.mkdir,
+      rm: fixture.rm,
+      exists: fixture.exists,
+      createRequestId: fixture.createRequestId,
+      createPackageBuildContext: fixture.createBuildContext,
+      reserveBuildWorker: fixture.reserveBuildWorker,
+      createStageCheckpoints: () => ({
+        stageCheckpoints: new Map(),
+        saveStageCheckpoint: jest.fn(),
+      }),
+    },
+  });
+  await expect(
+    laneContext.buildLocalPackage(resolvedInputs.lanes[0], fixture.fields),
+  ).rejects.toThrow("intercepted buildctl");
+  expect(run).toHaveBeenCalledWith(
+    "buildctl",
+    expect.arrayContaining([
+      `build-arg:NODE_RUNTIME_IMAGE=ghcr.io/eliware/centos10-node26@${packageNodeRuntimeDigest}`,
+    ]),
+    expect.any(Object),
+  );
 });

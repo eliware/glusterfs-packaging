@@ -28,7 +28,7 @@ export default async function resolveConductorRunInputs({
     checkGitHubRateLimit,
     log,
   });
-  const { baseImages, baseImageDigests } = await resolveRunBaseImages({
+  const images = await resolveRunBaseImages({
     env,
     log,
     defaultBaseImages,
@@ -40,6 +40,7 @@ export default async function resolveConductorRunInputs({
     dockerAuthFile,
     isDockerHubReference,
   });
+  const { baseImages, baseImageDigests } = images;
   const inputs = {
     stableTag,
     sourceCommit,
@@ -72,8 +73,7 @@ export default async function resolveConductorRunInputs({
   return {
     inputs,
     lanes,
-    baseImages,
-    baseImageDigests,
+    ...images,
     baseImageReference,
     baseDigest,
     packageInputsMatch,

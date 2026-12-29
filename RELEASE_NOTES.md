@@ -1,5 +1,15 @@
 # Release Notes
 
+## 27.0.3 — 2026-12-29
+
+### Fixed
+
+- Pass the resolved Node.js image and SHA-256 digest to BuildKit so package builds can start (#24).
+
+### Changed
+
+- Update the transitive dependencies `json-schema-traverse` to 1.1.0 and `minimatch` to 11.0.31.
+
 ## 27.0.2 — 2026-12-29
 
 ### Changed

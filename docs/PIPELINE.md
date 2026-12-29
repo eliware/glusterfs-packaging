@@ -4,6 +4,8 @@ This guide describes the Kubernetes conductor and the current repository status.
 
 ## Release lanes
 
+The conductor resolves `CONDUCTOR_NODE_RUNTIME_IMAGE` once for each run. Each package lane passes the approved Node.js image to BuildKit by SHA-256 digest.
+
 The pipeline has six package lanes:
 
 - `epel10-stable` builds RPM packages for CentOS Stream 10.

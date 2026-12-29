@@ -78,6 +78,8 @@ test("builds lane services and invokes local package and lane stages", async () 
     packageInputsMatch: true,
     baseImages: [],
     baseImageDigests: [],
+    packageNodeRuntimeImage: "ghcr.io/eliware/centos10-node26:latest",
+    packageNodeRuntimeDigest: `sha256:${"d".repeat(64)}`,
     baseImageReference: "base",
     baseDigest: "digest",
   };
@@ -150,6 +152,13 @@ test("builds lane services and invokes local package and lane stages", async () 
     dry_run: true,
   });
   expect(services.runPackageBuildKit).toHaveBeenCalledTimes(2);
+  expect(services.runPackageBuildKit).toHaveBeenNthCalledWith(
+    1,
+    expect.objectContaining({
+      nodeRuntimeImage: resolvedInputs.packageNodeRuntimeImage,
+      nodeRuntimeDigest: resolvedInputs.packageNodeRuntimeDigest,
+    }),
+  );
   expect(runtime.verifyAuthority).toHaveBeenCalledTimes(4);
   expect(services.createPackageBuildContext).toHaveBeenCalledWith(
     expect.objectContaining({ contextRoot: "/context", lane: { id: "lane" } }),

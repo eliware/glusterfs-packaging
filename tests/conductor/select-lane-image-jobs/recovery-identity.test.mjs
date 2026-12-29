@@ -3,6 +3,7 @@ import getImageRecoveryIdentity from "../../../src/conductor/select-lane-image-j
 import runSelectLaneImageJobs from "../../../src/conductor/select-lane-image-jobs.mjs";
 import createImageResult from "../../../test-fixtures/image-result.mjs";
 import createImageBuildRecord from "../../../test-fixtures/image-build-record.mjs";
+import expectedImageLabels from "../../../src/conductor/image/expected-labels.mjs";
 
 const runId = "1234567890123";
 const requestId = "1234567890124";
@@ -38,6 +39,13 @@ const result = () => {
     source_commit: lane.sourceCommit,
     candidate_digest: digest,
   };
+  const expectedLabels = expectedImageLabels({ lane, distribution: "debian", fields: value });
+  const imageLabelProof = {
+    status: "passed",
+    digest,
+    fields: Object.keys(expectedLabels),
+    values: expectedLabels,
+  };
   value.container_validation = {
     run_id: runId,
     checks: {
@@ -47,12 +55,12 @@ const result = () => {
       file_lifecycle: { status: "passed" },
       volume_unmount_delete: { status: "passed" },
       service_shutdown: { status: "passed" },
-      image_labels: { status: "passed", digest },
+      image_labels: imageLabelProof,
     },
     distributions: [{ id: "debian-bookworm", container_core: { status: "passed" } }],
     smoke_job_result: {
       ...identity,
-      checks: { image_labels: { status: "passed", digest } },
+      checks: { image_labels: imageLabelProof },
     },
     smoke_identity: identity,
   };

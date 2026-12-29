@@ -43,7 +43,12 @@ export default async function runLifecycle(
   try {
     await make(candidateDir, { recursive: true });
     if (repoDir) await copy(repoDir, candidateDir, { recursive: true });
-    const candidateDigest = await getCandidateDigest({ repoDir, candidateDir, pinned });
+    const candidateDigest = await getCandidateDigest({
+      repoDir,
+      candidateDir,
+      pinned,
+      stage: smokeStage,
+    });
     const result = await submit({
       request,
       environment,

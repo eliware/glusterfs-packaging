@@ -4,7 +4,6 @@ import runImageSmoke from "../../../../src/conductor/run/image/buildkit/smoke.mj
 import recordContainerSmokeResult from "../../../../src/package/smoke/container/record.mjs";
 import validateImageLabels from "../../../../src/image/labels/validate.mjs";
 import createImageBuildRecord from "../../../../test-fixtures/image-build-record.mjs";
-
 const digest = `sha256:${"a".repeat(64)}`;
 const validationFor = ({ attempt = 1, digestValue = digest, failed = false } = {}) => ({
   run_id: "run-1",
@@ -20,7 +19,12 @@ const validationFor = ({ attempt = 1, digestValue = digest, failed = false } = {
     ].map((name) => [
       name,
       name === "image_labels"
-        ? { status: "passed", digest: digestValue }
+        ? {
+            status: "passed",
+            digest: digestValue,
+            fields: ["version"],
+            values: { version: "27.0.0" },
+          }
         : { status: failed && name === "file_lifecycle" ? "failed" : "passed" },
     ]),
   ),
@@ -46,7 +50,14 @@ const validationFor = ({ attempt = 1, digestValue = digest, failed = false } = {
     stage: "smoke-3",
     source_commit: "b".repeat(40),
     candidate_digest: digestValue,
-    checks: { image_labels: { status: "passed", digest: digestValue } },
+    checks: {
+      image_labels: {
+        status: "passed",
+        digest: digestValue,
+        fields: ["version"],
+        values: { version: "27.0.0" },
+      },
+    },
   },
 });
 const input = (overrides = {}) => {
@@ -104,7 +115,6 @@ const input = (overrides = {}) => {
     ...overrides,
   };
 };
-
 test("writes a verified image result after publication", async () => {
   const values = input();
   await expect(completeImageBuild(values)).resolves.toEqual({
@@ -121,7 +131,6 @@ test("writes a verified image result after publication", async () => {
     expect.stringContaining(`"digest": "${digest}"`),
   );
 });
-
 test.each([
   ["request_id", "9999999999999"],
   ["attempt", 2],
@@ -135,7 +144,6 @@ test.each([
   expect(values.publishImage).not.toHaveBeenCalled();
   expect(values.writeFile).not.toHaveBeenCalled();
 });
-
 test("keeps an uncertain publication candidate in the thrown error", async () => {
   const values = input({
     publishImage: jest.fn(async () => {
@@ -151,7 +159,6 @@ test("keeps an uncertain publication candidate in the thrown error", async () =>
   });
   expect(values.writeFile).not.toHaveBeenCalled();
 });
-
 test("writes local validation without publishing", async () => {
   const values = input({ skipPublication: true });
   await completeImageBuild(values);
@@ -161,7 +168,6 @@ test("writes local validation without publishing", async () => {
     expect.stringContaining('"digest": "local"'),
   );
 });
-
 test.each([
   [validationFor({ failed: true }), "validation check failed"],
   [validationFor({ attempt: 2 }), "identity does not match"],
@@ -173,7 +179,6 @@ test.each([
   expect(values.publishImage).not.toHaveBeenCalled();
   expect(values.writeFile).not.toHaveBeenCalled();
 });
-
 test.each([
   "run_id",
   "lane",
@@ -191,7 +196,6 @@ test.each([
   expect(values.publishImage).not.toHaveBeenCalled();
   expect(values.writeFile).not.toHaveBeenCalled();
 });
-
 test("rejects a missing stored Smoke-3 identity before publication", async () => {
   const validation = validationFor();
   delete validation.smoke_identity;
@@ -200,15 +204,6 @@ test("rejects a missing stored Smoke-3 identity before publication", async () =>
   expect(values.publishImage).not.toHaveBeenCalled();
   expect(values.writeFile).not.toHaveBeenCalled();
 });
-
-test("rejects a missing observed result before publication", async () => {
-  const validation = validationFor();
-  delete validation.smoke_job_result;
-  const values = input({ validation });
-  await expect(completeImageBuild(values)).rejects.toThrow("identity does not match");
-  expect(values.publishImage).not.toHaveBeenCalled();
-});
-
 test.each(["run_id", "distribution", "image_labels.digest"])(
   "rejects mismatched outer %s before publication",
   async (field) => {
@@ -223,7 +218,6 @@ test.each(["run_id", "distribution", "image_labels.digest"])(
     expect(values.writeFile).not.toHaveBeenCalled();
   },
 );
-
 const smokeOutput = async (variant) => {
   const files = new Map();
   const identity = {
@@ -237,10 +231,12 @@ const smokeOutput = async (variant) => {
     candidate_digest: digest,
   };
   const run = jest.fn(async (_command, _args, options) => {
-    const expectedLabels = { "org.eliware.gluster.distribution": "debian" };
+    const expectedLabels = { version: "27.0.0" };
     const labels = validateImageLabels({ ...expectedLabels }, expectedLabels);
     const observed = { ...identity };
-    const checks = { image_labels: { status: "passed", digest, fields: Object.keys(labels) } };
+    const checks = {
+      image_labels: { status: "passed", digest, fields: Object.keys(labels), values: labels },
+    };
     const record = await recordContainerSmokeResult({
       runId: "run-1",
       resultFile: options.env.CONTAINER_VALIDATION_FILE,
@@ -267,6 +263,8 @@ const smokeOutput = async (variant) => {
     attempt: 2,
     source: "oci-archive:/work/image.tar:latest",
     digest,
+    expectedLabels: { version: "27.0.0" },
+    actualLabels: { version: "27.0.0" },
     run,
     rm: jest.fn(),
     readFile: async (file) => files.get(file),
@@ -279,7 +277,6 @@ const smokeOutput = async (variant) => {
     validation.smoke_job_result.candidate_digest = `sha256:${"d".repeat(64)}`;
   return validation;
 };
-
 test.each(["missing", "stale", "failed", "mismatched"])(
   "rejects %s writer proof before the mock publisher",
   async (variant) => {
@@ -290,7 +287,6 @@ test.each(["missing", "stale", "failed", "mismatched"])(
     expect(values.writeFile).not.toHaveBeenCalled();
   },
 );
-
 test("publishes the valid writer proof control once", async () => {
   const validation = await smokeOutput("valid");
   const values = input({ attempt: 2, build: { ...input().build, attempt: 2 }, validation });

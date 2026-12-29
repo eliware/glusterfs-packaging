@@ -17,6 +17,7 @@ test.each(targets)(
   "passes the exact Smoke-3 target for %s without ambient variables",
   async (target, format, id, script) => {
     const files = new Map();
+    const expectedLabels = { "org.eliware.gluster.distribution": target };
     const run = jest.fn(async (_command, _args, options) => {
       files.set(
         options.env.CONTAINER_VALIDATION_FILE,
@@ -58,6 +59,8 @@ test.each(targets)(
       attempt: 2,
       source: "oci-archive:/image.tar:latest",
       digest: `sha256:${"b".repeat(64)}`,
+      expectedLabels,
+      actualLabels: expectedLabels,
       signal: undefined,
       run,
       rm: jest.fn(),
@@ -92,6 +95,7 @@ test.each(targets)(
   "accepts real smoke writer output with image labels for %s",
   async (target, format, id) => {
     const files = new Map();
+    const expectedLabels = { "org.eliware.gluster.distribution": target };
     const run = jest.fn(async (_command, _args, options) => {
       const smokeValidation = {
         run_id: "run-1",
@@ -103,7 +107,6 @@ test.each(targets)(
         source_commit: "a".repeat(40),
         candidate_digest: `sha256:${"b".repeat(64)}`,
       };
-      const expectedLabels = { "org.eliware.gluster.distribution": target };
       const verifiedLabels = validateImageLabels(
         { "org.eliware.gluster.distribution": target },
         expectedLabels,
@@ -142,6 +145,8 @@ test.each(targets)(
         attempt: 2,
         source: "oci-archive:/image.tar:latest",
         digest: `sha256:${"b".repeat(64)}`,
+        expectedLabels,
+        actualLabels: expectedLabels,
         run,
         rm: jest.fn(),
         readFile: async (file) => files.get(file),

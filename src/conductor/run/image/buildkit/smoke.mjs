@@ -1,5 +1,6 @@
 import path from "node:path";
 import validateImageSmoke from "./validation.mjs";
+import validateImageLabels from "../../../../image/labels/validate.mjs";
 
 export default async function runImageSmoke({
   lane,
@@ -12,6 +13,8 @@ export default async function runImageSmoke({
   attempt,
   source,
   digest,
+  expectedLabels,
+  actualLabels,
   signal,
   run,
   rm,
@@ -41,8 +44,24 @@ export default async function runImageSmoke({
     env: childEnvironment,
     signal,
   });
+  validateImageLabels(actualLabels, expectedLabels);
+  const labelProof = {
+    status: "passed",
+    digest,
+    fields: Object.keys(expectedLabels),
+    values: actualLabels,
+  };
+  const validationRecord = JSON.parse(await readFile(validationFile, "utf8"));
+  validationRecord.checks = { ...validationRecord.checks, image_labels: labelProof };
+  validationRecord.smoke_job_result = {
+    ...validationRecord.smoke_job_result,
+    checks: {
+      ...validationRecord.smoke_job_result?.checks,
+      image_labels: labelProof,
+    },
+  };
   const validation = validateImageSmoke({
-    validation: JSON.parse(await readFile(validationFile, "utf8")),
+    validation: validationRecord,
     runId,
     lane,
     distribution,
@@ -56,6 +75,7 @@ export default async function runImageSmoke({
       source_commit: lane.sourceCommit,
       candidate_digest: digest,
     },
+    expectedLabels,
   });
   await writeFile(validationFile, `${JSON.stringify(validation, null, 2)}\n`);
   return validation;

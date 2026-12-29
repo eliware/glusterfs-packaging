@@ -5,7 +5,7 @@ const setup = (overrides = {}) => ({
   lane: { id: "lane1", format: "rpm", version: "1", packageVersion: "1-1", sourceCommit: "abc" },
   checkpoint: {},
   packageCheckpoint: null,
-  result: { validation: { status: "passed" }, request_id: "1234567890124", run_attempt: 2 },
+  result: { validation: { status: "passed" }, request_id: "1234567890124", attempt: 2 },
   smoke: { status: "passed" },
   candidate: "/candidate",
   validationFile: "/candidate/validation.json",

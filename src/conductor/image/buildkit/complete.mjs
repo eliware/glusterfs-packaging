@@ -63,6 +63,7 @@ export default async function completeImageBuild({
     lane,
     distribution,
     identity: expectedSmokeIdentity,
+    expectedLabels: labels,
     requireStoredIdentity: true,
   });
   const result = {

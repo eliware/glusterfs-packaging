@@ -28,6 +28,7 @@ export default function createPackageSmokeRunner({ services, config, runtime }) 
       image: smokeInput.builderImage,
       readFile: services.readFile,
       mkdir: services.mkdir,
+      rm: services.rm,
       log: runtime.log,
       signal: runtime.signal,
     });

@@ -1,7 +1,7 @@
 import { test, expect, jest } from "@jest/globals";
 import completeLaneImage from "../../../../src/conductor/complete/lane/image.mjs";
 import createImageBuildRecord from "../../../../test-fixtures/image-build-record.mjs";
-
+import createImageLabelProof from "../../../../test-fixtures/image-label-proof.mjs";
 const commit = "a".repeat(40);
 const requestId = "1234567890124";
 const digest = `sha256:${"a".repeat(64)}`;
@@ -63,6 +63,7 @@ const setup = (overrides = {}) => ({
       source_commit: commit,
       candidate_digest: digest,
     };
+    const labelProof = createImageLabelProof({ digest, commit, packagingCommit });
     return JSON.stringify({
       image: "ghcr.io/eliware/debian12-gluster:11.2",
       digest,
@@ -79,12 +80,12 @@ const setup = (overrides = {}) => ({
           file_lifecycle: { status: "passed" },
           volume_unmount_delete: { status: "passed" },
           service_shutdown: { status: "passed" },
-          image_labels: { status: "passed", digest },
+          image_labels: labelProof,
         },
         distributions: [{ id: "debian-bookworm", container_core: { status: "passed" } }],
         smoke_job_result: {
           ...identity,
-          checks: { image_labels: { status: "passed", digest } },
+          checks: { image_labels: labelProof },
         },
         smoke_identity: identity,
       },
@@ -111,7 +112,6 @@ const setup = (overrides = {}) => ({
   rm: jest.fn(async () => {}),
   ...overrides,
 });
-
 test("validates and publishes a completed image", async () => {
   const input = setup();
   const result = await completeLaneImage(input);
@@ -128,7 +128,6 @@ test("validates and publishes a completed image", async () => {
     "package-prov",
   );
 });
-
 test("skips publication when configured", async () => {
   const input = setup({ skipPublication: true });
   const result = await completeLaneImage(input);
@@ -141,7 +140,6 @@ test("skips publication when configured", async () => {
     smoke_identity: expect.objectContaining({ lane: "lane1", distribution: "debian" }),
   });
 });
-
 test("completes a reconciled image without reading a result file", async () => {
   const imageResult = JSON.parse(await setup().readFile("/work/result.json", "utf8"));
   imageResult.build = buildFor();
@@ -166,7 +164,6 @@ test("completes a reconciled image without reading a result file", async () => {
   expect(input.readFile).not.toHaveBeenCalled();
   expect(input.recordImage).toHaveBeenCalled();
 });
-
 test("requires a durable checkpoint identity for BuildKit recovery", async () => {
   const imageResult = JSON.parse(await setup().readFile("/work/result.json", "utf8"));
   imageResult.build = buildFor({ provider: "missing" });
@@ -174,7 +171,6 @@ test("requires a durable checkpoint identity for BuildKit recovery", async () =>
   await expect(completeLaneImage(input)).rejects.toThrow("BuildKit record does not match");
   expect(input.writeImageProvenance).not.toHaveBeenCalled();
 });
-
 test.each(["request_id", "attempt", "build_request_id", "build_attempt"])(
   "rejects recovered identity when durable %s differs",
   async (field) => {
@@ -193,7 +189,6 @@ test.each(["request_id", "attempt", "build_request_id", "build_attempt"])(
     expect(input.recordImage).not.toHaveBeenCalled();
   },
 );
-
 test("removes verified temporary image inputs after provenance is published", async () => {
   const result = JSON.parse(await setup().readFile("/work/result.json", "utf8"));
   result.build = buildFor();
@@ -210,13 +205,11 @@ test("removes verified temporary image inputs after provenance is published", as
   });
   expect(rm).toHaveBeenNthCalledWith(3, "/work/image.log", { force: true });
 });
-
 test("rejects image results without container validation", async () => {
   await expect(
     completeLaneImage(setup({ readFile: async () => JSON.stringify({ image: "repo:tag" }) })),
   ).rejects.toThrow("no container validation");
 });
-
 test.each(["smoke_job_result", "smoke_identity"])(
   "rejects recovered image proof with mismatched %s",
   async (proofField) => {
@@ -240,7 +233,6 @@ test.each(["smoke_job_result", "smoke_identity"])(
     }
   },
 );
-
 test.each(["run_id", "distribution", "image_labels.digest"])(
   "rejects recovered outer validation mismatch in %s",
   async (field) => {
@@ -255,7 +247,6 @@ test.each(["run_id", "distribution", "image_labels.digest"])(
     expect(input.recordImage).not.toHaveBeenCalled();
   },
 );
-
 test("rejects an image result with mismatched lane inputs before publication", async () => {
   const input = setup({
     readFile: async () =>
@@ -270,7 +261,6 @@ test("rejects an image result with mismatched lane inputs before publication", a
   );
   expect(input.writeImageProvenance).not.toHaveBeenCalled();
 });
-
 test("rejects an invalid published image digest", async () => {
   const input = setup({
     readFile: async () =>
@@ -289,7 +279,6 @@ test("rejects an invalid published image digest", async () => {
   await expect(completeLaneImage(input)).rejects.toThrow("invalid immutable digest");
   expect(input.writeImageProvenance).not.toHaveBeenCalled();
 });
-
 test("rejects a missing published image digest", async () => {
   const result = JSON.parse(await setup().readFile("/work/result.json", "utf8"));
   delete result.digest;

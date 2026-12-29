@@ -1,8 +1,8 @@
 import { expect, jest, test } from "@jest/globals";
 import completeLaneImage from "../../../../src/conductor/complete/lane/image.mjs";
+import expectedImageLabels from "../../../../src/conductor/image/expected-labels.mjs";
 import createImageBuildRecord from "../../../../test-fixtures/image-build-record.mjs";
 import createImageResult from "../../../../test-fixtures/image-result.mjs";
-
 const commit = "a".repeat(40);
 const digest = `sha256:${"b".repeat(64)}`;
 const runId = "1234567890123";
@@ -45,39 +45,45 @@ const makeBuild = (changes = {}) =>
     },
     changes,
   });
-const result = (changes = {}) => ({
-  ...fields,
-  image: fields.image_tag,
-  digest,
-  run_id: runId,
-  request_id: requestId,
-  attempt: 2,
-  distribution: "debian",
-  source_commit: commit,
-  deb_repo_url: "https://repo.invalid/deb",
-  rpm_repo_url: "",
-  rpm_metadata_sha256: "",
-  build: makeBuild(),
-  container_validation: {
+const result = (changes = {}) => {
+  const expectedLabels = expectedImageLabels({ lane, distribution: "debian", fields });
+  const imageLabelProof = {
+    status: "passed",
+    digest,
+    fields: Object.keys(expectedLabels),
+    values: expectedLabels,
+  };
+  return {
+    ...fields,
+    image: fields.image_tag,
+    digest,
     run_id: runId,
-    checks: {
-      install: { status: "passed" },
-      cli_available: { status: "passed" },
-      volume_create_mount: { status: "passed" },
-      file_lifecycle: { status: "passed" },
-      volume_unmount_delete: { status: "passed" },
-      service_shutdown: { status: "passed" },
-      image_labels: { status: "passed", digest },
+    request_id: requestId,
+    attempt: 2,
+    distribution: "debian",
+    source_commit: commit,
+    deb_repo_url: "https://repo.invalid/deb",
+    rpm_repo_url: "",
+    rpm_metadata_sha256: "",
+    build: makeBuild(),
+    container_validation: {
+      run_id: runId,
+      checks: {
+        install: { status: "passed" },
+        cli_available: { status: "passed" },
+        volume_create_mount: { status: "passed" },
+        file_lifecycle: { status: "passed" },
+        volume_unmount_delete: { status: "passed" },
+        service_shutdown: { status: "passed" },
+        image_labels: imageLabelProof,
+      },
+      distributions: [{ id: "debian-bookworm", container_core: { status: "passed" } }],
+      smoke_job_result: { ...identity, checks: { image_labels: imageLabelProof } },
+      smoke_identity: identity,
     },
-    distributions: [{ id: "debian-bookworm", container_core: { status: "passed" } }],
-    smoke_job_result: {
-      ...identity,
-      checks: { image_labels: { status: "passed", digest } },
-    },
-    smoke_identity: identity,
-  },
-  ...changes,
-});
+    ...changes,
+  };
+};
 const setup = (imageResult) => {
   const writeImageProvenance = jest.fn(async () => "proof");
   const recordImage = jest.fn(async () => {});
@@ -101,7 +107,6 @@ const setup = (imageResult) => {
     recordImage,
   };
 };
-
 test("rejects a substituted durable run with matching smoke IDs before writes", async () => {
   const otherRun = "1234567890999";
   const value = result({ run_id: otherRun });
@@ -113,7 +118,6 @@ test("rejects a substituted durable run with matching smoke IDs before writes", 
   expect(state.writeImageProvenance).not.toHaveBeenCalled();
   expect(state.recordImage).not.toHaveBeenCalled();
 });
-
 test("rejects recovery without a durable identity before provenance writes", async () => {
   const state = setup(result());
   state.input.recoveredImageResult = result();
@@ -121,7 +125,6 @@ test("rejects recovery without a durable identity before provenance writes", asy
   expect(state.writeImageProvenance).not.toHaveBeenCalled();
   expect(state.recordImage).not.toHaveBeenCalled();
 });
-
 test.each([
   ["lane", { lane: "other-lane" }],
   ["attempt", { attempt: 3 }],
@@ -134,7 +137,6 @@ test.each([
   expect(state.writeImageProvenance).not.toHaveBeenCalled();
   expect(state.recordImage).not.toHaveBeenCalled();
 });
-
 test("rejects a missing run ID before writes", async () => {
   const value = result({ run_id: undefined });
   value.container_validation.run_id = undefined;
@@ -143,7 +145,6 @@ test("rejects a missing run ID before writes", async () => {
   expect(state.writeImageProvenance).not.toHaveBeenCalled();
   expect(state.recordImage).not.toHaveBeenCalled();
 });
-
 test.each([
   ["run ID", { run_id: "other-run" }],
   ["request ID", { request_id: "1234567890999" }],
@@ -166,7 +167,6 @@ test.each([
   expect(state.writeImageProvenance).not.toHaveBeenCalled();
   expect(state.recordImage).not.toHaveBeenCalled();
 });
-
 test.each([
   ["centos-stream", "gluster-centos", "rpm"],
   ["rocky", "gluster-rocky", "rpm"],
@@ -220,7 +220,6 @@ test.each([
     const valid = makeState(imageResult);
     await completeLaneImage(valid.input);
     expect(valid.writeImageProvenance).toHaveBeenCalledTimes(1);
-
     const otherRun = "1234567890999";
     const mismatched = structuredClone(imageResult);
     mismatched.run_id = otherRun;
@@ -233,7 +232,6 @@ test.each([
     expect(invalid.recordImage).not.toHaveBeenCalled();
   },
 );
-
 const proofTargets = [
   ["centos-stream", "gluster-centos", "rpm"],
   ["rocky", "gluster-rocky", "rpm"],
@@ -262,7 +260,6 @@ const recoveryMutations = [
   ],
   ["source commit", (value) => (value.source_commit = "9".repeat(40))],
 ];
-
 test.each(proofTargets.flatMap((target) => recoveryMutations.map((change) => [target, change])))(
   "blocks %s recovery mutation before provenance and checkpoint writes",
   async ([distribution, repositoryName, format], [_name, mutate]) => {

@@ -27,7 +27,9 @@ test.each(targets)("writes and validates RPM launcher proof for %s", async (dist
     stage: "smoke-3",
     source_commit: sourceCommit,
     candidate_digest: digest,
-    checks: { image_labels: { status: "passed", digest, fields: Object.keys(verified) } },
+    checks: {
+      image_labels: { status: "passed", digest, fields: Object.keys(verified), values: verified },
+    },
   };
   const record = await recordRpmSmokeOutput({
     core: { code: 0, stdout: "passed", stderr: "", validation },
@@ -46,6 +48,7 @@ test.each(targets)("writes and validates RPM launcher proof for %s", async (dist
       runId,
       lane,
       distribution,
+      expectedLabels: labels,
       identity: { ...validation, lane: lane.id },
     }).checks.image_labels.digest,
   ).toBe(digest);

@@ -15,6 +15,7 @@ export default function validateImageSmoke({
   lane,
   distribution,
   identity,
+  expectedLabels,
   requireStoredIdentity = false,
 }) {
   assertValidationRecord(validation, {
@@ -38,6 +39,20 @@ export default function validateImageSmoke({
     source_commit: identity.source_commit,
     candidate_digest: identity.candidate_digest,
   };
+  const labelNames = Object.keys(expectedLabels || {});
+  const labelsMatch = (proof) =>
+    labelNames.length > 0 &&
+    proof?.status === "passed" &&
+    proof.digest === expected.candidate_digest &&
+    Array.isArray(proof.fields) &&
+    proof.fields.length === labelNames.length &&
+    proof.values &&
+    typeof proof.values === "object" &&
+    !Array.isArray(proof.values) &&
+    Object.keys(proof.values).length === labelNames.length &&
+    labelNames.every(
+      (name) => proof.fields.includes(name) && proof.values[name] === expectedLabels[name],
+    );
   const validExpectedIdentity =
     typeof runId === "string" &&
     runId.trim() !== "" &&
@@ -57,8 +72,7 @@ export default function validateImageSmoke({
     !validExpectedIdentity ||
     !observed ||
     Object.entries(expected).some(([field, value]) => observed[field] !== value) ||
-    observed.checks?.image_labels?.status !== "passed" ||
-    observed.checks.image_labels.digest !== expected.candidate_digest ||
+    !labelsMatch(observed.checks?.image_labels) ||
     (requireStoredIdentity && !validation.smoke_identity) ||
     (validation.smoke_identity &&
       Object.entries(expected).some(
@@ -67,7 +81,7 @@ export default function validateImageSmoke({
     validation.run_id !== expected.run_id ||
     validation.distributions?.length !== 1 ||
     validation.distributions[0]?.id !== (distributionIds[distribution] || distribution) ||
-    validation.checks.image_labels?.digest !== expected.candidate_digest
+    !labelsMatch(validation.checks.image_labels)
   )
     throw new Error(
       `${lane.id}/${distribution} Smoke-3 validation identity does not match its request`,

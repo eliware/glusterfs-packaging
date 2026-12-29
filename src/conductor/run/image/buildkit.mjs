@@ -7,7 +7,6 @@ import createSignedImageBuildProof from "./buildkit/proof.mjs";
 import exportImageCandidate from "./buildkit/export-candidate.mjs";
 import createImageBuildPaths from "./buildkit/paths.mjs";
 import isImageBuildRetrySafe from "./buildkit/retry-safe.mjs";
-
 export default async function runBuildKitImage({
   lane,
   distribution,
@@ -117,6 +116,8 @@ export default async function runBuildKitImage({
     attempt,
     source,
     digest: sourceImage.digest,
+    expectedLabels: labels,
+    actualLabels: sourceImage.labels,
     signal,
     run,
     rm,

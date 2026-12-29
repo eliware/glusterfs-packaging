@@ -6,7 +6,6 @@ import {
   options,
   successRequest,
 } from "../../../test-fixtures/conductor/kubernetes/smoke-job.mjs";
-
 test("runs an isolated Job, reads its result, and logs output", async () => {
   const input = { ...options, request: successRequest() };
   await expect(runKubernetesSmokeJob(input)).resolves.toMatchObject({
@@ -107,7 +106,6 @@ test("resumes a matching Job after an uncertain create and rejects a conflicting
     expect.stringContaining(`/jobs/${name}`),
     expect.objectContaining({ method: "DELETE" }),
   );
-
   const missing = {
     ...options,
     request: jest.fn(async (_url, request = {}) => {
@@ -170,8 +168,11 @@ test("rejects mismatched results", async () => {
     ...options,
     request: successRequest(),
     readFile: jest.fn(async () => JSON.stringify({ run_id: "wrong" })),
+    rm: jest.fn().mockRejectedValue(new Error("cleanup denied")),
   };
   await expect(runKubernetesSmokeJob(mismatch)).rejects.toThrow("did not complete");
+  expect(mismatch.rm.mock.calls[0][0]).toContain("/state/smoke-results/run-1/epel10-stable");
+  expect(mismatch.rm.mock.calls[0][1]).toEqual({ recursive: true, force: true });
 });
 test("reports cleanup errors and preserves earlier Job failures", async () => {
   const failed = {
@@ -197,7 +198,6 @@ test("reports cleanup errors and preserves earlier Job failures", async () => {
     cause: expect.objectContaining({ message: "could not delete the smoke Job" }),
   });
 });
-
 test("handles failed conditions, empty logs, and a timed out Job", async () => {
   const failedCondition = {
     ...options,

@@ -40,7 +40,7 @@ export default async function completeLanePackage({
       candidateRoot: candidate,
       priorRecords: smoke2,
       requestId: result.request_id,
-      attempt: result.run_attempt,
+      attempt: result.attempt ?? result.run_attempt,
       onResult: async (record, records) => {
         if (!candidate || dryRun || skipPublication) return;
         await saveStageCheckpoint(lane, {

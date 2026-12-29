@@ -6,7 +6,7 @@ export default async function run(command, args = [], options = {}) {
   if (options.stream) {
     return new Promise((resolve, reject) => {
       const started = Date.now();
-      void trace("command-start", { command, args, cwd: options.cwd || process.cwd() });
+      void trace("command-start", { command });
       const logStream = options.logFile ? createWriteStream(options.logFile, { flags: "a" }) : null;
       const child = spawn(command, args, {
         cwd: options.cwd,
@@ -38,7 +38,6 @@ export default async function run(command, args = [], options = {}) {
         const finish = () => {
           void trace("command-end", {
             command,
-            args,
             exitCode: code,
             signal,
             durationMs: Date.now() - started,
@@ -63,7 +62,7 @@ export default async function run(command, args = [], options = {}) {
     });
   }
   const started = Date.now();
-  void trace("command-start", { command, args, cwd: options.cwd || process.cwd() });
+  void trace("command-start", { command });
   let result;
   try {
     result = await execFileAsync(command, args, {
@@ -76,7 +75,6 @@ export default async function run(command, args = [], options = {}) {
   } catch (error) {
     await trace("command-end", {
       command,
-      args,
       exitCode: error.code,
       signal: error.signal,
       durationMs: Date.now() - started,
@@ -89,7 +87,6 @@ export default async function run(command, args = [], options = {}) {
   const { stdout, stderr } = result;
   await trace("command-end", {
     command,
-    args,
     exitCode: 0,
     durationMs: Date.now() - started,
     stdout: options.sensitive ? "" : stdout,

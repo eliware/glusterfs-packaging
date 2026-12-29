@@ -1,3 +1,4 @@
+import path from "node:path";
 import prepareSmokeJob from "./smoke/prepare-job.mjs";
 import waitForSmokeJob from "./smoke/wait-job.mjs";
 import collectSmokeJobResult from "./smoke/result.mjs";
@@ -21,6 +22,7 @@ export default async function runKubernetesSmokeJob({
   extraEnv,
   readFile,
   mkdir,
+  rm,
   sleep,
   now,
   captureLogs,
@@ -102,6 +104,13 @@ export default async function runKubernetesSmokeJob({
       await cleanupSmokeJob({ deleteJob, signal, request: requestWithTimeout, jobUrl });
     } catch (error) {
       failure ||= error;
+    }
+    if (failure) {
+      try {
+        await rm(path.dirname(resultFile), { recursive: true, force: true });
+      } catch (error) {
+        failure ||= error;
+      }
     }
   }
   if (!failure) return validation;

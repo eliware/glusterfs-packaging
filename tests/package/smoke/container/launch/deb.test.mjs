@@ -23,7 +23,9 @@ test.each([
     stage: "smoke-3",
     source_commit: sourceCommit,
     candidate_digest: digest,
-    checks: { image_labels: { status: "passed", digest, fields: Object.keys(verified) } },
+    checks: {
+      image_labels: { status: "passed", digest, fields: Object.keys(verified), values: verified },
+    },
   };
   const record = await recordDebSmokeOutput({
     output: { code: 0, stdout: "passed", stderr: "", validation },
@@ -42,6 +44,7 @@ test.each([
       runId,
       lane,
       distribution,
+      expectedLabels: labels,
       identity: { ...validation, lane: lane.id },
     }).checks.image_labels.digest,
   ).toBe(digest);

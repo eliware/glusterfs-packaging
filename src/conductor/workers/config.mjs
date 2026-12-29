@@ -89,7 +89,7 @@ export default async function loadBuildWorkers({ environment, readFile }) {
         throw new Error(`build worker ${id} has an invalid renewal interval`);
       if (!Number.isInteger(maxAttempts) || maxAttempts < 1)
         throw new Error(`build worker ${id} has an invalid attempt limit`);
-      if (!Number.isInteger(retryDelayMs) || retryDelayMs < 1)
+      if (!Number.isInteger(retryDelayMs) || retryDelayMs < 1 || retryDelayMs > 60_000)
         throw new Error(`build worker ${id} has an invalid retry delay`);
       const tls = {};
       for (const name of ["caFile", "certFile", "keyFile"]) {

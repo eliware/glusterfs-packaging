@@ -1,5 +1,6 @@
 import validateImageSmoke from "../run/image/buildkit/validation.mjs";
 import validateImageBuildRecord from "../image/buildkit/validate-build-record.mjs";
+import expectedImageLabels from "../image/expected-labels.mjs";
 
 export default function getImageRecoveryIdentity(
   result,
@@ -31,6 +32,7 @@ export default function getImageRecoveryIdentity(
       source_commit: lane.sourceCommit,
       candidate_digest: result.digest,
     },
+    expectedLabels: expectedImageLabels({ lane, distribution, fields: result }),
     requireStoredIdentity: true,
   });
   return {

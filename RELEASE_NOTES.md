@@ -17,6 +17,9 @@
 
 - Require decimal request IDs when creating Kubernetes smoke Jobs and validating their inputs.
 - Document the conductor's required worker configuration and optional path defaults in the README.
+- Keep private command arguments out of retained command traces.
+- Remove failed Kubernetes smoke result directories.
+- Require complete image label values before image provenance writes.
 - Stop worker builds when a configured shared Lease is missing.
 - Prevent stale worker clients from releasing a different client’s reservation or accepting output after ownership loss.
 - Keep conductor execution Lease behavior separate from shared worker Lease updates.

@@ -128,6 +128,9 @@ test("requires valid Lease time limits and readable absolute TLS file paths", as
   );
   await expect(load([worker({ maxAttempts: 0 })]).promise).rejects.toThrow("invalid attempt limit");
   await expect(load([worker({ retryDelayMs: 0 })]).promise).rejects.toThrow("invalid retry delay");
+  await expect(load([worker({ retryDelayMs: 60_001 })]).promise).rejects.toThrow(
+    "invalid retry delay",
+  );
   for (const keyFile of ["relative.pem", "/secrets/key,other.pem", "/secrets/key\n.pem"])
     await expect(load([worker({ keyFile })]).promise).rejects.toThrow("absolute file path");
   const unreadableRead = jest.fn(async (file) => {

@@ -98,6 +98,7 @@ export default async function runGeneratedSmokeJson(lifecycle, distribution, id)
     status: "passed",
     digest,
     fields: Object.keys(expectedLabels),
+    values: expectedLabels,
   });
   expect(
     validateImageSmoke({
@@ -105,6 +106,7 @@ export default async function runGeneratedSmokeJson(lifecycle, distribution, id)
       runId,
       lane: { id: laneId },
       distribution,
+      expectedLabels,
       identity: {
         run_id: runId,
         lane: laneId,

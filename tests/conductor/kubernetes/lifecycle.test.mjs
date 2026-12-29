@@ -63,6 +63,7 @@ test.each(["/packages", undefined])("isolates the smoke workspace for %s", async
       status: "passed",
       digest: `sha256:${"b".repeat(64)}`,
       fields: ["revision"],
+      values: { revision: "a" },
     });
   expect(copy).toHaveBeenCalledTimes(repoDir ? 1 : 0);
   expect(remove).toHaveBeenCalledWith(job.candidateDir, { recursive: true, force: true });

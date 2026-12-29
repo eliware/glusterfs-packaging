@@ -3,6 +3,7 @@ import publicationFile from "../../publication/paths/file.mjs";
 import verifyBuildProof from "../../verify/build-proof.mjs";
 import validateImageSmoke from "../run/image/buildkit/validation.mjs";
 import validateImageBuildRecord from "../image/buildkit/validate-build-record.mjs";
+import expectedImageLabels from "../image/expected-labels.mjs";
 
 export default async function reuseImageCheckpoint({
   imageCheckpoint,
@@ -44,6 +45,7 @@ export default async function reuseImageCheckpoint({
           source_commit: lane.sourceCommit,
           candidate_digest: result.digest,
         },
+        expectedLabels: expectedImageLabels({ lane, distribution, fields: result }),
         requireStoredIdentity: true,
       });
       validateImageBuildRecord({

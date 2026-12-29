@@ -1,5 +1,6 @@
 import validateImageBuildRecord from "../../image/buildkit/validate-build-record.mjs";
 import validateImageSmoke from "../../run/image/buildkit/validation.mjs";
+import expectedImageLabels from "../../image/expected-labels.mjs";
 
 export default function validateCompletedLaneImage({
   imageResult,
@@ -51,6 +52,7 @@ export default function validateCompletedLaneImage({
       source_commit: lane.sourceCommit,
       candidate_digest: imageResult.digest,
     },
+    expectedLabels: expectedImageLabels({ lane, distribution, fields: imageResult }),
     requireStoredIdentity: true,
   });
 }

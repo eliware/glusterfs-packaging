@@ -1,4 +1,5 @@
 import createImageBuildRecord from "./image-build-record.mjs";
+import expectedImageLabels from "../src/conductor/image/expected-labels.mjs";
 
 const targetIds = {
   "centos-stream": "centos-stream-10",
@@ -49,6 +50,18 @@ export default function createImageResult({
     source_commit: sourceCommit,
     candidate_digest: digest,
   };
+  const labelLane = {
+    ...lane,
+    format:
+      lane.format ||
+      (["centos-stream", "rocky", "alma", "oracle"].includes(distribution) ? "rpm" : "deb"),
+  };
+  const imageLabelProof = {
+    status: "passed",
+    digest,
+    fields: Object.keys(expectedImageLabels({ lane: labelLane, distribution, fields })),
+    values: expectedImageLabels({ lane: labelLane, distribution, fields }),
+  };
   return {
     ...fields,
     run_id: runId,
@@ -61,12 +74,12 @@ export default function createImageResult({
         file_lifecycle: { status: "passed" },
         volume_unmount_delete: { status: "passed" },
         service_shutdown: { status: "passed" },
-        image_labels: { status: "passed", digest },
+        image_labels: imageLabelProof,
       },
       distributions: [{ id: targetIds[distribution], container_core: { status: "passed" } }],
       smoke_job_result: {
         ...identity,
-        checks: { image_labels: { status: "passed", digest } },
+        checks: { image_labels: imageLabelProof },
       },
       smoke_identity: identity,
     },

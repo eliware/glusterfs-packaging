@@ -40,6 +40,7 @@ export const options = {
     }),
   ),
   mkdir: jest.fn(async () => {}),
+  rm: jest.fn(async () => {}),
   sleep: jest.fn(async () => {}),
   log: jest.fn(),
 };

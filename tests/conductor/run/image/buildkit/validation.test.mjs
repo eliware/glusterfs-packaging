@@ -13,11 +13,23 @@ const record = () => ({
     stage: "smoke-3",
     source_commit: "a".repeat(40),
     candidate_digest: `sha256:${"b".repeat(64)}`,
-    checks: { image_labels: { status: "passed", digest: `sha256:${"b".repeat(64)}` } },
+    checks: {
+      image_labels: {
+        status: "passed",
+        digest: `sha256:${"b".repeat(64)}`,
+        fields: ["org.eliware.gluster.distribution"],
+        values: { "org.eliware.gluster.distribution": "debian" },
+      },
+    },
   },
   checks: {
     ...Object.fromEntries(CONTAINER_CHECKS.map((name) => [name, { status: "passed" }])),
-    image_labels: { status: "passed", digest: `sha256:${"b".repeat(64)}` },
+    image_labels: {
+      status: "passed",
+      digest: `sha256:${"b".repeat(64)}`,
+      fields: ["org.eliware.gluster.distribution"],
+      values: { "org.eliware.gluster.distribution": "debian" },
+    },
   },
   distributions: [{ id: "debian-bookworm", container_core: { status: "passed" } }],
 });
@@ -26,6 +38,7 @@ const input = (validation = record(), distribution = "debian") => ({
   runId: "run-1",
   lane: { id: "debian-stable" },
   distribution,
+  expectedLabels: { "org.eliware.gluster.distribution": distribution },
   identity: {
     run_id: "run-1",
     lane: "debian-stable",
@@ -64,9 +77,18 @@ test("rejects failed validation and validation for another run or target", () =>
   const customTarget = record();
   customTarget.distributions[0].id = "custom";
   customTarget.smoke_job_result.distribution = "custom";
+  customTarget.smoke_job_result.checks.image_labels.values["org.eliware.gluster.distribution"] =
+    "custom";
+  customTarget.checks.image_labels.values["org.eliware.gluster.distribution"] = "custom";
   const customInput = input(customTarget, "custom");
   customInput.identity.distribution = "custom";
   expect(validateImageSmoke(customInput).distributions[0].id).toBe("custom");
+});
+
+test("rejects image smoke without expected labels", () => {
+  expect(() => validateImageSmoke({ ...input(), expectedLabels: undefined })).toThrow(
+    "identity does not match",
+  );
 });
 
 test.each([

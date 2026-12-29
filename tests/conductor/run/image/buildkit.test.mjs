@@ -25,6 +25,8 @@ const fields = {
   package_repository_root: "/published/deb",
   package_signing_key_root: "/published/keys",
   deb_repo_url: "https://repo/deb/",
+  rpm_repo_url: "https://repo/rpm/",
+  rpm_metadata_sha256: "d".repeat(64),
 };
 
 const createInput = (overrides = {}) => {
@@ -71,11 +73,23 @@ const createInput = (overrides = {}) => {
               stage: "smoke-3",
               source_commit: selectedLane.sourceCommit,
               candidate_digest: digest,
-              checks: { image_labels: { status: "passed", digest } },
+              checks: {
+                image_labels: {
+                  status: "passed",
+                  digest,
+                  fields: Object.keys(labels),
+                  values: labels,
+                },
+              },
             },
             checks: {
               ...Object.fromEntries(CONTAINER_CHECKS.map((name) => [name, { status: "passed" }])),
-              image_labels: { status: "passed", digest, fields: Object.keys(labels) },
+              image_labels: {
+                status: "passed",
+                digest,
+                fields: Object.keys(labels),
+                values: labels,
+              },
             },
             distributions: [{ id: smokeDistribution, container_core: { status: "passed" } }],
           }),

@@ -64,8 +64,22 @@ test("hashes the copied package repository file list", async () => {
   ).resolves.toBe(`sha256:${digest}`);
 });
 
+test("uses the pinned image digest for Smoke-3 even when a package repository exists", async () => {
+  await expect(
+    getCandidateDigest({
+      repoDir: "/repo",
+      candidateDir: "/candidate",
+      pinned: `registry/image@sha256:${"a".repeat(64)}`,
+      stage: "smoke-3",
+    }),
+  ).resolves.toBe(`sha256:${"a".repeat(64)}`);
+});
+
 test("records verified image labels for the staged digest", () => {
-  const smokeValidation = { checks: {} };
+  const smokeValidation = {
+    checks: {},
+    smoke_job_result: { checks: {} },
+  };
   expect(
     recordImageLabelProof({
       smokeValidation,
@@ -78,6 +92,17 @@ test("records verified image labels for the staged digest", () => {
         status: "passed",
         digest: `sha256:${"b".repeat(64)}`,
         fields: ["revision"],
+        values: { revision: "a" },
+      },
+    },
+    smoke_job_result: {
+      checks: {
+        image_labels: {
+          status: "passed",
+          digest: `sha256:${"b".repeat(64)}`,
+          fields: ["revision"],
+          values: { revision: "a" },
+        },
       },
     },
   });
@@ -100,4 +125,14 @@ test("rejects invalid result checks before recording image labels", () => {
       expectedLabels: {},
     }),
   ).toThrow("checks must be an object");
+});
+
+test("rejects invalid observed checks before recording image labels", () => {
+  expect(() =>
+    recordImageLabelProof({
+      smokeValidation: { checks: {}, smoke_job_result: { checks: [] } },
+      pinned: `registry/image@sha256:${"b".repeat(64)}`,
+      expectedLabels: { revision: "a" },
+    }),
+  ).toThrow("observed checks must be an object");
 });

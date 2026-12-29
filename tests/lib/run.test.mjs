@@ -59,6 +59,19 @@ test("omits sensitive command output from traces", async () => {
   );
 });
 
+test("keeps command arguments and working paths out of traces", async () => {
+  execFileAsync.mockResolvedValueOnce({ stdout: "built", stderr: "" });
+  await run("build-tool", ["--tlskey", "/private/client-key.pem"], {
+    capture: true,
+    cwd: "/private/workspace",
+  });
+  expect(trace).toHaveBeenCalledWith("command-start", { command: "build-tool" });
+  expect(trace).toHaveBeenCalledWith(
+    "command-end",
+    expect.not.objectContaining({ args: expect.anything(), cwd: expect.anything() }),
+  );
+});
+
 test("writes normal command output when capture is disabled", async () => {
   const stdout = jest.spyOn(process.stdout, "write").mockImplementation(() => true);
   const stderr = jest.spyOn(process.stderr, "write").mockImplementation(() => true);

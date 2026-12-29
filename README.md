@@ -43,7 +43,7 @@ Read [AGENTS.md](AGENTS.md) before you change project files. Read the [specifica
 
 ## Testing
 
-Run `npm test` for aggregate validation. Read AGENTS.md for focused test commands.
+Run `npm test` for aggregate validation. Run `npm run lint`, `npm run audit`, and `npm run format:check` for focused checks.
 
 ## Troubleshooting
 
@@ -55,7 +55,7 @@ Keep signing keys, webhook secrets, registry credentials, and deployment setting
 
 ## Configuration
 
-Read the [environment reference](.env.example) for each variable name, default, and required status. The conductor reads its process environment and does not load `.env` automatically.
+Use the [environment reference](.env.example) for command-specific options. The conductor reads its process environment and does not load `.env` automatically.
 
 For a scheduled conductor run, set `CONDUCTOR_BUILD_WORKERS_CONFIG_FILE` to a JSON file. The conductor requires this variable and provides no default. Keep worker certificates and credentials outside Git.
 

@@ -118,6 +118,39 @@ test("rejects image label evidence for a different digest", () => {
   expect(() => validateImageSmoke(input(validation))).toThrow("identity does not match");
 });
 
+test("rejects duplicate image label field names", () => {
+  const validation = record();
+  validation.checks.image_labels.fields = [
+    "org.eliware.gluster.distribution",
+    "org.eliware.gluster.distribution",
+  ];
+  validation.smoke_job_result.checks.image_labels.fields = [
+    "org.eliware.gluster.distribution",
+    "org.eliware.gluster.distribution",
+  ];
+  expect(() =>
+    validateImageSmoke({
+      ...input(validation),
+      expectedLabels: {
+        "org.eliware.gluster.distribution": "debian",
+        "org.opencontainers.image.version": "27.0.0",
+      },
+    }),
+  ).toThrow("identity does not match");
+});
+
+test("rejects a stored smoke identity that conflicts with the expected identity", () => {
+  const validation = record();
+  validation.smoke_identity = { ...input().identity, attempt: 2 };
+  expect(() => validateImageSmoke(input(validation))).toThrow("identity does not match");
+});
+
+test("requires stored smoke identity when requested", () => {
+  expect(() => validateImageSmoke({ ...input(), requireStoredIdentity: true })).toThrow(
+    "identity does not match",
+  );
+});
+
 test.each([
   ["request_id", undefined],
   ["request_id", "not-decimal"],

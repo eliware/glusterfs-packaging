@@ -107,6 +107,21 @@ test("orders a major release after the prior minor release", async () => {
   await expect(resolveUpstreamInputs(input)).resolves.toMatchObject({ stableTag: "v11.9" });
 });
 
+test("orders v12 after v9 by numeric major version", async () => {
+  const input = setup({
+    run: async (_command, args) =>
+      args[0] === "--fail"
+        ? {
+            stdout: JSON.stringify([
+              { tag_name: "v9.0", draft: false, prerelease: false },
+              { tag_name: "v12.0", draft: false, prerelease: false },
+            ]),
+          }
+        : { stdout: `${commit}\n` },
+  });
+  await expect(resolveUpstreamInputs(input)).resolves.toMatchObject({ stableTag: "v12.0" });
+});
+
 test("orders v11.10 after v11.9 by numeric minor version", async () => {
   const input = setup({
     run: async (_command, args) =>

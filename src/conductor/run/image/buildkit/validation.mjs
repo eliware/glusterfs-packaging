@@ -46,6 +46,7 @@ export default function validateImageSmoke({
     proof.digest === expected.candidate_digest &&
     Array.isArray(proof.fields) &&
     proof.fields.length === labelNames.length &&
+    new Set(proof.fields).size === labelNames.length &&
     proof.values &&
     typeof proof.values === "object" &&
     !Array.isArray(proof.values) &&

@@ -18,13 +18,12 @@ export default async function reserveBuildWorker({
   if (!Array.isArray(workers) || workers.length === 0)
     throw new Error("build worker reservation requires configured workers");
   if (!lane) throw new Error("build worker reservation requires a lane");
-  const maximumAttempts = Math.max(...workers.map(({ maxAttempts }) => maxAttempts));
-  const retryDelayMs = Math.max(...workers.map(({ retryDelayMs: delay }) => delay));
   const conflicts = [];
-  for (let attempt = 1; attempt <= maximumAttempts; attempt += 1) {
-    if (signal?.aborted) throw signal.reason;
-    for (const worker of workers) {
-      if (attempt > worker.maxAttempts) continue;
+  let maximumAttempts = 0;
+  for (const worker of workers) {
+    for (let attempt = 1; attempt <= worker.maxAttempts; attempt += 1) {
+      if (signal?.aborted) throw signal.reason;
+      maximumAttempts = Math.max(maximumAttempts, attempt);
       const identity = createReservationId();
       if (!/^\d+$/.test(identity))
         throw new Error("BuildKit worker holder identity must be a decimal string");
@@ -57,6 +56,7 @@ export default async function reserveBuildWorker({
         if (signal?.aborted) throw error;
         if (isHeld(error)) {
           if (isExcluded(error)) conflicts.push(error.message);
+          if (attempt < worker.maxAttempts) await sleep(worker.retryDelayMs, signal);
           continue;
         }
         throw new Error(`BuildKit worker ${worker.id} reservation failed for lane ${lane}`, {
@@ -87,7 +87,6 @@ export default async function reserveBuildWorker({
         abandon: () => lease.abandon(),
       };
     }
-    if (attempt < maximumAttempts) await sleep(retryDelayMs, signal);
   }
   const blocked = `lane ${lane} blocked after ${maximumAttempts} worker reservation attempts: ${workers.map(({ id }) => id).join(", ")}`;
   throw new Error(

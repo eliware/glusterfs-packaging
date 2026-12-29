@@ -39,13 +39,13 @@ test("reserves an available shared worker and verifies both Leases", async () =>
     conductorLease,
     signal: controller.signal,
   });
-  expect(reservation).toMatchObject({ id: "b", identity: "1234567890124" });
+  expect(reservation).toMatchObject({ id: "a", identity: "1234567890124" });
   expect(acquireLease).toHaveBeenNthCalledWith(
     2,
     expect.objectContaining({
       request,
       namespace: "packaging",
-      name: "b",
+      name: "a",
       identity: "1234567890124",
     }),
   );
@@ -77,7 +77,10 @@ test("retries busy workers within each configured limit and reports the blocked 
   await expect(
     reserveBuildWorker({
       lane: "ubuntu-stable",
-      workers: [worker("a", { maxAttempts: 1 }), worker("b", { maxAttempts: 2 })],
+      workers: [
+        worker("a", { maxAttempts: 1, retryDelayMs: 11 }),
+        worker("b", { maxAttempts: 2, retryDelayMs: 37 }),
+      ],
       request,
       acquireLease,
       createReservationId,
@@ -86,6 +89,7 @@ test("retries busy workers within each configured limit and reports the blocked 
   ).rejects.toThrow("lane ubuntu-stable blocked after 2 worker reservation attempts: a");
   expect(acquireLease).toHaveBeenCalledTimes(3);
   expect(sleep).toHaveBeenCalledTimes(1);
+  expect(sleep).toHaveBeenCalledWith(37, undefined);
 });
 
 test("skips excluded workers and reports the blocked lane", async () => {

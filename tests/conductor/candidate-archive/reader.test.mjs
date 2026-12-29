@@ -38,7 +38,7 @@ function makeZip(files, { method = 0, mode = 0o100644 } = {}) {
     central.writeUInt32LE(compressed.length, 20);
     central.writeUInt32LE(data.length, 24);
     central.writeUInt16LE(nameBytes.length, 28);
-    central.writeUInt32LE(mode * 65_536, 38);
+    central.writeUInt32LE((name.endsWith("/") ? 0o040755 : mode) * 65_536, 38);
     central.writeUInt32LE(localOffset, 42);
     directoryRecords.push(central, nameBytes);
     localOffset += local.length + nameBytes.length + compressed.length;

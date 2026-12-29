@@ -21,8 +21,17 @@ export default async function createBuildWorkerRequest({
   } catch {
     throw new Error("CONDUCTOR_KUBERNETES_API must be an HTTPS URL");
   }
-  if (parsed.protocol !== "https:" || parsed.username || parsed.password || parsed.hash)
-    throw new Error("CONDUCTOR_KUBERNETES_API must be an HTTPS URL without credentials");
+  if (
+    parsed.protocol !== "https:" ||
+    parsed.username ||
+    parsed.password ||
+    parsed.hash ||
+    parsed.search ||
+    (parsed.pathname && parsed.pathname !== "/")
+  )
+    throw new Error(
+      "CONDUCTOR_KUBERNETES_API must be an HTTPS origin without credentials or a path",
+    );
   const tokenFile =
     environment.CONDUCTOR_KUBERNETES_TOKEN_FILE ||
     "/var/run/secrets/kubernetes.io/serviceaccount/token";

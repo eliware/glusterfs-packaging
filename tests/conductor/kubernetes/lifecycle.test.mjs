@@ -80,6 +80,17 @@ test.each(["/packages", undefined])("isolates the smoke workspace for %s", async
   });
   await expect(lifecycle(input, options)).rejects.toThrow("failed validation checks");
   expect(remove).toHaveBeenCalledTimes(3);
+  const stageFailureRemove = jest.fn();
+  await expect(
+    lifecycle(input, {
+      ...options,
+      stage: async () => {
+        throw new Error("staging failed");
+      },
+      remove: stageFailureRemove,
+    }),
+  ).rejects.toThrow("staging failed");
+  expect(stageFailureRemove).toHaveBeenCalledTimes(1);
 });
 
 import runGeneratedSmokeJson from "../../../test-fixtures/run-generated-smoke-json.mjs";

@@ -50,9 +50,12 @@ export default async function finalizePublication({
     throw new Error("release manifest catalog hash does not match the final catalog");
   if (manifest.repository_index_sha256 !== digest(indexText))
     throw new Error("release manifest index hash does not match the final repository index");
-  const indexedFiles = Object.values(index.directories || {}).flatMap((directory) =>
-    (directory.entries || []).filter((entry) => entry.type === "file"),
+  const indexedEntries = Object.values(index.directories || {}).flatMap(
+    (directory) => directory.entries || [],
   );
+  if (indexedEntries.some((entry) => !["file", "directory"].includes(entry.type)))
+    throw new Error("repository index contains an unsupported entry type");
+  const indexedFiles = indexedEntries.filter((entry) => entry.type === "file");
   if (!Array.isArray(manifest.artifacts))
     throw new Error("release manifest artifact list is invalid");
   const records = new Map(manifest.artifacts.map((artifact) => [artifact.path, artifact]));
@@ -61,7 +64,7 @@ export default async function finalizePublication({
   if (records.size !== indexedFiles.length)
     throw new Error("release manifest artifact list does not match the final repository index");
   const root = path.resolve(publicationRoot);
-  for (const entry of indexedFiles) {
+  for (const entry of indexedEntries) {
     let relative;
     try {
       relative = decodeURIComponent(entry.href || "").replace(/^\/+/, "");
@@ -73,6 +76,11 @@ export default async function finalizePublication({
     if (!relative || fromRoot === ".." || fromRoot.startsWith(`..${path.sep}`))
       throw new Error(`repository index path escapes the publication root: ${entry.href}`);
     const info = await inspect(file);
+    if (entry.type === "directory") {
+      if (!info.isDirectory() || info.isSymbolicLink())
+        throw new Error(`indexed repository directory is not a regular directory: ${entry.href}`);
+      continue;
+    }
     if (!info.isFile() || info.isSymbolicLink())
       throw new Error(`indexed repository artifact is not a regular file: ${entry.href}`);
     const bytes = await read(file);

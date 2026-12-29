@@ -132,6 +132,7 @@ test("skips publication when configured", async () => {
   const input = setup({ skipPublication: true });
   const result = await completeLaneImage(input);
   expect(result.imageResult.provenance).toBe("");
+  expect(result.imageCheckpoint.status).toBe("not-published");
   expect(input.writeImageProvenance).not.toHaveBeenCalled();
   expect(input.recordImage).not.toHaveBeenCalled();
   expect(input.markPublicationVerified).not.toHaveBeenCalled();
@@ -139,6 +140,17 @@ test("skips publication when configured", async () => {
     status: "passed",
     smoke_identity: expect.objectContaining({ lane: "lane1", distribution: "debian" }),
   });
+});
+test("rejects a missing immutable digest when publication is skipped", async () => {
+  const input = setup({
+    skipPublication: true,
+    readFile: async () => {
+      const value = JSON.parse(await setup().readFile("/work/result.json"));
+      value.digest = "local";
+      return JSON.stringify(value);
+    },
+  });
+  await expect(completeLaneImage(input)).rejects.toThrow("invalid immutable digest");
 });
 test("completes a reconciled image without reading a result file", async () => {
   const imageResult = JSON.parse(await setup().readFile("/work/result.json", "utf8"));

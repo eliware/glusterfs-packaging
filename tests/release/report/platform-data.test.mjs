@@ -86,10 +86,18 @@ test("uses the lane source commit when package metadata has none", () => {
     {
       status: "fulfilled",
       source_commit: "fedcba9876543210",
-      build: { distribution: "debian" },
+      build: { distribution: "debian", version: "15.2.0" },
     },
   ]);
   expect(data.commits).toEqual(["fedcba987654"]);
+  expect(data.versions).toEqual(["release 15.2.0"]);
+});
+
+test("does not count fulfilled partial lanes as successful", () => {
+  const data = buildPlatformData([
+    { status: "fulfilled", value: { status: "partial", image_failures: [] } },
+  ]);
+  expect(data).toMatchObject({ successful: 0, partial: 1, failed: false });
 });
 
 test("includes publication validation failure in report status", () => {

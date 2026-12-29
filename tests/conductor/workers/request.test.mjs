@@ -31,7 +31,7 @@ test("creates the worker Lease client from the configured Kubernetes service", a
 
 test("accepts an explicit local API and token path", async () => {
   const { promise, readFile, createKubernetesClient, request } = setup({
-    CONDUCTOR_KUBERNETES_API: "https://kubernetes.example.org:6443/prefix",
+    CONDUCTOR_KUBERNETES_API: "https://kubernetes.example.org:6443",
     CONDUCTOR_KUBERNETES_TOKEN_FILE: "/secrets/token",
   });
   await expect(promise).resolves.toBe(request);
@@ -51,9 +51,11 @@ test("rejects missing or unsafe API configuration and empty tokens", async () =>
     "http://kubernetes.example.org",
     "https://user:pass@kubernetes.example.org",
     "https://kubernetes.example.org/#fragment",
+    "https://kubernetes.example.org/prefix",
+    "https://kubernetes.example.org?target=other",
   ])
     await expect(setup({ CONDUCTOR_KUBERNETES_API: apiRoot }).promise).rejects.toThrow(
-      "must be an HTTPS URL without credentials",
+      "must be an HTTPS origin",
     );
   const emptyToken = createBuildWorkerRequest({
     environment: { CONDUCTOR_KUBERNETES_API: "https://kubernetes.example.org" },

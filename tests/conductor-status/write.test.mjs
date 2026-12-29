@@ -13,7 +13,7 @@ test("writes status through a temporary file", async () => {
     status: "queued",
   });
   expect(fs.writeFile).toHaveBeenCalledWith(
-    expect.stringMatching(/local-lane\.json\.tmp$/),
+    expect.stringMatching(/local-lane\.json\.tmp-[0-9a-f-]+$/),
     expect.stringContaining('"run_id": "run"'),
   );
   expect(fs.rename).toHaveBeenCalledTimes(1);

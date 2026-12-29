@@ -22,7 +22,7 @@ export default async function completeConductorRun({
   const partial = results.some(
     (result) => result.status === "fulfilled" && result.value.status === "partial",
   );
-  const { failed: reportFailed } = await notifyCompletion({
+  const { failed: completionFailed } = await notifyCompletion({
     runId,
     results,
     next,
@@ -37,7 +37,7 @@ export default async function completeConductorRun({
     failed: publicationValidationFailed || publicationErrors.length > 0 || laneFailed,
     partial,
   });
-  if (reportFailed) process.exitCode = 1;
+  if (completionFailed) process.exitCode = 1;
   log(
     "run result",
     `run=${runId} lanes=${results.filter((result) => result.status === "fulfilled").length}/${results.length}`,
@@ -47,7 +47,7 @@ export default async function completeConductorRun({
     !partial &&
     !publicationErrors.length &&
     !publicationValidationFailed &&
-    !reportFailed;
+    !completionFailed;
   return {
     successful,
     publicationReady: successful,

@@ -68,7 +68,7 @@ export default async function completeImageBuild({
   });
   const result = {
     image: fields.image_tag,
-    digest: skipPublication ? "local" : sourceImage.digest,
+    digest: sourceImage.digest,
     version: fields.version,
     distribution,
     package_format: lane.format,

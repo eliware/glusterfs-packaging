@@ -217,7 +217,7 @@ test("keeps dry publication local and selects the RPM smoke script", async () =>
     input.run.mock.calls.some(([command, args]) => command === "skopeo" && args[0] === "copy"),
   ).toBe(false);
   expect(input.writeFile.mock.calls.find(([file]) => file === input.imageResultFile)[1]).toContain(
-    '"digest": "local"',
+    `"digest": "${digest}"`,
   );
 });
 

@@ -20,6 +20,7 @@ const debIndex = (overrides = {}) => {
     Filename: packageFile.name,
     Size: String(packageFile.data.length),
     SHA256: digest(packageFile.data),
+    Description: "GlusterFS package",
     ...overrides,
   };
   return gzipSync(
@@ -27,7 +28,7 @@ const debIndex = (overrides = {}) => {
       `${Object.entries(record)
         .filter(([, value]) => value !== undefined)
         .map(([key, value]) => `${key}: ${value}`)
-        .join("\n")}\n Description: package metadata fixture\n`,
+        .join("\n")}\n continuation text\n`,
     ),
   );
 };
@@ -49,6 +50,28 @@ test("rejects suite, missing index, and an incomplete package set", () => {
   expect(() =>
     check(lane, [{ name: "dists/stable/main/binary-amd64/Packages.gz", data: gzipSync("") }]),
   ).toThrow("exact package set");
+});
+
+test("rejects malformed Debian index lines", () => {
+  const malformed = gzipSync(Buffer.from("Package: glusterfs\n\n continuation without a field\n"));
+  expect(() =>
+    check(lane, [
+      packageFile,
+      { name: "dists/stable/main/binary-amd64/Packages.gz", data: malformed },
+    ]),
+  ).toThrow("malformed continuation data");
+});
+
+test("rejects duplicate Debian metadata fields", () => {
+  const duplicate = gzipSync(
+    Buffer.from("Package: glusterfs\nPackage: glusterfs\nVersion: 12.0-1\n"),
+  );
+  expect(() =>
+    check(lane, [
+      packageFile,
+      { name: "dists/stable/main/binary-amd64/Packages.gz", data: duplicate },
+    ]),
+  ).toThrow("malformed package metadata");
 });
 
 test.each([

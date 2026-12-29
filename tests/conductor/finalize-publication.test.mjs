@@ -62,6 +62,12 @@ const createCompletion = (options = {}) => {
             log: jest.fn(),
           },
         );
+        if (options.unsupportedIndexEntry) {
+          const indexFile = path.join(publishRoot, "metadata/repository-index.json");
+          const index = JSON.parse(await fs.readFile(indexFile, "utf8"));
+          index.directories["/"].entries.push({ name: "device", type: "device", href: "/device" });
+          fs.files.set(indexFile, Buffer.from(`${JSON.stringify(index)}\n`));
+        }
       },
       writeManifest: (publishRoot, generation, dependencies) =>
         writeReleaseManifest(publishRoot, generation, {
@@ -73,7 +79,10 @@ const createCompletion = (options = {}) => {
         }),
       executeInteractive,
       read: fs.readFile,
-      inspect: fs.inspect,
+      inspect: async (file) => {
+        const info = await fs.inspect(file);
+        return options.symbolicDirectory === file ? { ...info, isSymbolicLink: () => true } : info;
+      },
       remove: fs.remove,
       log: jest.fn(),
     });
@@ -187,3 +196,17 @@ test.each([
 });
 
 registerVerifierCases();
+
+test.each([
+  ["unsupported indexed entry types", { unsupportedIndexEntry: true }],
+  ["symbolic-link indexed directories", { symbolicDirectory: path.join(root, "metadata/runs") }],
+])("rejects %s before reporting success", async (_name, options) => {
+  process.exitCode = 0;
+  const { input } = createCompletion(options);
+  const result = await completeConductorRun(input);
+  expect(result).toMatchObject({ successful: false, publicationReady: false });
+  expect(input.notifyConductor).toHaveBeenCalledWith(
+    expect.objectContaining({ status: "failure" }),
+  );
+  process.exitCode = 0;
+});

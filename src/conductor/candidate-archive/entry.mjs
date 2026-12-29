@@ -18,9 +18,13 @@ export default function readZipEntryRecord(bytes, offset, directoryEnd, localBou
   if (nextOffset > directoryEnd)
     throw new Error("candidate archive has invalid ZIP directory bounds");
   const name = centralName.toString("utf8");
-  if ((flags & 1) !== 0) throw new Error("candidate archive contains encrypted data");
-  if (name.endsWith("/")) return { name, nextOffset, directory: true };
   const fileType = (externalAttributes >>> 16) & 0o170000;
+  if ((flags & 1) !== 0) throw new Error("candidate archive contains encrypted data");
+  if (name.endsWith("/")) {
+    if (fileType !== 0 && fileType !== 0o040000)
+      throw new Error("candidate archive contains a link or special file");
+    return { name, nextOffset, directory: true };
+  }
   if (fileType !== 0 && fileType !== 0o100000)
     throw new Error("candidate archive contains a link or special file");
   const { dataOffset, dataEnd } = readLocalZipEntry(bytes, {

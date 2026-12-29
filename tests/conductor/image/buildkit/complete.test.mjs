@@ -165,7 +165,7 @@ test("writes local validation without publishing", async () => {
   expect(values.publishImage).not.toHaveBeenCalled();
   expect(values.writeFile).toHaveBeenCalledWith(
     values.imageResultFile,
-    expect.stringContaining('"digest": "local"'),
+    expect.stringContaining(`"digest": "${digest}"`),
   );
 });
 test.each([

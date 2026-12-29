@@ -32,7 +32,7 @@ export default async function completeLaneImage({
   for (const [field, expected] of expectedFields)
     if (imageResult[field] !== expected)
       throw new Error(`${lane.id}/${distribution}: image result ${field} does not match the lane`);
-  if (!skipPublication && !/^sha256:[a-f0-9]{64}$/.test(imageResult.digest || ""))
+  if (!/^sha256:[a-f0-9]{64}$/.test(imageResult.digest || ""))
     throw new Error(`${lane.id}/${distribution}: image result has an invalid immutable digest`);
   if (!skipPublication) {
     imageResult.container_validation = validateCompletedLaneImage({
@@ -68,7 +68,7 @@ export default async function completeLaneImage({
     distribution,
     imageResult: { ...imageResult, provenance },
     imageCheckpoint: {
-      status: "published",
+      status: skipPublication ? "not-published" : "published",
       source_commit: lane.sourceCommit,
       package_candidate: fields.package_candidate,
       base_image: imageResult.base_image,

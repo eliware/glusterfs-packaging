@@ -30,19 +30,19 @@ export default async function runLifecycle(
   const smokeResultRoot =
     environment.CONDUCTOR_SMOKE_RESULT_ROOT || "/var/lib/gluster-packaging/smoke-results";
   const candidateDir = createSmokeCandidatePath({ workspaceRoot, runId, identity });
-  const request = await createLifecycleClient({ environment, read, client });
-  const expectedLabels = getExpectedImageLabels(smokeStage, environment);
-  const staged = await stageCandidateImage({
-    stage,
-    image,
-    repoDir,
-    requestId,
-    environment,
-    expectedLabels,
-  });
-  const pinned = typeof staged === "string" ? staged : staged.reference;
-  const actualLabels = typeof staged === "string" ? undefined : staged.labels;
   try {
+    const request = await createLifecycleClient({ environment, read, client });
+    const expectedLabels = getExpectedImageLabels(smokeStage, environment);
+    const staged = await stageCandidateImage({
+      stage,
+      image,
+      repoDir,
+      requestId,
+      environment,
+      expectedLabels,
+    });
+    const pinned = typeof staged === "string" ? staged : staged.reference;
+    const actualLabels = typeof staged === "string" ? undefined : staged.labels;
     await make(candidateDir, { recursive: true });
     if (repoDir) await copy(repoDir, candidateDir, { recursive: true });
     const candidateDigest = await getCandidateDigest({

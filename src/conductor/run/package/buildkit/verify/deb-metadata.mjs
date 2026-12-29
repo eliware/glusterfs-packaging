@@ -9,9 +9,17 @@ function parseDebIndex(index) {
   const stanzas = gunzipSync(index).toString("utf8").trim().split(/\n\n+/);
   return stanzas.filter(Boolean).map((stanza) => {
     const fields = {};
+    let previousField;
     for (const line of stanza.split("\n")) {
+      if (/^[ \t]/.test(line)) {
+        if (!previousField) throw new Error("DEB repository index has malformed continuation data");
+        continue;
+      }
       const match = /^([A-Za-z0-9-]+):\s*(.*)$/.exec(line);
-      if (match) fields[match[1]] = match[2];
+      if (!match || Object.hasOwn(fields, match[1]))
+        throw new Error("DEB repository index has malformed package metadata");
+      fields[match[1]] = match[2];
+      previousField = match[1];
     }
     return fields;
   });

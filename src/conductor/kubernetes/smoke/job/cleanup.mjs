@@ -1,5 +1,5 @@
-export default async function cleanupSmokeJob({ deleteJob, signal, request, jobUrl }) {
-  if (!deleteJob || signal?.aborted) return;
+export default async function cleanupSmokeJob({ deleteJob, request, jobUrl }) {
+  if (!deleteJob) return;
   try {
     await request(jobUrl, {
       method: "DELETE",

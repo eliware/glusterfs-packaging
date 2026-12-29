@@ -30,15 +30,22 @@ export default function buildPlatformData(results, publicationValidationFailed =
   const packages = summarizePackages(results);
   const images = summarizeImages(results);
   const successful = results.filter(
-    (result) => result.status === "published" || result.status === "fulfilled",
+    (result) =>
+      result.status === "published" ||
+      (result.status === "fulfilled" && result.value?.status !== "partial"),
   ).length;
-  const partial = results.filter((result) => result.status === "partial").length;
+  const partial = results.filter(
+    (result) =>
+      result.status === "partial" ||
+      (result.status === "fulfilled" && result.value?.status === "partial"),
+  ).length;
   const failed =
     publicationValidationFailed ||
     results.some((result) => !["published", "fulfilled", "partial"].includes(result.status));
   const packageCount = results.filter(
     (result) =>
-      (result.status === "published" || result.status === "fulfilled") &&
+      (result.status === "published" ||
+        (result.status === "fulfilled" && result.value?.status !== "partial")) &&
       result.build?.package_format,
   ).length;
   const imageCount = images.rows.length;

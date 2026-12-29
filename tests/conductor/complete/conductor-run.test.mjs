@@ -141,3 +141,20 @@ test("marks current publication queue failures as unsuccessful", async () => {
   });
   process.exitCode = 0;
 });
+
+test("marks final manifest failures as unsuccessful", async () => {
+  process.exitCode = 0;
+  const input = setup({
+    finalizePublication: jest.fn(async () => {
+      throw new Error("manifest verify failed");
+    }),
+  });
+  await expect(completeConductorRun(input)).resolves.toMatchObject({
+    successful: false,
+    publicationReady: false,
+  });
+  expect(input.notifyConductor).toHaveBeenCalledWith(
+    expect.objectContaining({ status: "failure" }),
+  );
+  process.exitCode = 0;
+});

@@ -4,7 +4,10 @@ import waitForSmokeJob from "../../../../src/conductor/kubernetes/smoke/wait-job
 test("polls until the smoke Job succeeds", async () => {
   const request = jest
     .fn()
-    .mockResolvedValueOnce({})
+    .mockResolvedValueOnce({ status: { failed: 1, active: 1 } })
+    .mockResolvedValueOnce({
+      status: { conditions: [{ type: "Failed", status: "True" }], terminating: 1 },
+    })
     .mockResolvedValueOnce({ status: { succeeded: 1 } });
   const sleep = jest.fn(async () => {});
   await expect(
@@ -16,14 +19,14 @@ test("polls until the smoke Job succeeds", async () => {
 test("rejects failed and cancelled smoke Jobs", async () => {
   await expect(
     waitForSmokeJob({
-      request: async () => ({ status: { failed: 1 } }),
+      request: async () => ({ status: { conditions: [{ type: "Failed", status: "True" }] } }),
       jobUrl: "/job",
       now: () => 0,
     }),
   ).rejects.toThrow("smoke Job failed");
   await expect(
     waitForSmokeJob({
-      request: async () => ({ status: { conditions: [{ type: "Failed" }] } }),
+      request: async () => ({ status: { conditions: [{ type: "Failed", status: "True" }] } }),
       jobUrl: "/job",
       now: () => 0,
     }),

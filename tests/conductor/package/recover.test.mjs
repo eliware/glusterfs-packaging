@@ -95,13 +95,25 @@ test("archives confirmed build and signing failures across revisions", async () 
     stageCheckpoints: stages,
     save: async (_, value) => stages.set(lane.id, value),
   });
-  for (const step of ["runBuildctl", "signBuildProof", "reserveBuildWorker"]) {
-    const input = createInput({ ...callbacks, [step]: fail });
+  for (const step of ["runBuildctl", "signBuildProof", "reserveBuildWorker", "runSmokePackage"]) {
+    const input = createInput({
+      ...callbacks,
+      [step]:
+        step === "runSmokePackage"
+          ? async () => {
+              throw Object.assign(new Error("failed"), { terminalSmokeFailure: true });
+            }
+          : fail,
+    });
+    if (step === "runSmokePackage")
+      input.exists = async (file) =>
+        file === input.fields.candidate_dir && input.rename.mock.calls.length > 0;
     await expect(build(input)).rejects.toThrow("failed");
     const state = stages.get(lane.id);
     expect(state.package_candidate).toBeNull();
     expect(state.package_failures.at(-1)).toMatchObject({
       ...evidence,
+      stage: step === "runSmokePackage" ? "smoke-1" : "build",
       status: "package-build-failed",
     });
     const next = createInput({

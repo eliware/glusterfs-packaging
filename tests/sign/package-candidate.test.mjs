@@ -52,7 +52,10 @@ jest.unstable_mockModule("../../src/lib/run-interactive.mjs", () => ({
     runInteractive: interactive,
   }))()["runInteractive"],
 }));
-jest.unstable_mockModule("node:fs/promises", () => ({ writeFile }));
+jest.unstable_mockModule("node:fs/promises", () => ({
+  writeFile,
+  readdir: async () => ["glusterfs-selinux-1.noarch.rpm"],
+}));
 jest.unstable_mockModule("../../src/candidate-readiness/write.mjs", () => ({ default: refresh }));
 const { default: signCandidate } = await import("../../src/sign/package-candidate.mjs");
 const candidate = {
@@ -113,4 +116,16 @@ test("skips signed candidates and rejects missing keys or unsupported formats", 
   await expect(signCandidate({ ...candidate, format: "other" })).rejects.toThrow(
     "unsupported package format",
   );
+});
+
+test("signs flat build exports in place", async () => {
+  run.mockResolvedValue({ stdout: "Signature test: OK" });
+  for (const format of ["deb", "rpm"])
+    await signCandidate({ ...candidate, format, packageDir: "/candidate" });
+  expect(run).toHaveBeenCalledWith(
+    "gpg",
+    expect.arrayContaining(["/candidate/dists/stable/InRelease"]),
+    expect.any(Object),
+  );
+  expect(interactive).toHaveBeenCalledWith("createrepo_c", ["--update", "/candidate"]);
 });

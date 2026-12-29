@@ -49,7 +49,13 @@ export default function createPackageWorkflowCheckpoints({
     });
   return {
     recordPendingBuild: savePending,
-    recordFailedBuild: async ({ requestId, attempt, conductorRevision, fields }) => {
+    recordFailedBuild: async ({
+      requestId,
+      attempt,
+      conductorRevision,
+      fields,
+      stage = "build",
+    }) => {
       const state = current();
       const pending = state.package_candidate;
       if (
@@ -70,6 +76,7 @@ export default function createPackageWorkflowCheckpoints({
           ...(state.package_failures || []),
           {
             ...pending,
+            stage,
             status: "package-build-failed",
             worker_terminated: true,
             publication_started: false,

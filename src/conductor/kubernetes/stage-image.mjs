@@ -10,12 +10,17 @@ export default async function stageImage(
   read = readFile,
 ) {
   if (repoDir) {
-    const output = await execute(
-      "skopeo",
-      ["inspect", "--format", "{{.Name}}@{{.Digest}}", "docker://" + image],
-      { capture: true },
-    );
-    return output.stdout.trim();
+    const target = environment.CONDUCTOR_SMOKE_DISTRIBUTION;
+    const variable = "SMOKE_IMAGE_" + target.toUpperCase().replaceAll("-", "_");
+    const defaults = {
+      "debian-bookworm": "DEBIAN_BUILDER_IMAGE",
+      "ubuntu-noble": "UBUNTU_BUILDER_IMAGE",
+      "centos-stream-10": "RPM_BUILDER_IMAGE",
+    };
+    const pinned = environment[variable] || environment[defaults[target]];
+    if (!/^ghcr\.io\/eliware\/[a-z0-9.-]+@sha256:[a-f0-9]{64}$/.test(pinned))
+      throw new Error("Configure a pinned offline package image for " + target);
+    return pinned;
   }
   const repository = environment.CONDUCTOR_SMOKE_REGISTRY_REPOSITORY;
   if (!repository || !/^ghcr\.io\/eliware\/[a-z0-9._/-]+$/.test(repository))

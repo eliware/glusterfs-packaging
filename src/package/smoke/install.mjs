@@ -11,12 +11,18 @@ export default async function runRpmSmoke(
   const selinuxCheck = createCheck();
   if (!(await exists(repoDir))) throw new Error(`repository directory does not exist: ${repoDir}`);
   const runTarget = async (target) => {
+    target = {
+      ...target,
+      image:
+        process.env["SMOKE_IMAGE_" + target.id.toUpperCase().replaceAll("-", "_")] ||
+        (target.id === "centos-stream-10" && process.env.RPM_BUILDER_IMAGE) ||
+        target.image,
+    };
     log(`[${target.id}] starting ${target.image}`);
     try {
       const script = buildLifecycle({
         mountPath: smokeMount,
         brickPath: smokeBrick,
-        repositorySetup: target.repositories.join("\n"),
         selinuxCheck: selinuxCheck.script,
         gpgCheck: unsignedCandidate ? "0" : "1",
       });
@@ -34,9 +40,15 @@ export default async function runRpmSmoke(
             [
               "run",
               "--rm",
-              "--privileged",
+              "--network",
+              process.env.SMOKE_NETWORK || "none",
+              "--device=/dev/fuse",
+              "--cap-drop=ALL",
+              "--cap-add=SYS_ADMIN",
+              "--cap-add=DAC_OVERRIDE",
+              "--security-opt=no-new-privileges",
               "--volume",
-              `${repoDir}:/repo:ro,Z`,
+              `${repoDir}:/repo:ro`,
               target.image,
               "bash",
               "-euc",

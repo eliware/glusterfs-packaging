@@ -27,3 +27,10 @@ test("creates the aggregate RPM validation record", () => {
     distributions: results,
   });
 });
+
+test("reports a failed installation", () => {
+  expect(
+    createRpmSmokeValidation({ results: [{ package_core: { status: "failed" } }] }).checks.install
+      .status,
+  ).toBe("failed");
+});

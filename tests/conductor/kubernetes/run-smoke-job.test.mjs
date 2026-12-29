@@ -145,12 +145,13 @@ test("reports failed Jobs and still deletes the smoke Job", async () => {
     ...options,
     request: jest.fn(async (url, request = {}) => {
       if (request.method === "POST" || request.method === "DELETE") return null;
-      if (url.includes("/jobs/")) return { status: { failed: 1 } };
+      if (url.includes("/jobs/"))
+        return { status: { conditions: [{ type: "Failed", status: "True" }] } };
       if (url.includes("/pods?labelSelector=")) return { items: [] };
       return "no pod logs";
     }),
   };
-  await expect(runKubernetesSmokeJob(input)).rejects.toThrow("did not complete");
+  await expect(runKubernetesSmokeJob(input)).rejects.toMatchObject({ terminalSmokeFailure: true });
   expect(input.request).toHaveBeenCalledWith(
     expect.stringContaining("/jobs/"),
     expect.objectContaining({
@@ -182,10 +183,12 @@ test("reports cleanup errors and preserves earlier Job failures", async () => {
       if (request.method === "POST") return null;
       if (_url.includes("pods?labelSelector=")) return { items: [] };
       if (_url.includes("/pods/") && _url.endsWith("/log")) return "no pod logs";
-      return { status: { failed: 1 } };
+      return { status: { conditions: [{ type: "Failed", status: "True" }] } };
     }),
   };
-  await expect(runKubernetesSmokeJob(failed)).rejects.toThrow("did not complete");
+  await expect(runKubernetesSmokeJob(failed)).rejects.toMatchObject({
+    terminalSmokeFailure: false,
+  });
   const cleanup = {
     ...options,
     request: jest.fn(async (_url, request = {}) => {
@@ -199,14 +202,6 @@ test("reports cleanup errors and preserves earlier Job failures", async () => {
   });
 });
 test("handles failed conditions, empty logs, and a timed out Job", async () => {
-  const failedCondition = {
-    ...options,
-    request: jest.fn(async (_url, request = {}) => {
-      if (request.method) return null;
-      return { status: { conditions: [{ type: "Failed" }] } };
-    }),
-  };
-  await expect(runKubernetesSmokeJob(failedCondition)).rejects.toThrow("did not complete");
   const emptyLogs = {
     ...options,
     request: jest.fn(async (url, request = {}) => {
@@ -291,7 +286,7 @@ test("deletes the smoke Job after lease loss and aborts log requests", async () 
     return { items: [{ metadata: { name: "smoke-pod" } }] };
   });
   const input = { ...options, signal: controller.signal, request };
-  await expect(runKubernetesSmokeJob(input)).rejects.toThrow("did not complete");
+  await expect(runKubernetesSmokeJob(input)).rejects.toMatchObject({ terminalSmokeFailure: false });
   expect(request).toHaveBeenCalledWith(
     expect.stringContaining("/pods"),
     expect.objectContaining({ signal: expect.objectContaining({ aborted: true }) }),

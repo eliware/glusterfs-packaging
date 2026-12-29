@@ -1,18 +1,10 @@
 import buildGlusterLifecycleScript from "./lifecycle-script.mjs";
 
-export default function buildRpmSmokeLifecycle({
-  mountPath,
-  brickPath,
-  repositorySetup,
-  selinuxCheck,
-  gpgCheck,
-}) {
+export default function buildRpmSmokeLifecycle({ mountPath, brickPath, selinuxCheck, gpgCheck }) {
   const packageSetup = [
     "export LANG=C",
-    "dnf -y install dnf-plugins-core",
-    repositorySetup,
     ...(gpgCheck === "1" ? ["rpm --import /repo/RPM-GPG-KEY-ELIWARE-GLUSTER"] : []),
-    "dnf -y --repofrompath=eliware-glusterfs,file:///repo \\",
+    "dnf -y --disablerepo='*' --setopt=install_weak_deps=False --repofrompath=eliware-glusterfs,file:///repo \\",
     ...(gpgCheck === "1"
       ? ["  --setopt=eliware-glusterfs.gpgkey=file:///repo/RPM-GPG-KEY-ELIWARE-GLUSTER \\"]
       : []),

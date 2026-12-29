@@ -206,6 +206,25 @@ When Lease refresh fails, cancel active BuildKit clients and reject late results
 Reconcile uncertain results before retrying a failed or interrupted build.
 Preserve valid checkpoints and reject state that does not match without overwriting it.
 
+## Offline smoke tests
+
+Build the EL10, Debian Bookworm and Ubuntu Noble package builders.
+Set `RPM_BUILDER_IMAGE`, `DEBIAN_BUILDER_IMAGE` and `UBUNTU_BUILDER_IMAGE` to the new GHCR references with SHA-256 digests.
+The images supply FUSE tools and runtime dependencies without GlusterFS packages.
+Smoke-1 checks the file list and hashes against the digest from the conductor.
+Smoke-2 uses signed local repositories.
+Smoke-3 uses the installed tools.
+
+Build `containers/el10-smoke.Dockerfile` with each `BASE_IMAGE` from `config/alternate-os-smoke.json`.
+Set `SMOKE_IMAGE_ROCKY_10`, `SMOKE_IMAGE_ALMALINUX_10` and `SMOKE_IMAGE_ORACLE_LINUX_10` to the matching GHCR references with digests.
+Keep outbound access disabled.
+For local tests, set `SMOKE_NETWORK` to an internal Docker network with no external route.
+Use `SMOKE_IMAGE_CENTOS_STREAM_10`, `SMOKE_IMAGE_DEBIAN_BOOKWORM` and `SMOKE_IMAGE_UBUNTU_NOBLE` for local Smoke-2 images.
+
+After a Smoke-1 failure, the conductor waits for the terminal Job condition and checks for active and terminating pods.
+After cleanup succeeds, it archives the request and preserves the signed candidate.
+A timeout or cleanup failure blocks automatic recovery.
+
 ## Package recovery
 
 The conductor records failed requests in `package_failures` after the worker stops and before publication starts.

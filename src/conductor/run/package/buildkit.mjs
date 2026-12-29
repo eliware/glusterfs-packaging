@@ -141,7 +141,9 @@ export default async function runPackageBuildKit({
     runSmokePackage,
     recordSmokePassed,
   }).catch(async (error) => {
-    await retire();
+    if (error.terminalSmokeFailure === true)
+      await recordFailedBuild({ ...pending, stage: "smoke-1" });
+    else await retire();
     throw error;
   });
 }

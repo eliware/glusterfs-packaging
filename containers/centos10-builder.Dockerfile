@@ -8,7 +8,7 @@ RUN dnf -y install dnf-plugins-core epel-release \
     && dnf config-manager --set-enabled crb \
     && dnf -y install \
       autoconf automake bash-completion bison cmake curl diffutils file firewalld firewalld-filesystem \
-      flex fuse-devel gcc gcc-c++ \
+      flex fuse-devel fuse3 procps-ng python3-pyxattr rpcbind gcc gcc-c++ \
       git glib2-devel libacl-devel libaio-devel libattr-devel libcmocka-devel \
       libcurl-devel libibverbs-devel libtirpc-devel libtool liburing-devel \
       gperftools-devel libatomic libuuid-devel libxml2-devel lvm2-devel make ncurses-devel openssl-devel \
@@ -19,6 +19,9 @@ RUN dnf -y install dnf-plugins-core epel-release \
     && dnf clean all \
     && rm -rf /var/cache/dnf
 
+RUN dnf -y install psmisc && dnf clean all
+RUN groupadd -r gluster && useradd -r -g gluster -d /run/gluster -s /sbin/nologin gluster \
+    && install -d -o gluster -g gluster -m 0775 /run/gluster
 WORKDIR /work
 COPY --from=node-runtime /opt/nodejs/26 /opt/nodejs/26
 ENV PATH=/opt/nodejs/26/current/bin:$PATH

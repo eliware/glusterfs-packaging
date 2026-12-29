@@ -14,10 +14,11 @@ export default async function waitForSmokeJob({
     const job = await request(jobUrl, { signal });
     if ((job.status?.succeeded || 0) > 0) return job;
     if (
-      (job.status?.failed || 0) > 0 ||
-      job.status?.conditions?.some((item) => item.type === "Failed")
+      job.status?.conditions?.some((item) => item.type === "Failed" && item.status === "True") &&
+      !job.status.active &&
+      !job.status.terminating
     )
-      throw new Error("smoke Job failed");
+      throw Object.assign(new Error("smoke Job failed"), { terminalSmokeFailure: true });
     await sleep(2_000, signal);
   }
   throw new Error("smoke Job timed out");

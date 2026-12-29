@@ -2,8 +2,6 @@ export default function createDebSmokeScript({ smokeMount, smokeBrick }) {
   return `
 set -Eeuo pipefail
 export DEBIAN_FRONTEND=noninteractive
-apt-get update
-apt-get install -y --no-install-recommends procps
 dpkg-query --show glusterfs-client glusterfs-server
 gluster --version
 mkdir -p /run/gluster /var/log/gluster "%BRICK_PATH%" MOUNT_PATH

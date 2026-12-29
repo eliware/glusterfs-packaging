@@ -28,7 +28,7 @@ LABEL org.opencontainers.image.title="eliware GlusterFS Debian-family image" \
 LABEL org.eliware.gluster.package-source="${LOCAL_PACKAGE_SOURCE}"
 COPY --from=package-repository / /package-repository/
 COPY --from=repository-key /RPM-GPG-KEY-ELIWARE-GLUSTER /tmp/RPM-GPG-KEY-ELIWARE-GLUSTER
-RUN apt-get update && apt-get install --yes --no-install-recommends bash ca-certificates curl gnupg \
+RUN apt-get update && apt-get install --yes --no-install-recommends bash procps fuse3 ca-certificates curl gnupg \
     && rm -rf /var/lib/apt/lists/*
 COPY assets/eliware-brand.svg /usr/share/glusterfs/eliware-brand.svg
 RUN gpg --dearmor --batch --yes --output /usr/share/keyrings/eliware-glusterfs.gpg /tmp/RPM-GPG-KEY-ELIWARE-GLUSTER \

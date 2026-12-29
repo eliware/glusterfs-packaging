@@ -105,3 +105,21 @@ test("uses a Kubernetes Job in the cluster", async () => {
     delete process.env.KUBERNETES_SERVICE_HOST;
   }
 });
+
+test("runs Ubuntu with the offline builder and FUSE", async () => {
+  const run = jest.fn();
+  const image = "ghcr.io/eliware/glusterfs-ubuntu-noble-package-builder@sha256:" + "b".repeat(64);
+  process.env.UBUNTU_BUILDER_IMAGE = image;
+  try {
+    await runDebSmoke(
+      { ...input, target: "ubuntu-noble" },
+      { run, writeValidation: jest.fn(), buildLifecycle: () => "check", log: jest.fn() },
+    );
+    expect(run).toHaveBeenCalledWith(
+      "docker",
+      expect.arrayContaining([image, "--device=/dev/fuse", "--cap-drop=ALL"]),
+    );
+  } finally {
+    delete process.env.UBUNTU_BUILDER_IMAGE;
+  }
+});

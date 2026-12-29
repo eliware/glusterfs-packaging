@@ -102,9 +102,29 @@ if (format === "rpm")
   });
 
 const smokePackageDir = containerPackageDir;
+if (format === "deb")
+  await createAptRepository({
+    runInBuilder,
+    commonMounts,
+    suite,
+    builderImage,
+    smokePackageDir,
+    buildLog,
+  });
+
 await runInBuilder(
   [
-    "--privileged",
+    "--network",
+    process.env.SMOKE_NETWORK || "none",
+    "--device=/dev/fuse",
+    "--cap-drop=ALL",
+    "--cap-add=SYS_ADMIN",
+    "--cap-add=DAC_OVERRIDE",
+    "--security-opt=no-new-privileges",
+    "--env",
+    "LOCAL_PACKAGE_BUILD=1",
+    "--env",
+    "PACKAGE_VERSION=" + packageVersion,
     ...commonMounts,
     "--env",
     `PACKAGE_FORMAT=${format}`,
@@ -123,16 +143,6 @@ await runInBuilder(
   ],
   { logFile: buildLog },
 );
-
-if (format === "deb")
-  await createAptRepository({
-    runInBuilder,
-    commonMounts,
-    suite,
-    builderImage,
-    smokePackageDir,
-    buildLog,
-  });
 
 const validation = JSON.parse(await readFile(path.join(candidateDir, "validation.json"), "utf8"));
 const result = createCandidateResult({

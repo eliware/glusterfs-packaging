@@ -20,9 +20,16 @@ const configOutput = JSON.stringify({
 });
 
 test("resolves the package target by digest", async () => {
-  await expect(
-    stage({ ...input, repoDir: "/repo" }, async () => ({ stdout: "pinned\n" })),
-  ).resolves.toBe("pinned");
+  const pinned = "ghcr.io/eliware/glusterfs-el10-package-builder@sha256:" + "a".repeat(64);
+  const environment = {
+    CONDUCTOR_SMOKE_DISTRIBUTION: "centos-stream-10",
+    RPM_BUILDER_IMAGE: pinned,
+  };
+  await expect(stage({ ...input, repoDir: "/repo", environment })).resolves.toBe(pinned);
+  environment.CONDUCTOR_SMOKE_DISTRIBUTION = "rocky-10";
+  await expect(stage({ ...input, repoDir: "/repo", environment })).rejects.toThrow("pinned");
+  environment.SMOKE_IMAGE_ROCKY_10 = pinned;
+  await expect(stage({ ...input, repoDir: "/repo", environment })).resolves.toBe(pinned);
 });
 
 test.each(["", "registry.example/repo", "ghcr.io/other/repo", "invalid"])(

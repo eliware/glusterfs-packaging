@@ -11,19 +11,23 @@ export default async function runDebSmoke(
   const selected = targets[target];
   if (!repoDir) throw new Error("REPO_DIR is required");
   if (!selected) throw new Error("unknown DEB smoke target: " + target);
+  const image =
+    process.env["SMOKE_IMAGE_" + target.toUpperCase().replaceAll("-", "_")] ||
+    process.env[target === "debian-bookworm" ? "DEBIAN_BUILDER_IMAGE" : "UBUNTU_BUILDER_IMAGE"] ||
+    selected.image;
   const { mountRoot: mountPath, brickRoot: brickPath } = createSmokePaths();
   const lifecycle = buildLifecycle({ mountPath, brickPath });
   const result = {
     id: target,
     label: selected.label,
-    image: selected.image,
+    image,
     package_format: "deb",
     package_core: { status: "not-tested" },
   };
   try {
     if (process.env.KUBERNETES_SERVICE_HOST) {
       const lifecycleResult = await runLifecycle({
-        image: selected.image,
+        image,
         script: lifecycle,
         repoDir,
         format: "deb",
@@ -35,10 +39,16 @@ export default async function runDebSmoke(
       await run(runtime, [
         "run",
         "--rm",
-        "--privileged",
+        "--network",
+        process.env.SMOKE_NETWORK || "none",
+        "--device=/dev/fuse",
+        "--cap-drop=ALL",
+        "--cap-add=SYS_ADMIN",
+        "--cap-add=DAC_OVERRIDE",
+        "--security-opt=no-new-privileges",
         "--volume",
         repoDir + ":/repo:ro",
-        selected.image,
+        image,
         "bash",
         "-euc",
         lifecycle,

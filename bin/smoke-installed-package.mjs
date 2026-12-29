@@ -1,11 +1,13 @@
 #!/usr/bin/env node
 import path from "node:path";
-import { readdir } from "node:fs/promises";
+import { readdir, readFile, lstat } from "node:fs/promises";
 import { default as env } from "../src/lib/env.mjs";
 import { repoRoot } from "../src/lib/values.mjs";
 import { default as run } from "../src/lib/run.mjs";
 import { default as runInteractive } from "../src/lib/run-interactive.mjs";
 import writePackageSmokeValidation from "../src/package/smoke/validation.mjs";
+import listFiles from "../src/conductor/workflow/candidate-files.mjs";
+import validateFiles from "../src/package/smoke/installed/files.mjs";
 import installSmokePackages from "../src/package/smoke/installed/installer.mjs";
 import runInstalledPackageLifecycle from "../src/package/smoke/installed/lifecycle.mjs";
 import createSmokePaths from "../src/package/smoke/paths.mjs";
@@ -26,7 +28,19 @@ if (!format || !["rpm", "deb"].includes(format))
   throw new Error("PACKAGE_FORMAT must be rpm or deb");
 if (!packageDir) throw new Error("PACKAGE_DIR is required");
 
-await installSmokePackages({ format, packageDir, readdir, run, runInteractive });
+const files = await listFiles({
+  root: packageDir,
+  readFile,
+  readdir,
+  stat: async (file) => {
+    const info = await lstat(file);
+    if (!info.isFile() || info.nlink !== 1)
+      throw new Error("Package input must be a regular file without links");
+    return info;
+  },
+});
+validateFiles({ files, format, environment: process.env });
+await installSmokePackages({ format, packageDir, files, run, runInteractive });
 await runInstalledPackageLifecycle({ runInteractive, smokeMount, smokeBrickRoot });
 await writePackageSmokeValidation({
   resultFile,

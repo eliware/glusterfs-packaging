@@ -1,5 +1,14 @@
 # Release Notes
 
+## 27.0.6 — 2026-12-29
+
+### Fixed
+
+- Check the candidate manifest and package hashes before installation from the Debian pool or EL10 directory.
+- Supply dependencies and FUSE tools in the images. Use local packages and signed repositories without external access.
+- Sign package repositories in the candidate directory before Smoke-2.
+- Preserve failed Smoke-1 requests and their files. Start a new request after the Job stops and cleanup succeeds.
+
 ## 27.0.5 — 2026-12-29
 
 ### Fixed

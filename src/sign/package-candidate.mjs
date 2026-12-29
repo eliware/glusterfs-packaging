@@ -1,3 +1,6 @@
+import signAptRelease from "./apt/release.mjs";
+import signRpmArtifacts from "./repository/artifacts.mjs";
+import { readdir } from "node:fs/promises";
 import path from "node:path";
 import { writeFile } from "node:fs/promises";
 import { default as env } from "../lib/env.mjs";
@@ -23,19 +26,40 @@ export default async function signPackageCandidate({ candidateRoot, packageDir, 
   await writeFile(keyFile, publicKey);
   if (format === "rpm") {
     await runInteractive("rpm", ["--import", keyFile]);
-    await runInteractive("node", [
-      path.join(repoRoot, "bin/sign-repository.mjs"),
-      packageDir,
-      path.join(candidateRoot, "rpm-stable"),
-    ]);
+    if (packageDir === candidateRoot)
+      await signRpmArtifacts({
+        versionDir: packageDir,
+        key: signingKey,
+        passphrase: env("RPM_SIGNING_PASSPHRASE_FILE", ""),
+        signingEnv: process.env,
+        list: readdir,
+        execute: run,
+        executeInteractive: runInteractive,
+        write: writeFile,
+      });
+    else
+      await runInteractive("node", [
+        path.join(repoRoot, "bin/sign-repository.mjs"),
+        packageDir,
+        path.join(candidateRoot, "rpm-stable"),
+      ]);
   } else if (format === "deb") {
-    await runInteractive(
-      "node",
-      [path.join(repoRoot, "bin/sign-apt-repositories.mjs"), path.join(candidateRoot, "deb")],
-      {
-        env: { ...process.env, RELEASE_VERSION: version },
-      },
-    );
+    if (packageDir === candidateRoot)
+      await signAptRelease({
+        repository: packageDir,
+        releaseFile: path.join(packageDir, "dists/stable/Release"),
+        suite: "stable",
+        readEnv: env,
+        execute: run,
+      });
+    else
+      await runInteractive(
+        "node",
+        [path.join(repoRoot, "bin/sign-apt-repositories.mjs"), path.join(candidateRoot, "deb")],
+        {
+          env: { ...process.env, RELEASE_VERSION: version },
+        },
+      );
   } else throw new Error(`unsupported package format: ${format}`);
   await writeCandidateManifest({ candidateDir: candidateRoot, packageDir });
   await writeFile(marker, `${format}\n`);

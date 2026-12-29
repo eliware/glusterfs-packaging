@@ -103,7 +103,7 @@ export default async function runKubernetesSmokeJob({
     try {
       await cleanupSmokeJob({ deleteJob, signal, request: requestWithTimeout, jobUrl });
     } catch (error) {
-      failure ||= error;
+      failure = error;
     }
     if (failure) {
       try {
@@ -114,5 +114,7 @@ export default async function runKubernetesSmokeJob({
     }
   }
   if (!failure) return validation;
-  throw new Error(`smoke Job ${name} did not complete`, { cause: failure });
+  throw Object.assign(new Error(`smoke Job ${name} did not complete`, { cause: failure }), {
+    terminalSmokeFailure: failure.terminalSmokeFailure === true,
+  });
 }

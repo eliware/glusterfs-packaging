@@ -110,7 +110,8 @@ test("builds RPM candidates in RAM and smoke-tests them in Docker", () => {
   );
   expect(smoke[1]).toEqual(
     expect.arrayContaining([
-      "--privileged",
+      "--device=/dev/fuse",
+      "--cap-drop=ALL",
       "eliware/glusterfs-el10-package-builder:local",
       "/packaging/bin/smoke-installed-package.mjs",
     ]),
@@ -132,10 +133,14 @@ test("builds, smoke-tests, and indexes Debian candidates in local Docker", () =>
       `type=bind,src=${path.join("/var/lib/eliware/glusterfs-packaging", "ccaches", "debian")},dst=/cache-disk`,
     ]),
   );
-  expect(dockerCalls[2][1]).toEqual(
-    expect.arrayContaining(["--privileged", "/packaging/bin/smoke-installed-package.mjs"]),
-  );
   expect(dockerCalls[3][1]).toEqual(
+    expect.arrayContaining([
+      "--device=/dev/fuse",
+      "--cap-drop=ALL",
+      "/packaging/bin/smoke-installed-package.mjs",
+    ]),
+  );
+  expect(dockerCalls[2][1]).toEqual(
     expect.arrayContaining(["/packaging/bin/make-apt-repository.mjs", "stable", "amd64"]),
   );
 });

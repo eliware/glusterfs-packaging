@@ -10,7 +10,7 @@ test("builds RPM repository installation with SELinux checks and shared lifecycl
     gpgCheck: "0",
   });
   expect(script).toContain("export LANG=C");
-  expect(script).toContain("dnf config-manager --add-repo test.repo");
+  expect(script).toContain("--disablerepo=");
   expect(script).toContain("gpgcheck=0");
   expect(script).toContain("repo_gpgcheck=0");
   expect(script).toContain("getenforce");

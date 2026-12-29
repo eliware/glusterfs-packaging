@@ -109,3 +109,15 @@ test("logs when publication is disabled without a package checkpoint", async () 
   ).resolves.toBe(checkpoint);
   expect(log).toHaveBeenCalledWith("lane1: publication skipped", "no-publish");
 });
+
+test("reads direct RPM metadata from the signed root", async () => {
+  const input = base({
+    lane: { id: "epel10-stable", format: "rpm", sourceCommit: "abc" },
+    packageRecord: { build: { build: { provider: "buildkit" } } },
+    run: jest.fn(async () => ({ stdout: "hash" })),
+  });
+  await publishLanePackage(input);
+  expect(input.run).toHaveBeenCalledWith("sha256sum", ["/candidate/repodata/repomd.xml"], {
+    capture: true,
+  });
+});

@@ -39,3 +39,23 @@ test("uses configured lane selection and rejects empty selections", () => {
     "unknown conductor lanes: typo",
   );
 });
+
+test("retains the preview date only for the same source after Smoke-2", () => {
+  const pending = {
+    status: "smoke2-passed",
+    source_commit: "rolling-commit",
+    build: { version: "2026.12.29-abc" },
+  };
+  const input = setup({
+    env: () => "ubuntu-rolling",
+    buildLanes: ({ date }) => [{ id: "ubuntu-rolling", channel: "preview", date }],
+    previous: { checkpoints: { "ubuntu-rolling": { package_candidate: pending } } },
+  });
+  expect(selectRunLanes(input)[0].date).toBe("2026.12.29");
+  pending.build.version = "invalid";
+  expect(() => selectRunLanes(input)).toThrow("date");
+  pending.source_commit = "other";
+  expect(selectRunLanes(input)[0].date).toBe("20261201");
+  pending.status = "smoke1-passed";
+  expect(selectRunLanes(input)[0].date).toBe("20261201");
+});

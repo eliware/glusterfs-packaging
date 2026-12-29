@@ -30,8 +30,27 @@ export default async function publishPackageCandidate(
     environment = process.env,
   } = dependencies;
   const diagnostic = createPublicationDiagnostics({ readEnv, append: dependencies.append });
-  const { rpmDir, debRoot, hasRpm, hasDeb, result, packageFormat } =
-    await loadPackageCandidateInputs({ mode, candidate, candidateRoot, has, read });
+  const inputs = await loadPackageCandidateInputs({
+    mode,
+    candidate,
+    candidateRoot,
+    has,
+    read,
+    prepared: dependencies.prepared,
+  });
+  if (inputs.direct) {
+    const { default: snapshot } = await import("./package-candidate/snapshot.mjs");
+    const { default: run } = await import("../lib/run.mjs");
+    return snapshot({
+      root: candidateRoot,
+      mode,
+      candidate,
+      run: dependencies.run || run,
+      publish: (folder) =>
+        publishPackageCandidate(mode, candidate, folder, { ...dependencies, prepared: true }),
+    });
+  }
+  const { rpmDir, debRoot, hasRpm, hasDeb, result, packageFormat } = inputs;
   await diagnostic(`start mode=${mode} candidate=${candidate} root=${candidateRoot}`);
   await diagnostic(`inputs rpm=${hasRpm ? rpmDir : "none"} deb=${hasDeb ? debRoot : "none"}`);
   const signed = await has(path.join(candidateRoot, ".packages-signed"));

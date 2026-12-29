@@ -27,6 +27,7 @@ export default async function resolveRunContext({ options, runtime, dependencies
     isDockerHubReference: services.isDockerHubReference,
     defaultBaseImages: services.defaultBaseImages,
     assertFloatingBaseImageReferences: services.assertFloatingBaseImageReferences,
+    previous: runContext.previous,
     dateStamp: services.dateStamp,
     buildLanes: services.buildLanes,
     force: options.force,

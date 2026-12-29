@@ -87,3 +87,16 @@ test("keeps candidate records without publication and supports DEB builds", asyn
   expect(output.packageRecord).not.toHaveProperty("rpm_metadata_sha256");
   expect(input.writeProvenance).not.toHaveBeenCalled();
 });
+
+test("preserves the original smoke records during recovery", async () => {
+  const input = setup({
+    result: { build: { provider: "buildkit" } },
+    checkpoint: { package_candidate: { status: "smoke2-passed" } },
+    smoke2: [{}],
+    packageSmoke2Complete: () => true,
+  });
+  await completeLanePackage(input);
+  expect(input.writeFile).not.toHaveBeenCalled();
+  expect(input.saveStageCheckpoint).not.toHaveBeenCalled();
+  expect(input.writeProvenance).not.toHaveBeenCalled();
+});

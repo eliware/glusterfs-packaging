@@ -48,3 +48,27 @@ test("uses format defaults when result data is absent and rejects empty candidat
     }),
   ).rejects.toThrow("usage:");
 });
+
+test("rejects mixed layouts", async () => {
+  const options = {
+    mode: "stable",
+    candidate: "one",
+    candidateRoot: "/repo",
+    read: async () => "{}",
+    has: async (path) => path.endsWith("/rpm") || path.endsWith("/deb"),
+  };
+  await expect(loadPackageCandidateInputs(options)).resolves.toMatchObject({
+    hasRpm: true,
+    hasDeb: true,
+  });
+  await expect(loadPackageCandidateInputs({ ...options, has: async () => true })).rejects.toThrow(
+    "Ambiguous",
+  );
+  await expect(
+    loadPackageCandidateInputs({
+      ...options,
+      has: async () => false,
+      read: async () => '{"build":{}}',
+    }),
+  ).resolves.toEqual({ direct: true });
+});

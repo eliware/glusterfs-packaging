@@ -16,6 +16,7 @@ export default async function resolveConductorRunInputs({
   isDockerHubReference,
   defaultBaseImages,
   assertFloatingBaseImageReferences,
+  previous,
   dateStamp,
   buildLanes,
   force,
@@ -51,6 +52,7 @@ export default async function resolveConductorRunInputs({
   };
   const lanes = assignLaneBuilders(
     selectRunLanes({
+      previous,
       env,
       dateStamp,
       buildLanes,

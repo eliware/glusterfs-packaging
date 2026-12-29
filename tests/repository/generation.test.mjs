@@ -35,3 +35,13 @@ test("falls back to active metadata or unknown when discovery fails", async () =
     }),
   ).resolves.toBe("unknown");
 });
+
+test("uses the active numeric generation with historical directories", async () => {
+  await expect(
+    readPublishedGeneration({
+      root: "/repo",
+      list: async () => ["20261101T010000-old", "6010111265668620288"],
+      read: async () => '{"generation":"6010111265668620288"}',
+    }),
+  ).resolves.toBe("6010111265668620288");
+});

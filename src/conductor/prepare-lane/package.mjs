@@ -54,7 +54,12 @@ export default async function prepareLanePackage(options) {
       ["smoke1-passed", "smoke2-pending", "smoke2-passed"].includes(pendingPackage?.status)) &&
     pendingPackage.source_commit === lane.sourceCommit &&
     pendingCandidate &&
-    pendingPackage.candidate_dir === pendingCandidate &&
+    !checkpoint.pending_publication &&
+    !pendingPackage.pending_publication &&
+    (pendingPackage.candidate_dir === pendingCandidate ||
+      (pendingPackage.candidate_dir === undefined &&
+        pendingPackage.status === "smoke2-passed" &&
+        pendingPackage.build?.build?.provider === "buildkit")) &&
     (workflowPending || (await exists(path.join(pendingCandidate, "result.json"))));
   if (pendingPackage?.build && !pendingPackageValid)
     throw new Error("Unresolved package publication requires recovery");

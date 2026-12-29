@@ -2,6 +2,17 @@
 
 This guide describes the Kubernetes conductor and the current repository status.
 
+## Package publication and recovery
+
+BuildKit writes DEB packages under `pool/` and indexes under `dists/`. It writes RPM packages and `repodata/` at the candidate root.
+The publisher checks the signed proof, package manifest and smoke results before it copies public files into a temporary directory.
+It removes signatures from disposable RPM copies to compare the initial hashes. It preserves the signed files for publication.
+The repository excludes build logs, private records and work directories.
+
+For a `smoke2-passed` checkpoint, the conductor locates the candidate by its initial run ID and lane.
+The signed proof and saved results must match the source, package version, build request and initial conductor revision.
+If a check fails, preserve the checkpoint and candidate for inspection.
+
 ## Release lanes
 
 The conductor resolves `CONDUCTOR_NODE_RUNTIME_IMAGE` once for each run. Each package lane passes the approved Node.js image to BuildKit by SHA-256 digest.

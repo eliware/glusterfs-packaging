@@ -68,28 +68,38 @@ export default async function completeLanePackage({
   if (dryRun) await logPlannedImages({ checkpoint, imageInputsMatch, lane, log });
   let packageRecord;
   if (!dryRun) {
-    smoke = mergePackageValidation(smoke, smoke2);
-    validationFile = validationFile || path.join(smokeWorkspace, "validation.json");
-    await mkdir(path.dirname(validationFile), { recursive: true });
-    await writeFile(validationFile, JSON.stringify(smoke, null, 2) + "\n");
-    if (candidate) {
-      await writeFile(path.join(candidate, "smoke-2.json"), JSON.stringify(smoke2, null, 2) + "\n");
-      if (!skipPublication) await writeProvenance(lane, candidate, result, validationFile, smoke2);
-      if (!skipPublication) {
-        checkpoint = {
-          ...checkpoint,
-          package_candidate: {
-            status: "smoke2-passed",
-            source_commit: lane.sourceCommit,
-            base_image: baseImageReference(lane),
-            base_image_digest: baseDigest(lane),
-            candidate_run_id: path.basename(path.dirname(candidate)),
-            validation: smoke,
-            smoke2,
-            build: result,
-          },
-        };
-        await saveStageCheckpoint(lane, checkpoint);
+    const recovered =
+      candidate &&
+      checkpoint.package_candidate?.status === "smoke2-passed" &&
+      result.build?.provider === "buildkit";
+    if (!recovered) {
+      smoke = mergePackageValidation(smoke, smoke2);
+      validationFile = validationFile || path.join(smokeWorkspace, "validation.json");
+      await mkdir(path.dirname(validationFile), { recursive: true });
+      await writeFile(validationFile, JSON.stringify(smoke, null, 2) + "\n");
+      if (candidate) {
+        await writeFile(
+          path.join(candidate, "smoke-2.json"),
+          JSON.stringify(smoke2, null, 2) + "\n",
+        );
+        if (!skipPublication)
+          await writeProvenance(lane, candidate, result, validationFile, smoke2);
+        if (!skipPublication) {
+          checkpoint = {
+            ...checkpoint,
+            package_candidate: {
+              status: "smoke2-passed",
+              source_commit: lane.sourceCommit,
+              base_image: baseImageReference(lane),
+              base_image_digest: baseDigest(lane),
+              candidate_run_id: path.basename(path.dirname(candidate)),
+              validation: smoke,
+              smoke2,
+              build: result,
+            },
+          };
+          await saveStageCheckpoint(lane, checkpoint);
+        }
       }
     }
     packageRecord = await createPackageRecord({

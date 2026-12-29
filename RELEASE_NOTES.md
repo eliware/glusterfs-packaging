@@ -1,5 +1,15 @@
 # Release Notes
 
+## 27.0.7 — 2026-12-29
+
+### Fixed
+
+- Publish signed packages from the BuildKit root without copying private files into the repository.
+- Verify package hashes, signatures and smoke results before publication.
+- Keep the initial proof, version and run ID when a different conductor revision publishes a completed candidate.
+- Use the active generation ID for the Git commit when the repository contains earlier generations.
+- Read the RPM metadata digest from the signed candidate root.
+
 ## 27.0.6 — 2026-12-29
 
 ### Fixed

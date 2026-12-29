@@ -1,3 +1,4 @@
+import { hash } from "node:crypto";
 import path from "node:path";
 
 export default async function publishLanePackage({
@@ -32,7 +33,20 @@ export default async function publishLanePackage({
             candidate,
           ],
           {
-            env: { ...process.env, PUBLICATION_DEBUG_LOG: publicationLog },
+            env: {
+              ...process.env,
+              PUBLICATION_DEBUG_LOG: publicationLog,
+              PACKAGE_PROOF_HASH: packageRecord?.build?.build
+                ? hash(
+                    "sha256",
+                    JSON.stringify([
+                      packageRecord.build.build,
+                      packageRecord.validation,
+                      packageRecord.smoke2,
+                    ]),
+                  )
+                : "",
+            },
             silent: true,
             logFile: publicationLog,
           },
@@ -49,7 +63,12 @@ export default async function publishLanePackage({
     });
     log(`${lane.id}: packages published`);
     if (lane.format === "rpm" && packageRecord) {
-      const metadata = path.join(candidate, "rpm/repodata/repomd.xml");
+      const metadata = path.join(
+        candidate,
+        packageRecord.build?.build?.provider === "buildkit"
+          ? "repodata/repomd.xml"
+          : "rpm/repodata/repomd.xml",
+      );
       packageRecord = {
         ...packageRecord,
         rpm_metadata_sha256: (await run("sha256sum", [metadata], { capture: true })).stdout.split(

@@ -16,7 +16,8 @@ export default async function readPublishedGeneration({ root, list, read }) {
     const active = JSON.parse(
       await read(path.join(root, "metadata", "active-generation.json"), "utf8"),
     );
-    if (generation === "unknown") generation = active.generation || generation;
+    if (generation === "unknown" || /^\d+$/.test(active.generation))
+      generation = active.generation || generation;
   } catch {
     // The Git snapshot remains useful when generation metadata is missing.
   }

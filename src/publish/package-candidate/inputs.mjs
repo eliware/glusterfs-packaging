@@ -1,6 +1,7 @@
 import path from "node:path";
 
 export default async function loadPackageCandidateInputs({
+  prepared,
   mode,
   candidate,
   candidateRoot,
@@ -13,13 +14,24 @@ export default async function loadPackageCandidateInputs({
   const debRoot = path.join(candidateRoot, "deb");
   const hasRpm = await has(rpmDir);
   const hasDeb = await has(debRoot);
-  if (!hasRpm && !hasDeb) throw new Error(`candidate has no packages: ${candidateRoot}`);
+
   let result = {};
   try {
     result = JSON.parse(await read(path.join(candidateRoot, "result.json"), "utf8"));
   } catch {
     // Candidate results are optional when package data supplies the defaults.
   }
+  if (
+    !prepared &&
+    (process.env.PACKAGE_PROOF_HASH ||
+      result.build ||
+      (await has(path.join(candidateRoot, "build-proof.json"))) ||
+      (await has(path.join(candidateRoot, "bundle.json"))))
+  ) {
+    if (hasRpm || hasDeb) throw new Error("Ambiguous package layout");
+    return { direct: true };
+  }
+  if (!hasRpm && !hasDeb) throw new Error("candidate has no packages: " + candidateRoot);
   return {
     rpmDir,
     debRoot,

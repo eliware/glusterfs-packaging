@@ -13,6 +13,27 @@ export default async function readCandidate({
   const result = JSON.parse(await readFile(path.join(candidate, "result.json"), "utf8"));
   const saved = pendingPackage.build;
   if (!saved && !result.build) return result;
+  if (pendingPackage.status === "smoke2-passed") {
+    const { default: snapshot } = await import("../../publish/package-candidate/snapshot.mjs");
+    if (
+      saved.source_commit !== lane.sourceCommit ||
+      saved.version !== lane.version ||
+      saved.source_ref !== lane.sourceRef ||
+      saved.package_version !== lane.packageVersion ||
+      saved.package_format !== lane.format ||
+      saved.distribution !== lane.distribution ||
+      saved.suite !== (lane.suite || "")
+    )
+      throw new Error("Stale package checkpoint");
+    return snapshot({
+      root: candidate,
+      mode: lane.channel,
+      candidate: lane.id + "-" + lane.version,
+      pending: pendingPackage,
+      run,
+      publish: () => ({ ...saved, build_log: undefined }),
+    });
+  }
   await verifyBuildProof({ candidateDir: candidate, run });
   const proof = JSON.parse(await readFile(path.join(candidate, "build-proof.json"), "utf8"));
   const revision = env("CONDUCTOR_SOURCE_REVISION", "");

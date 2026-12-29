@@ -1,8 +1,11 @@
+import { createHash } from "node:crypto";
+
 export default async function loadImageBuildIdentity({
   file,
   runId,
   lane,
   distribution,
+  input = {},
   createRequestId,
   exists,
   readFile,
@@ -11,6 +14,7 @@ export default async function loadImageBuildIdentity({
 }) {
   let requestId;
   let attempt;
+  const inputHash = createHash("sha256").update(JSON.stringify(input)).digest("hex");
   if (await exists(file)) {
     const previous = JSON.parse(await readFile(file, "utf8"));
     if (
@@ -19,7 +23,8 @@ export default async function loadImageBuildIdentity({
       previous.distribution !== distribution ||
       !/^\d+$/.test(previous.request_id || "") ||
       !Number.isSafeInteger(previous.attempt) ||
-      previous.attempt < 1
+      previous.attempt < 1 ||
+      previous.input_hash !== inputHash
     )
       throw new Error("persisted image request identity is invalid or belongs to another target");
     if (!(await beforeRetry(previous)))
@@ -33,7 +38,7 @@ export default async function loadImageBuildIdentity({
   if (!/^\d+$/.test(requestId || "")) throw new Error("image request ID must be decimal");
   await writeFile(
     file,
-    `${JSON.stringify({ run_id: runId, lane, distribution, request_id: requestId, attempt })}\n`,
+    `${JSON.stringify({ run_id: runId, lane, distribution, input_hash: inputHash, request_id: requestId, attempt })}\n`,
   );
   return { requestId, attempt };
 }

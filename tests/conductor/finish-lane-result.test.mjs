@@ -55,7 +55,12 @@ test("returns published status when image work changed without a candidate", asy
       checkpoint: {},
     }),
   );
-  expect(result).toMatchObject({ status: "published", changed: true, images: {} });
+  expect(result).toMatchObject({ status: "not-published", changed: true, images: {} });
+});
+
+test("reports dry runs without claiming publication", async () => {
+  const result = await finishLaneResult(input({ dryRun: true, candidate: undefined, result: {} }));
+  expect(result.status).toBe("dry-run");
 });
 
 test("removes the candidate when no build log exists", async () => {

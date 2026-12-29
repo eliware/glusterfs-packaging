@@ -21,6 +21,8 @@
 - Remove failed Kubernetes smoke result directories.
 - Require complete image label values before image provenance writes.
 - Prevent publication if an optional image target fails smoke validation.
+- Keep retry identities tied to their saved image inputs.
+- Report dry runs and skipped publication without a published status.
 - Stop worker builds when a configured shared Lease is missing.
 - Prevent stale worker clients from releasing a different client’s reservation or accepting output after ownership loss.
 - Keep conductor execution Lease behavior separate from shared worker Lease updates.

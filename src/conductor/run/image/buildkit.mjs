@@ -1,12 +1,11 @@
 import path from "node:path";
 import publishOciImage from "../../image/publish-oci.mjs";
 import completeImageBuild from "../../image/buildkit/complete.mjs";
-import loadImageBuildIdentity from "./buildkit/identity.mjs";
+import createImageBuildIdentity from "./buildkit/request-identity.mjs";
 import runImageSmoke from "./buildkit/smoke.mjs";
 import createSignedImageBuildProof from "./buildkit/proof.mjs";
 import exportImageCandidate from "./buildkit/export-candidate.mjs";
 import createImageBuildPaths from "./buildkit/paths.mjs";
-import isImageBuildRetrySafe from "./buildkit/retry-safe.mjs";
 export default async function runBuildKitImage({
   lane,
   distribution,
@@ -33,17 +32,17 @@ export default async function runBuildKitImage({
   skipPublication,
   signal,
 }) {
-  const { requestId, attempt } = await loadImageBuildIdentity({
-    file: `${imageResultFile}.request.json`,
+  const { requestId, attempt } = await createImageBuildIdentity({
+    imageResultFile,
     runId,
-    lane: lane.id,
+    lane,
     distribution,
+    fields,
+    workspaceRoot,
     createRequestId,
     exists,
     readFile,
     writeFile,
-    beforeRetry: (previous) =>
-      isImageBuildRetrySafe(previous, { workspaceRoot, runId, lane: lane.id, exists }),
   });
   const { output, contextRoot, proofDirectory } = createImageBuildPaths({
     workspaceRoot,

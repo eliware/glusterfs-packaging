@@ -26,7 +26,13 @@ export default async function finishLaneResult({
   }
   return {
     id: lane.id,
-    status: imageFailures.length ? "partial" : "published",
+    status: imageFailures.length
+      ? "partial"
+      : dryRun
+        ? "dry-run"
+        : skipPublication
+          ? "not-published"
+          : "published",
     source_commit: lane.sourceCommit,
     base_image: baseImageReference(lane),
     base_image_digest: baseDigest(lane),

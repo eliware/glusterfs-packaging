@@ -67,7 +67,7 @@ test("reports failure when report generation fails", async () => {
   process.exitCode = 0;
 });
 
-test("warns about optional failures when report generation succeeds", async () => {
+test("blocks publication and warns about optional image failures", async () => {
   process.exitCode = 0;
   const input = setup({
     results: [
@@ -75,9 +75,10 @@ test("warns about optional failures when report generation succeeds", async () =
     ],
   });
   await expect(completeConductorRun(input)).resolves.toMatchObject({
-    successful: true,
-    publicationReady: true,
+    successful: false,
+    publicationReady: false,
   });
+  expect(input.finalizePublication).not.toHaveBeenCalled();
   expect(input.notifyConductor).toHaveBeenCalledWith(
     expect.objectContaining({ status: "warning" }),
   );

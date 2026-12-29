@@ -43,7 +43,11 @@ export default async function completeConductorRun({
     `run=${runId} lanes=${results.filter((result) => result.status === "fulfilled").length}/${results.length}`,
   );
   const successful =
-    !laneFailed && !publicationErrors.length && !publicationValidationFailed && !reportFailed;
+    !laneFailed &&
+    !partial &&
+    !publicationErrors.length &&
+    !publicationValidationFailed &&
+    !reportFailed;
   return {
     successful,
     publicationReady: successful,

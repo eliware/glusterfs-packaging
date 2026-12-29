@@ -27,7 +27,7 @@ export default async function notifyCompletion({
   });
   const { report, failed: reportFailed } = reportResult;
   let finalizationFailed = false;
-  if (!dryRun && !failed && !reportFailed) {
+  if (!dryRun && !failed && !partial && !reportFailed) {
     try {
       if (typeof finalizePublication !== "function")
         throw new Error("final repository signing and verification are not configured");

@@ -80,6 +80,7 @@ test("reports optional target failures and missing failure details", async () =>
     results: [{ status: "fulfilled", value: {} }],
   });
   await notifyCompletion(input);
+  expect(input.finalizePublication).not.toHaveBeenCalled();
   expect(input.notifyConductor).toHaveBeenCalledWith(
     expect.objectContaining({
       status: "warning",

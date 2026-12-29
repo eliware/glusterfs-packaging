@@ -21,7 +21,7 @@ Builds and validates GlusterFS packages and images, then records signed reposito
 
 ## Features
 
-Build and validate GlusterFS packages for RPM and DEB repositories. Sign package repositories and record provenance. Build runtime images and record validation results. The release conductor coordinates these steps.
+Build and validate GlusterFS packages for RPM and DEB repositories. Sign package repositories and record provenance. Build runtime images for CentOS Stream, Rocky, AlmaLinux, Oracle Linux, Debian, and Ubuntu. The release conductor coordinates these steps.
 
 **Keywords:** `alma`, `build-pipeline`, `centos-stream`, `container-images`, `deb`, `debian`, `glusterfs`, `oracle`, `packaging`, `provenance`, `repository-signing`, `rocky`, `rpm`, `ubuntu`.
 

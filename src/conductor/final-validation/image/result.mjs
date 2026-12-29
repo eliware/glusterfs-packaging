@@ -30,7 +30,11 @@ export default function validateImageResult({
         record.image?.reference === imageResult?.image &&
         record.image?.distribution === distribution &&
         record.image?.package_candidate === expectedCandidate &&
-        record.source_commit === lane.sourceCommit,
+        record.source_commit === lane.sourceCommit &&
+        record.image?.provenance?.url === imageResult?.provenance &&
+        record.image?.package_provenance?.url === imageResult?.package_provenance &&
+        record.image?.base_image === imageResult?.base_image &&
+        record.image?.base?.digest === imageResult?.base_image_digest,
     )
   )
     failures.push(`${lane.id}/${distribution}: missing catalog image record`);

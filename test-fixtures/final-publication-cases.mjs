@@ -14,11 +14,22 @@ export default function registerVerifierCases() {
     const files = new Map([
       [catalogFile, Buffer.from("catalog")],
       [file, Buffer.from("package")],
+      [path.join(publicationRoot, "metadata/repository-index.json"), Buffer.from("index")],
+      [path.join(publicationRoot, "metadata/release-manifest.json"), Buffer.from("manifest")],
     ]);
     const index = {
       directories: {
+        "/": {
+          entries: [{ type: "directory", href: "/metadata/" }],
+        },
         "/metadata": {
           entries: [
+            {
+              type: "file",
+              href: "/metadata/catalog.json",
+              size: 7,
+              sha256: hash("catalog"),
+            },
             {
               type: "file",
               href: "/metadata/packages.json",
@@ -34,7 +45,10 @@ export default function registerVerifierCases() {
       generation: "generation-1",
       catalog_sha256: hash("catalog"),
       repository_index_sha256: hash(indexText),
-      artifacts: [{ path: "/metadata/packages.json", size: 7, sha256: hash("package") }],
+      artifacts: [
+        { path: "/metadata/catalog.json", size: 7, sha256: hash("catalog") },
+        { path: "/metadata/packages.json", size: 7, sha256: hash("package") },
+      ],
     };
     const signal = options.signal || new AbortController().signal;
     return {
@@ -50,6 +64,21 @@ export default function registerVerifierCases() {
         options.onWrite?.();
       },
       executeInteractive: async () => {},
+      readDir: async (directory) => {
+        const entries = new Map();
+        for (const target of files.keys()) {
+          if (!target.startsWith(`${directory}${path.sep}`)) continue;
+          const name = target.slice(directory.length + 1).split(path.sep)[0];
+          const fullPath = path.join(directory, name);
+          entries.set(name, {
+            name,
+            isDirectory: () =>
+              [...files.keys()].some((candidate) => candidate.startsWith(`${fullPath}${path.sep}`)),
+            isFile: () => files.has(fullPath),
+          });
+        }
+        return [...entries.values()];
+      },
       read: async (target, encoding) => {
         const value = files.get(target);
         if (!value) throw new Error(`missing ${target}`);
@@ -60,6 +89,9 @@ export default function registerVerifierCases() {
         return {
           size: value?.length ?? 0,
           isFile: () => Boolean(value) && options.nonFile !== target,
+          isDirectory: () =>
+            target === publicationRoot ||
+            [...files.keys()].some((candidate) => candidate.startsWith(`${target}${path.sep}`)),
           isSymbolicLink: () => options.symbolicLink === target,
         };
       },
@@ -118,10 +150,25 @@ export default function registerVerifierCases() {
     await expect(finalizePublication(input)).rejects.toThrow(pattern);
   });
 
+  test("rejects a manifest artifact that differs from the indexed file", async () => {
+    const input = validVerifier({
+      manifest: {
+        ...validVerifier().manifest,
+        artifacts: [
+          { path: "/metadata/catalog.json", size: 7, sha256: hash("catalog") },
+          { path: "/metadata/packages.json", size: 7, sha256: hash("wrong") },
+        ],
+      },
+    });
+    await expect(finalizePublication(input)).rejects.toThrow(
+      "release manifest artifact does not match the final file",
+    );
+  });
+
   test.each([
     ["missing directories", { directories: undefined }],
     ["missing entries", { directories: { "/metadata": {} } }],
-  ])("accepts an empty index with %s", async (_name, index) => {
+  ])("rejects an index that omits publication files: %s", async (_name, index) => {
     const input = validVerifier({ indexText: JSON.stringify(index) });
     input.writeManifest = async () => {
       const text = await input.read(input.indexFile, "utf8");
@@ -132,7 +179,9 @@ export default function registerVerifierCases() {
         ),
       );
     };
-    await expect(finalizePublication(input)).resolves.toMatchObject({ artifactCount: 0 });
+    await expect(finalizePublication(input)).rejects.toThrow(
+      "repository index does not cover every publication file",
+    );
   });
 
   test.each([
@@ -189,14 +238,19 @@ export default function registerVerifierCases() {
 
   test.each([
     ["non-file", { nonFile: true }, /not a regular file/],
-    ["symbolic link", { symbolicLink: true }, /not a regular file/],
+    ["symbolic link", { symbolicLink: true }, /symbolic link/],
   ])("rejects an indexed %s", async (_name, condition, pattern) => {
     const input = validVerifier();
-    input.inspect = async (_target) => ({
-      size: 7,
-      isFile: () => !condition.nonFile,
-      isSymbolicLink: () => Boolean(condition.symbolicLink),
-    });
+    const inspect = input.inspect;
+    input.inspect = async (target) =>
+      target === input.file
+        ? {
+            size: 7,
+            isDirectory: () => false,
+            isFile: () => !condition.nonFile,
+            isSymbolicLink: () => Boolean(condition.symbolicLink),
+          }
+        : inspect(target);
     await expect(finalizePublication(input)).rejects.toThrow(pattern);
   });
 

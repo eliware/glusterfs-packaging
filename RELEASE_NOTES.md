@@ -26,6 +26,10 @@
 - Stop worker builds when a configured shared Lease is missing.
 - Prevent stale worker clients from releasing a different client’s reservation or accepting output after ownership loss.
 - Keep conductor execution Lease behavior separate from shared worker Lease updates.
+- Verify image provenance and base inputs against catalog records before release success.
+- Verify that repository indexes cover every publication file before signing release metadata.
+- Reject more smoke Job environment overrides for result identity fields.
+- Describe all supported runtime image platforms in the README.
 
 ## 27.0.1 — 2026-12-28
 

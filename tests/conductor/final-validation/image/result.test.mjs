@@ -7,6 +7,10 @@ const input = (overrides = {}) => ({
   imageResult: {
     digest: `sha256:${"a".repeat(64)}`,
     image: "ghcr.io/eliware/debian-gluster:11.2",
+    provenance: "https://repo/provenance/image.json",
+    package_provenance: "https://repo/provenance/package.json",
+    base_image: "debian:12-slim",
+    base_image_digest: `sha256:${"b".repeat(64)}`,
     container_validation: { run_id: "run-1", checks: {}, distributions: [] },
   },
   catalog: {
@@ -18,6 +22,10 @@ const input = (overrides = {}) => ({
           reference: "ghcr.io/eliware/debian-gluster:11.2",
           distribution: "debian",
           package_candidate: "deb-11.2",
+          provenance: { url: "https://repo/provenance/image.json" },
+          package_provenance: { url: "https://repo/provenance/package.json" },
+          base_image: "debian:12-slim",
+          base: { digest: `sha256:${"b".repeat(64)}`, short: "bbbbbbbb" },
         },
       },
     ],
@@ -70,6 +78,29 @@ test("rejects a matching digest from a different target or package candidate", (
             reference: "ghcr.io/eliware/debian-gluster:11.2",
             distribution: "ubuntu",
             package_candidate: "other-11.2",
+          },
+        },
+      ],
+    },
+  });
+  validateImageResult(values);
+  expect(values.failures).toContain("deb/debian: missing catalog image record");
+});
+
+test.each([
+  ["provenance", { provenance: { url: "https://other/image.json" } }],
+  ["package provenance", { package_provenance: { url: "https://other/package.json" } }],
+  ["base image", { base_image: "other:latest" }],
+  ["base digest", { base: { digest: `sha256:${"c".repeat(64)}` } }],
+])("rejects an image catalog record with mismatched %s", (_name, image) => {
+  const values = input({
+    catalog: {
+      images: [
+        {
+          source_commit: "source-sha",
+          image: {
+            ...input().catalog.images[0].image,
+            ...image,
           },
         },
       ],

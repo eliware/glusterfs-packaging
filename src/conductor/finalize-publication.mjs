@@ -11,6 +11,7 @@ export default async function finalizePublication({
   writeManifest,
   executeInteractive,
   read,
+  readDir,
   inspect,
   remove,
   signal,
@@ -64,6 +65,37 @@ export default async function finalizePublication({
   if (records.size !== indexedFiles.length)
     throw new Error("release manifest artifact list does not match the final repository index");
   const root = path.resolve(publicationRoot);
+  const ignored = new Set([
+    ".generations",
+    "publication.lock",
+    "repository-index.json",
+    "repository-index.json.asc",
+    "release-manifest.json",
+    "release-manifest.json.asc",
+  ]);
+  const indexedPaths = new Set(indexedFiles.map(({ href }) => href));
+  const indexedDirectories = new Set(
+    indexedEntries.filter((entry) => entry.type === "directory").map(({ href }) => href),
+  );
+  const actualPaths = new Set();
+  const actualDirectories = new Set();
+  const walk = async (directory, components = []) => {
+    for (const entry of await readDir(directory, { withFileTypes: true })) {
+      if (ignored.has(entry.name) || entry.name.startsWith(".")) continue;
+      const file = path.join(directory, entry.name);
+      const info = await inspect(file);
+      if (info.isSymbolicLink()) throw new Error(`publication path is a symbolic link: ${file}`);
+      if (info.isDirectory()) {
+        actualDirectories.add(`/${[...components, entry.name].map(encodeURIComponent).join("/")}/`);
+        await walk(file, [...components, entry.name]);
+      } else if (info.isFile()) {
+        actualPaths.add(`/${[...components, entry.name].map(encodeURIComponent).join("/")}`);
+      } else {
+        throw new Error(`publication path is not a regular file or directory: ${file}`);
+      }
+    }
+  };
+  await walk(root);
   for (const entry of indexedEntries) {
     let relative;
     try {
@@ -75,14 +107,8 @@ export default async function finalizePublication({
     const fromRoot = path.relative(root, file);
     if (!relative || fromRoot === ".." || fromRoot.startsWith(`..${path.sep}`))
       throw new Error(`repository index path escapes the publication root: ${entry.href}`);
+    if (entry.type === "directory") continue;
     const info = await inspect(file);
-    if (entry.type === "directory") {
-      if (!info.isDirectory() || info.isSymbolicLink())
-        throw new Error(`indexed repository directory is not a regular directory: ${entry.href}`);
-      continue;
-    }
-    if (!info.isFile() || info.isSymbolicLink())
-      throw new Error(`indexed repository artifact is not a regular file: ${entry.href}`);
     const bytes = await read(file);
     const hash = digest(bytes);
     const artifact = records.get(entry.href);
@@ -91,5 +117,12 @@ export default async function finalizePublication({
     if (artifact.size !== info.size || artifact.sha256 !== hash)
       throw new Error(`release manifest artifact does not match the final file: ${entry.href}`);
   }
+  if (
+    actualPaths.size !== indexedPaths.size ||
+    [...actualPaths].some((file) => !indexedPaths.has(file)) ||
+    actualDirectories.size !== indexedDirectories.size ||
+    [...actualDirectories].some((directory) => !indexedDirectories.has(directory))
+  )
+    throw new Error("repository index does not cover every publication file");
   return { manifest, artifactCount: indexedFiles.length };
 }

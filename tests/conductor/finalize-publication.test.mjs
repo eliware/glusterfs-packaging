@@ -79,6 +79,7 @@ const createCompletion = (options = {}) => {
         }),
       executeInteractive,
       read: fs.readFile,
+      readDir: fs.readDir,
       inspect: async (file) => {
         const info = await fs.inspect(file);
         return options.symbolicDirectory === file ? { ...info, isSymbolicLink: () => true } : info;

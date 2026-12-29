@@ -107,6 +107,7 @@ export default function createConductorDefaults() {
         writeManifest: writeReleaseManifest,
         executeInteractive: runInteractive,
         read: readFile,
+        readDir: readdir,
         inspect: lstat,
         remove: rm,
         log: console.log,

@@ -4,32 +4,38 @@
 
 ### Changed
 
-- Require precreated shared BuildKit worker Leases and limit conductor access to `get` and `update` on the named Leases.
-- Use resourceVersion-conditional PUT updates for worker acquisition, renewal, exclusion and release.
+- Set the package version to 27.0.2.
+- Keep shared BuildKit worker Leases precreated and limit conductor access to `get` and `update` on named Leases.
+- Use resourceVersion-conditional PUT updates for worker acquisition, renewal, exclusion, and release.
 - Preserve worker Lease UIDs and unrelated metadata, and empty the holder identity after release.
-- Check worker ownership again after update conflicts and stop after a fixed retry limit.
-- Document safe worker Lease recovery with a full resourceVersion-conditional replacement.
+- Check worker ownership again after update conflicts. Limit each Lease update to three attempts.
+- Keep worker Lease ownership through export verification and reject output after ownership loss.
+- Verify the signed release manifest and every indexed publication file after conductor metadata writes.
+- Match image retries and recovery records to the saved build inputs and candidate digest.
+- Resolve the latest stable GlusterFS tag by numeric version components.
+- Report dry runs, skipped publication, and incomplete optional image results with accurate statuses.
 - Update the transitive `minimatch` dependency to 11.0.30.
-- Update the repository index and sign the manifest after conductor metadata writes.
-- Verify the signature and artifact hashes before success notifications and repository commits.
+- Document shared worker Lease permissions, recovery, and the release verification flow.
+- Document worker configuration, smoke settings, and optional path defaults for the conductor.
+
+### Security
+
+- Reject smoke Job environment values that override result identity fields.
+- Keep worker Lease updates on named precreated objects and preserve unrelated metadata.
 
 ### Fixed
 
-- Require decimal request IDs when creating Kubernetes smoke Jobs and validating their inputs.
-- Document the conductor's required worker configuration and optional path defaults in the README.
+- Reject stale worker output after Lease ownership changes and stop builds when a worker Lease is missing.
+- Require decimal request IDs and reject smoke Job settings that override result identity variables.
 - Keep private command arguments out of retained command traces.
-- Remove failed Kubernetes smoke result directories.
-- Require complete image label values before image provenance writes.
-- Prevent publication if an optional image target fails smoke validation.
-- Keep retry identities tied to their saved image inputs.
-- Report dry runs and skipped publication without a published status.
-- Stop worker builds when a configured shared Lease is missing.
-- Prevent stale worker clients from releasing a different client’s reservation or accepting output after ownership loss.
-- Keep conductor execution Lease behavior separate from shared worker Lease updates.
-- Verify image provenance and base inputs against catalog records before release success.
-- Verify that repository indexes cover every publication file before signing release metadata.
-- Reject more smoke Job environment overrides for result identity fields.
-- Describe all supported runtime image platforms in the README.
+- Require complete Smoke-3 identity and image label proof for the exact staged digest before publication.
+- Prevent failed lanes, unsuccessful image targets, and failed finalization from reporting release success.
+- Verify catalog image provenance and base image identity against completed image results.
+- Reject repository indexes that omit publication files before signing the release manifest.
+- Reject conflicting BuildKit retry inputs and incomplete proof before publication or recovery writes.
+- Reject unsafe archive directory entries and malformed or duplicate Debian package metadata.
+- Keep temporary status files unique during concurrent writes.
+- Remove failed smoke result directories and clean up Jobs after cancellation.
 
 ## 27.0.1 — 2026-12-28
 

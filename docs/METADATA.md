@@ -26,3 +26,16 @@ The conductor coordinates metadata writers and validators. Do not let HTTP handl
 Each `checkpoint.images[distribution]` entry describes one published image. It records the image's own source commit, package candidate, moving base tag, resolved tag digest, OS identifier, provenance path, published reference, and immutable digest.
 
 Store the moving base tag separately from its resolved digest. Do not use a package lane's base image for an image checkpoint. Before using an image checkpoint again, compare its inputs, package candidate, source commit, published digest, and provenance record.
+
+## Final release verification
+
+Write the release report and final conductor metadata before regenerating the repository index.
+The signed release manifest records the final catalog, repository index, and publication files.
+
+Before reporting success, verify the manifest signature and generation.
+Verify the manifest hashes for the final catalog and repository index.
+Verify that every publication file appears in the index and manifest with its exact byte count and SHA256 hash.
+If any check fails, stop before the conductor reports success or commits the repository checkout.
+
+For each completed image, compare the catalog digest, reference, target platform, package candidate, and source commit with the image result.
+Also compare the image provenance link, package provenance link, base image, and base image digest.

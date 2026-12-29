@@ -58,7 +58,13 @@ test("runs a mutual TLS BuildKit export and verifies ownership around the build"
       "--output",
       "type=local,dest=/work/output",
     ],
-    { stream: true, signal: controller.signal, logFile: "/work/build.log" },
+    {
+      stream: true,
+      silent: true,
+      captureStream: false,
+      signal: controller.signal,
+      logFile: "/work/build.log",
+    },
   );
 });
 

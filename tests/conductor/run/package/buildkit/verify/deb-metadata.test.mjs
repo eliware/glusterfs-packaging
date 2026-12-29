@@ -38,6 +38,21 @@ const indexFile = (overrides) => ({
 });
 const check = (testLane, files) => verifyDebMetadata({ lane: testLane, files });
 
+test.each([
+  ["debian", "bookworm"],
+  ["ubuntu", "noble"],
+])("checks stable and rolling libraries for %s", (distribution, suite) => {
+  for (const packageVersion of ["11.2-5eliware1", "2026.12.29~rolling.g8bed9a24f5ee-1"]) {
+    for (const Package of ["libglusterfs0", "libglusterfs-dev", "libgfapi0-dbgsym"]) {
+      expect(() =>
+        check({ ...lane, distribution, suite, packageVersion }, [
+          packageFile,
+          indexFile({ Package, Version: packageVersion }),
+        ]),
+      ).not.toThrow();
+    }
+  }
+});
 test("verifies DEB indexes against exact package bytes", () => {
   expect(() => check(lane, [packageFile, indexFile()])).not.toThrow();
 });

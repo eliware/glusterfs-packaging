@@ -1,3 +1,4 @@
+import generationDirectory from "./generation.mjs";
 import path from "node:path";
 import pathError from "./error.mjs";
 import hashFile from "./hash.mjs";
@@ -29,12 +30,7 @@ export default async function scanRepository(
         } catch (error) {
           throw pathError("inspect repository path", fullPath, error);
         }
-        if (info.isSymbolicLink())
-          throw pathError(
-            "reject symbolic link in repository",
-            fullPath,
-            new Error("symbolic link"),
-          );
+        if (info.isSymbolicLink()) info = await generationDirectory(root, fullPath, lstat);
         const isDirectory = info.isDirectory();
         const item = {
           name: entry.name,

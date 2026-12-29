@@ -88,12 +88,16 @@ const createApi = () => {
 const reserve = (api, list = workers, setup = {}) => {
   let sequence = 0;
   let timerId = 0;
+  let clock = now;
   return reserveBuildWorker({
     lane: "el10-stable",
     workers: list,
     request: api.request,
     createReservationId: () => String(++sequence),
-    sleep: async () => {},
+    now: () => clock,
+    sleep: async () => {
+      clock += 3_600_000;
+    },
     ...setup,
     acquireLease: (options) =>
       acquireKubernetesLease({

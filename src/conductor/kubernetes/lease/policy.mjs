@@ -20,7 +20,9 @@ export default function createKubernetesLeasePolicy() {
     if (serverNow && !Number.isFinite(serverNow()))
       throw new Error(`Kubernetes Lease ${name} expiry cannot be checked without API server time`);
     if (!isExpired(lease, now))
-      throw new Error(`Kubernetes Lease ${name} is held by another conductor`);
+      throw Object.assign(new Error(`Kubernetes Lease ${name} is held by another conductor`), {
+        renewTime: lease.spec.renewTime,
+      });
   };
   return { leaseSpec, isExpired, timestamp, assertTakeoverAllowed };
 }

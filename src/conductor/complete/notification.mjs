@@ -32,9 +32,7 @@ export default async function notifyCompletion({
         value:
           results
             .flatMap((result) =>
-              (result.value?.image_failures || []).map(
-                (failure) => `${failure.distribution}: ${failure.error}`,
-              ),
+              (result.value?.image_failures || []).map((failure) => failure.distribution),
             )
             .join("\n") || "None",
       },

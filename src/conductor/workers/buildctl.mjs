@@ -82,7 +82,13 @@ export default async function runBuildctl({
   }
   args.push("--output", `type=${outputType},dest=${outputPath}`);
   try {
-    await run("buildctl", args, { stream: true, signal, logFile });
+    await run("buildctl", args, {
+      stream: true,
+      signal,
+      logFile,
+      silent: true,
+      captureStream: false,
+    });
   } catch (error) {
     error.remoteBuildMayBeRunning = true;
     throw error;

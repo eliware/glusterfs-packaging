@@ -1,4 +1,5 @@
 import { createHash } from "node:crypto";
+import generationDirectory from "../repository-index/generation.mjs";
 import path from "node:path";
 
 const digest = (value) => createHash("sha256").update(value).digest("hex");
@@ -83,8 +84,8 @@ export default async function finalizePublication({
     for (const entry of await readDir(directory, { withFileTypes: true })) {
       if (ignored.has(entry.name) || entry.name.startsWith(".")) continue;
       const file = path.join(directory, entry.name);
-      const info = await inspect(file);
-      if (info.isSymbolicLink()) throw new Error(`publication path is a symbolic link: ${file}`);
+      let info = await inspect(file);
+      if (info.isSymbolicLink()) info = await generationDirectory(root, file, inspect);
       if (info.isDirectory()) {
         actualDirectories.add(`/${[...components, entry.name].map(encodeURIComponent).join("/")}/`);
         await walk(file, [...components, entry.name]);

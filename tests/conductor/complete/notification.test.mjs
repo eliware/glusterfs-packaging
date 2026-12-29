@@ -26,9 +26,7 @@ test("formats optional target failures in the completion payload", async () => {
   await notifyCompletion(input);
   expect(input.notifyConductor).toHaveBeenCalledWith(
     expect.objectContaining({
-      fields: expect.arrayContaining([
-        { name: "Optional target failures", value: "oracle: failed" },
-      ]),
+      fields: expect.arrayContaining([{ name: "Optional target failures", value: "oracle" }]),
     }),
   );
 });
@@ -38,6 +36,14 @@ test("sends failure when report or finalization fails", async () => {
   await notifyCompletion(input);
   expect(input.notifyConductor).toHaveBeenCalledWith(
     expect.objectContaining({ status: "failure", report: { cardUrl: "report" } }),
+  );
+});
+
+test("reports a failed lane without its command output", async () => {
+  const input = setup({ failed: true });
+  await notifyCompletion(input);
+  expect(input.notifyConductor).toHaveBeenCalledWith(
+    expect.objectContaining({ status: "failure" }),
   );
 });
 

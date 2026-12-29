@@ -112,7 +112,7 @@ export const createInput = (overrides = {}) => {
     })),
     runBuildctl: jest.fn(async () => {}),
     run: jest.fn(async (command) =>
-      command === "rpm" ? { stdout: "glusterfs\n12.0\n0\nx86_64\nlinux\n" } : { stdout: "" },
+      command === "rpm" ? { stdout: "glusterfs\n12.0\n0.0.el10\nx86_64\nlinux\n" } : { stdout: "" },
     ),
     mkdir: jest.fn(async () => {}),
     exists: jest.fn(async () => false),

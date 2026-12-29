@@ -14,16 +14,22 @@ export default async function reserveBuildWorker({
   conductorLease,
   signal,
   sleep = sleepOrAbort,
+  now = Date.now,
 }) {
   if (!Array.isArray(workers) || workers.length === 0)
     throw new Error("build worker reservation requires configured workers");
   if (!lane) throw new Error("build worker reservation requires a lane");
-  const conflicts = [];
-  let maximumAttempts = 0;
-  for (const worker of workers) {
-    for (let attempt = 1; attempt <= worker.maxAttempts; attempt += 1) {
+  const conflicts = new Set();
+  const deadline = now() + 3_600_000;
+  let rounds = 0;
+  let queue = workers.map((worker) => ({ worker, attempt: 0 }));
+  while (queue.length && now() < deadline) {
+    const pending = [];
+    rounds++;
+    for (const state of queue) {
+      const { worker } = state;
       if (signal?.aborted) throw signal.reason;
-      maximumAttempts = Math.max(maximumAttempts, attempt);
+
       const identity = createReservationId();
       if (!/^\d+$/.test(identity))
         throw new Error("BuildKit worker holder identity must be a decimal string");
@@ -55,8 +61,8 @@ export default async function reserveBuildWorker({
         }
         if (signal?.aborted) throw error;
         if (isHeld(error)) {
-          if (isExcluded(error)) conflicts.push(error.message);
-          if (attempt < worker.maxAttempts) await sleep(worker.retryDelayMs, signal);
+          if (isExcluded(error)) conflicts.add(error.message);
+          else if (error.renewTime || ++state.attempt < worker.maxAttempts) pending.push(state);
           continue;
         }
         throw new Error(`BuildKit worker ${worker.id} reservation failed for lane ${lane}`, {
@@ -87,9 +93,15 @@ export default async function reserveBuildWorker({
         abandon: () => lease.abandon(),
       };
     }
+    queue = pending;
+    if (queue.length)
+      await sleep(
+        Math.min(deadline - now(), ...queue.map(({ worker }) => worker.retryDelayMs)),
+        signal,
+      );
   }
-  const blocked = `lane ${lane} blocked after ${maximumAttempts} worker reservation attempts: ${workers.map(({ id }) => id).join(", ")}`;
+  const blocked = `lane ${lane} blocked after ${rounds} worker reservation attempts: ${workers.map(({ id }) => id).join(", ")}`;
   throw new Error(
-    conflicts.length ? `${blocked}; worker conflicts: ${conflicts.join("; ")}` : blocked,
+    conflicts.size ? `${blocked}; worker conflicts: ${[...conflicts].join("; ")}` : blocked,
   );
 }

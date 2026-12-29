@@ -58,7 +58,7 @@ const readMetadata = jest.fn(async (file) => {
 });
 const writeMetadata = jest.fn(async () => {});
 jest.unstable_mockModule("node:fs", () => ({ createReadStream }));
-jest.unstable_mockModule("node:fs/promises", () => ({ readdir, lstat }));
+jest.unstable_mockModule("node:fs/promises", () => ({ readdir, lstat, readlink: jest.fn() }));
 jest.unstable_mockModule("../src/metadata/io/read.mjs", () => ({
   default: (() => ({ readMetadata, writeMetadata }))()["readMetadata"],
 }));

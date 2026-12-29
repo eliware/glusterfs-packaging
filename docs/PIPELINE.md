@@ -154,6 +154,17 @@ Use this worker entry as the shape for each configured worker:
 Replace every example endpoint, digest, namespace, Lease name, and path with the approved worker values.
 Store certificate files as read-only files outside Git.
 
+## Worker scheduling and failures
+
+The conductor checks each eligible worker before it waits. Active Leases keep requests in the queue for at most one hour.
+Cancellation stops the wait. The conductor skips excluded workers.
+
+BuildKit writes command output to private logs. The conductor sends one failure summary with the run ID when available.
+The conductor sets `CONDUCTOR_SERVICE_CHILD=1` internally. Omit this optional variable for direct runs.
+
+The conductor checks the full EL10 release and the rolling commit prefix.
+The index and final manifest include historical package directories through relative links into matching `.generations` paths.
+
 ## BuildKit worker exclusions
 
 The conductor excludes a worker when an interrupted BuildKit command leaves termination uncertain.

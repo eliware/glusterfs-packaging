@@ -6,6 +6,9 @@ test.each(["glusterfs", "glusterfs-server", "libgfapi", "python3-gluster"])(
   (name) => expect(isGlusterPackageName(name)).toBe(true),
 );
 
-test.each(["", undefined, "other-package"])("rejects unsupported package name %s", (name) => {
-  expect(isGlusterPackageName(name)).toBe(false);
-});
+test.each(["", undefined, "other-package", "libgfake", "libglusterfs-malware", "glusterfs-other"])(
+  "rejects unsupported package name %s",
+  (name) => {
+    expect(isGlusterPackageName(name)).toBe(false);
+  },
+);

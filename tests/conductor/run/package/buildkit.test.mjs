@@ -239,3 +239,13 @@ test("rejects output and skips package completion after a shared Lease owner cha
   expect(input.runSmokePackage).not.toHaveBeenCalled();
   expect(workerApi.objects.get("buildkit-1").spec.holderIdentity).toBe("arc-owner");
 });
+
+test("rejects a foreign release before candidate promotion", async () => {
+  const input = createInput({
+    run: async () => ({ stdout: "glusterfs\n12.0\n0.0.el9\nx86_64\nlinux\n" }),
+  });
+  await expect(runPackageBuildKit(input)).rejects.toThrow("version does not match");
+  expect(input.rename).not.toHaveBeenCalled();
+  expect(input.runSmokePackage).not.toHaveBeenCalled();
+  expect(input.recordSmokePassed).not.toHaveBeenCalled();
+});

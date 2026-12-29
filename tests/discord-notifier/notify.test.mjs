@@ -102,3 +102,29 @@ test("returns false and warns when formatting fails", async () => {
     expect.stringContaining("[conductor] webhook notification failed:"),
   );
 });
+
+test("keeps command output private and lets the service send one summary", async () => {
+  webhook = "https://discord.example/webhook";
+  const message = {
+    status: "failure",
+    title: "secret",
+    description: "secret".repeat(100000),
+    fields: [
+      { name: "Error", value: "secret" },
+      { name: "Run", value: "123" },
+    ],
+  };
+  process.env.CONDUCTOR_SERVICE_CHILD = "1";
+  try {
+    await notifyConductor(message);
+  } finally {
+    delete process.env.CONDUCTOR_SERVICE_CHILD;
+  }
+  await notifyConductor(message);
+  expect(sendMessage).toHaveBeenCalledTimes(1);
+  const sent = JSON.stringify(sendMessage.mock.calls);
+  expect(sent).not.toContain("secret");
+  expect(sent).toContain("123");
+  await notifyConductor({ ...message, title: "Conductor wet-run failed" });
+  expect(JSON.stringify(sendMessage.mock.calls[1])).toContain("Conductor wet-run failed");
+});

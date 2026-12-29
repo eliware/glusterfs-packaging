@@ -12,6 +12,17 @@ export default async function notifyConductor({
   report = null,
 }) {
   try {
+    if (status === "failure") {
+      if (process.env.CONDUCTOR_SERVICE_CHILD === "1") return false;
+      title = ["Conductor dry-run failed", "Conductor wet-run failed"].includes(title)
+        ? title
+        : "Conductor failure";
+      description = "Check the private conductor logs.";
+      fields = fields
+        .filter(({ name, value }) => name === "Run" && /^\d{1,20}$/.test(value))
+        .slice(0, 1);
+      report = null;
+    }
     const embedTitle = truncateDiscord(title, 256);
     const embedDescription = truncateDiscord(description, 4096);
     const authorName = "eliware GlusterFS Release Conductor";

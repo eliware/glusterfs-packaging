@@ -1,5 +1,14 @@
 # Release Notes
 
+## 27.0.4 — 2026-12-29
+
+### Fixed
+
+- Check EL10 releases, source revisions and GlusterFS libraries against package metadata.
+- Check all available workers before each pause. Wait at most one hour for active worker Leases.
+- Send one failure summary to Discord without command output.
+- Verify historical package links during indexing and final manifest checks.
+
 ## 27.0.3 — 2026-12-29
 
 ### Fixed

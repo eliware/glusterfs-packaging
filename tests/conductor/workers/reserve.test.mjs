@@ -39,13 +39,13 @@ test("reserves an available shared worker and verifies both Leases", async () =>
     conductorLease,
     signal: controller.signal,
   });
-  expect(reservation).toMatchObject({ id: "a", identity: "1234567890124" });
+  expect(reservation).toMatchObject({ id: "b", identity: "1234567890124" });
   expect(acquireLease).toHaveBeenNthCalledWith(
     2,
     expect.objectContaining({
       request,
       namespace: "packaging",
-      name: "a",
+      name: "b",
       identity: "1234567890124",
     }),
   );
@@ -69,6 +69,33 @@ test("reserves an available shared worker and verifies both Leases", async () =>
   await localReservation.release();
 });
 
+test("queues active workers beyond the retry limit and stops at the deadline", async () => {
+  let time = 0;
+  const busy = () => {
+    throw Object.assign(new Error("is held by another conductor"), { renewTime: String(time) });
+  };
+  const input = {
+    lane: "debian-stable",
+    workers: [worker("a"), worker("b")],
+    request,
+    createReservationId,
+    now: () => time,
+    sleep: async () => {
+      time += 1000000;
+    },
+  };
+  const order = [];
+  await reserveBuildWorker({
+    ...input,
+    acquireLease: async ({ name }) => {
+      order.push(name);
+      if (time < 2000000) busy();
+      return lease();
+    },
+  });
+  expect(order).toEqual(["a", "b", "a", "b", "a"]);
+  await expect(reserveBuildWorker({ ...input, acquireLease: busy })).rejects.toThrow("blocked");
+});
 test("retries busy workers within each configured limit and reports the blocked lane", async () => {
   const acquireLease = jest.fn(async () => {
     throw new Error("Kubernetes Lease a is held by another conductor");
@@ -233,4 +260,26 @@ test("releases a worker when cancellation arrives during acquisition and rejects
   });
   await expect(reservation.verify()).rejects.toThrow("worker Lease lost");
   await reservation.release();
+});
+
+test("cancels a queued reservation before the next round", async () => {
+  const controller = new AbortController();
+  const acquireLease = jest.fn(async () => {
+    throw new Error("is held by another conductor");
+  });
+  await expect(
+    reserveBuildWorker({
+      lane: "debian-rolling",
+      workers: [worker("a"), worker("b")],
+      request,
+      acquireLease,
+      createReservationId,
+      signal: controller.signal,
+      sleep: async (_, signal) => {
+        controller.abort(new Error("cancelled"));
+        signal.throwIfAborted();
+      },
+    }),
+  ).rejects.toThrow("cancelled");
+  expect(acquireLease).toHaveBeenCalledTimes(2);
 });

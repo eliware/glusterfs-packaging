@@ -55,7 +55,20 @@ Keep signing keys, webhook secrets, registry credentials, and deployment setting
 
 ## Configuration
 
-Read `.env.example` for documented environment variables and defaults. The conductor reads values from its process environment and does not load `.env` automatically. Export required values before a manual run or set them in the application environment. Read the [local host guide](docs/usage.md#prepare-a-local-host) for configuration behavior.
+Read the [environment reference](.env.example) for each variable name, default, and required status. The conductor reads its process environment and does not load `.env` automatically.
+
+For a scheduled conductor run, set `CONDUCTOR_BUILD_WORKERS_CONFIG_FILE` to a JSON file. The conductor requires this variable and provides no default. Keep worker certificates and credentials outside Git.
+
+The conductor uses these optional path defaults:
+
+- `PUBLISH_ROOT`: `/var/eliware/glusterfs-repository`.
+- `CONDUCTOR_STATE_ROOT`: `/var/lib/gluster-packaging/conductor`.
+- `CONDUCTOR_WORKSPACE_ROOT`: `/var/lib/gluster-packaging/workspaces`.
+- `CONDUCTOR_LOG_ROOT`: `/var/log/gluster-packaging`.
+- `CONDUCTOR_SCRATCH_ROOT`: `/var/tmp/gluster-packaging`.
+- `CONDUCTOR_SMOKE_RESULT_ROOT`: `/var/lib/gluster-packaging/smoke-results`.
+
+Read the [local host guide](docs/usage.md#prepare-a-local-host) for configuration behavior.
 
 ## Support
 

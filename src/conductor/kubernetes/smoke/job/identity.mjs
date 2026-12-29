@@ -6,8 +6,7 @@ function identityFields({ runId, lane, stage, requestId, attempt, candidateDiges
     throw new Error("smoke identity fields must be complete");
   if (![runId, lane.id, stage, distribution].every((value) => /^[a-z0-9._-]+$/i.test(value)))
     throw new Error("smoke identity path fields must use safe characters");
-  if (!/^\d+$/.test(requestId) && !/^[a-f0-9]{8}(?:-[a-f0-9]{4}){3}-[a-f0-9]{12}$/i.test(requestId))
-    throw new Error("smoke request ID must be a decimal string or a legacy UUID");
+  if (!/^\d+$/.test(requestId)) throw new Error("smoke request ID must be a decimal string");
   if (!/^[a-f0-9]{40}$/i.test(lane.sourceCommit))
     throw new Error("smoke source commit must be a full commit SHA");
   if (!Number.isSafeInteger(Number(attempt)) || Number(attempt) < 1)

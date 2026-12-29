@@ -13,7 +13,7 @@ jest.unstable_mockModule("node:fs/promises", () => ({
 const { default: lifecycle } = await import("../../../src/conductor/kubernetes/lifecycle.mjs");
 test("requires the original smoke identity through the lifecycle coordinator", async () => {
   await expect(lifecycle({ runId: "one", target: "test" })).rejects.toThrow(
-    "complete smoke identity environment is required",
+    "complete smoke identity environment with a decimal request ID is required",
   );
 });
 test.each(["/packages", undefined])("isolates the smoke workspace for %s", async (repoDir) => {
@@ -29,7 +29,7 @@ test.each(["/packages", undefined])("isolates the smoke workspace for %s", async
         CONDUCTOR_KUBERNETES_API: "https://api",
         CONDUCTOR_KUBERNETES_TOKEN_FILE: "/token",
       };
-  environment.CONDUCTOR_SMOKE_REQUEST_ID = "12345678-1234-1234-1234-123456789abc";
+  environment.CONDUCTOR_SMOKE_REQUEST_ID = "1234567890124";
   environment.CONDUCTOR_SMOKE_ATTEMPT = "2";
   environment.CONDUCTOR_SMOKE_STAGE = repoDir ? "smoke-2" : "smoke-3";
   environment.CONDUCTOR_SMOKE_LANE = "rpm-stable";

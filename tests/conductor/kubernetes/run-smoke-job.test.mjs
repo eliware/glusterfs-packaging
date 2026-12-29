@@ -15,7 +15,7 @@ test("runs an isolated Job, reads its result, and logs output", async () => {
   });
   expect(input.mkdir).toHaveBeenCalledWith(
     expect.stringContaining(
-      "/state/smoke-results/run-1/epel10-stable/12345678-1234-1234-1234-123456789abc/2/epel10/smoke-1/",
+      "/state/smoke-results/run-1/epel10-stable/1234567890124/2/epel10/smoke-1/",
     ),
     { recursive: true },
   );

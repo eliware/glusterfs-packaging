@@ -23,11 +23,7 @@ export default function validateSmokeJobInput({
     resultRelative,
   }))
     if (!safeRelative(value)) throw new Error(`${label} must be a safe relative path`);
-  if (
-    !/^\d+$/.test(requestId || "") &&
-    !/^[a-f0-9]{8}(?:-[a-f0-9]{4}){3}-[a-f0-9]{12}$/i.test(requestId || "")
-  )
-    throw new Error("smoke request ID must be a decimal string or a legacy UUID");
+  if (!/^\d+$/.test(requestId || "")) throw new Error("smoke request ID must be a decimal string");
   if (!Number.isSafeInteger(Number(attempt)) || Number(attempt) < 1)
     throw new Error("smoke attempt must be a positive integer");
   if (

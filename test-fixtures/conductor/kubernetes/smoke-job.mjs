@@ -19,7 +19,7 @@ export const options = {
   },
   lane,
   runId: "run-1",
-  requestId: "12345678-1234-1234-1234-123456789abc",
+  requestId: "1234567890124",
   attempt: 2,
   candidateDigest: `sha256:${"b".repeat(64)}`,
   candidateDir: "/work/run-1/candidate",
@@ -30,7 +30,7 @@ export const options = {
     JSON.stringify({
       run_id: "run-1",
       lane: lane.id,
-      request_id: "12345678-1234-1234-1234-123456789abc",
+      request_id: options.requestId,
       attempt: 2,
       distribution: "epel10",
       stage: "smoke-1",

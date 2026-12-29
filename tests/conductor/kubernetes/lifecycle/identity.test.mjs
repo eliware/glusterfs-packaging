@@ -22,19 +22,20 @@ test("creates a complete identity for the requested Smoke-3 target", () => {
 });
 
 test.each([
-  ["CONDUCTOR_SMOKE_REQUEST_ID", ""],
-  ["CONDUCTOR_SMOKE_ATTEMPT", "invalid"],
-  ["CONDUCTOR_SMOKE_ATTEMPT", "0"],
-  ["CONDUCTOR_SMOKE_STAGE", ""],
-  ["CONDUCTOR_SMOKE_LANE", ""],
-  ["CONDUCTOR_SOURCE_REVISION", ""],
-])("rejects an incomplete smoke identity when %s is %s", (name, value) => {
+  ["CONDUCTOR_SMOKE_REQUEST_ID", "", "decimal request ID"],
+  ["CONDUCTOR_SMOKE_REQUEST_ID", "not-decimal", "decimal request ID"],
+  ["CONDUCTOR_SMOKE_ATTEMPT", "invalid", "complete smoke identity"],
+  ["CONDUCTOR_SMOKE_ATTEMPT", "0", "complete smoke identity"],
+  ["CONDUCTOR_SMOKE_STAGE", "", "complete smoke identity"],
+  ["CONDUCTOR_SMOKE_LANE", "", "complete smoke identity"],
+  ["CONDUCTOR_SOURCE_REVISION", "", "complete smoke identity"],
+])("rejects an incomplete smoke identity when %s is %s", (name, value, message) => {
   expect(() =>
     createSmokeIdentity({
       environment: { ...environment, [name]: value },
       target: "centos-stream-10",
     }),
-  ).toThrow("complete smoke identity environment is required");
+  ).toThrow(message);
 });
 
 test.each([undefined, "ubuntu-noble"])("rejects a missing or conflicting target %s", (target) => {

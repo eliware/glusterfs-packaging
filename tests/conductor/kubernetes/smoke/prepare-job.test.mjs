@@ -20,7 +20,7 @@ const options = {
   environment,
   lane,
   runId: "run-1",
-  requestId: "12345678-1234-1234-1234-123456789abc",
+  requestId: "1234567890124",
   attempt: 2,
   candidateDigest: `sha256:${"b".repeat(64)}`,
   candidateDir: "/work/run-1/candidate",
@@ -41,7 +41,7 @@ test("prepares a configured smoke Job and result path", async () => {
     name: expect.stringMatching(/^gluster-smoke-run-1-debian-stable-smoke-2-1234-[a-f0-9]{16}$/),
     collectionUrl: "/apis/batch/v1/namespaces/smoke/jobs",
     resultFile: expect.stringContaining(
-      "/state/results/run-1/debian-stable/12345678-1234-1234-1234-123456789abc/2/debian/smoke-2/",
+      "/state/results/run-1/debian-stable/1234567890124/2/debian/smoke-2/",
     ),
   });
   expect(prepared.body.spec.template.spec.containers[0]).toMatchObject({
@@ -50,9 +50,7 @@ test("prepares a configured smoke Job and result path", async () => {
     env: expect.arrayContaining([{ name: "CHECK_MODE", value: "offline" }]),
   });
   expect(options.mkdir).toHaveBeenCalledWith(
-    expect.stringContaining(
-      "/state/results/run-1/debian-stable/12345678-1234-1234-1234-123456789abc/2/debian/smoke-2/",
-    ),
+    expect.stringContaining("/state/results/run-1/debian-stable/1234567890124/2/debian/smoke-2/"),
     { recursive: true },
   );
 });

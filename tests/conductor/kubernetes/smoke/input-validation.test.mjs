@@ -15,9 +15,6 @@ const input = () => ({
 
 test("accepts valid isolated smoke job input", () => {
   expect(() => validateSmokeJobInput(input())).not.toThrow();
-  expect(() =>
-    validateSmokeJobInput({ ...input(), requestId: "12345678-1234-4234-8234-123456789abc" }),
-  ).not.toThrow();
 });
 
 test("requires a positive integer attempt", () => {
@@ -43,11 +40,16 @@ test("rejects unsafe paths, request IDs, image references, and node selectors", 
   expect(() => validateSmokeJobInput({ ...input(), resultPvcSubPath: "../escape" })).toThrow(
     "safe relative path",
   );
-  expect(() => validateSmokeJobInput({ ...input(), requestId: "bad" })).toThrow("legacy UUID");
+  expect(() => validateSmokeJobInput({ ...input(), requestId: "bad" })).toThrow("decimal string");
+  expect(() =>
+    validateSmokeJobInput({ ...input(), requestId: "12345678-1234-4234-8234-123456789abc" }),
+  ).toThrow("decimal string");
   expect(() =>
     validateSmokeJobInput({ ...input(), requestId: "11111111111111111111111111111111111x" }),
-  ).toThrow("legacy UUID");
-  expect(() => validateSmokeJobInput({ ...input(), requestId: undefined })).toThrow("legacy UUID");
+  ).toThrow("decimal string");
+  expect(() => validateSmokeJobInput({ ...input(), requestId: undefined })).toThrow(
+    "decimal string",
+  );
   expect(() =>
     validateSmokeJobInput({
       ...input(),

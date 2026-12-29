@@ -4,7 +4,7 @@ import createSmokeJob from "../../../../src/conductor/kubernetes/smoke/job.mjs";
 const input = () => ({
   name: "smoke-job",
   namespace: "smoke",
-  requestId: "12345678-1234-1234-1234-123456789abc",
+  requestId: "1234567890124",
   attempt: 2,
   identityKey: "identity-key",
   runId: "run-1",
@@ -17,7 +17,7 @@ const input = () => ({
   stage: "smoke-1",
   candidateDigest: `sha256:${"b".repeat(64)}`,
   candidateRelative: "run-1/candidate",
-  resultRelative: "run-1/epel10/12345678-1234-1234-1234-123456789abc/2/epel10/smoke-1/identity-key",
+  resultRelative: "run-1/epel10/1234567890124/2/epel10/smoke-1/identity-key",
   workspacePvcSubPath: "staging/workspaces",
   resultPvcSubPath: "staging/results",
   pvcName: "packaging",
@@ -57,8 +57,7 @@ test("creates a restricted isolated smoke Job with read-only candidate data", ()
       {
         name: "result",
         mountPath: "/result",
-        subPath:
-          "staging/results/run-1/epel10/12345678-1234-1234-1234-123456789abc/2/epel10/smoke-1/identity-key",
+        subPath: "staging/results/run-1/epel10/1234567890124/2/epel10/smoke-1/identity-key",
       },
     ]),
   });

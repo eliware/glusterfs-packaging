@@ -6,6 +6,7 @@ import {
   entry,
   lane,
 } from "../../../../test-fixtures/conductor/package-buildkit.mjs";
+import createSharedWorkerApi from "../../../../test-fixtures/shared-worker-api.mjs";
 
 test("builds a direct package candidate with a complete BuildKit proof", async () => {
   const input = createInput();
@@ -219,4 +220,22 @@ test("releases a worker when ownership fails before BuildKit starts", async () =
   await expect(runPackageBuildKit(input)).rejects.toThrow("worker Lease lost before build");
   expect(input.reservation.release).toHaveBeenCalledTimes(1);
   expect(input.reservation.exclude).not.toHaveBeenCalled();
+});
+
+test("rejects output and skips package completion after a shared Lease owner changes", async () => {
+  const api = createSharedWorkerApi();
+  const workerApi = api.createApi();
+  const input = createInput({
+    reserveBuildWorker: ({ lane: laneId }) =>
+      api.reserve(workerApi, [api.workers[0]], { lane: laneId }),
+    runBuildctl: async () => {
+      workerApi.objects.get("buildkit-1").spec.holderIdentity = "arc-owner";
+    },
+  });
+  await expect(runPackageBuildKit(input)).rejects.toThrow("changed owners");
+  expect(input.rename).not.toHaveBeenCalled();
+  expect(input.signBuildProof).not.toHaveBeenCalled();
+  expect(input.refreshCandidateManifest).not.toHaveBeenCalled();
+  expect(input.runSmokePackage).not.toHaveBeenCalled();
+  expect(workerApi.objects.get("buildkit-1").spec.holderIdentity).toBe("arc-owner");
 });

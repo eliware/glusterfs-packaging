@@ -30,14 +30,25 @@ Attach separate staging and live checkouts, durable state, logs, and disposable 
 Keep signing keys, GitHub tokens, registry credentials, and runtime state outside Git.
 Keep the conductor and BuildKit workers unprivileged.
 Give the conductor access to the Kubernetes API token and CA certificate.
-Grant the conductor permission to manage its Lease and create, read, and delete smoke Jobs.
+Grant the conductor permission to manage its separate execution Lease and create, read, and delete smoke Jobs.
+
+Grant Kubernetes `get` and `update` on only the three named shared worker Leases.
+
+Create each shared worker Lease before starting the conductor.
+Do not grant the conductor permission to create, patch, or delete shared worker Leases.
 
 Set `CONDUCTOR_BUILD_WORKERS_CONFIG_FILE` to a JSON file with each worker endpoint, Lease, retry limit, TLS server name, and certificate paths.
 Attach worker certificates to the conductor as read-only files.
 
 Run one direct BuildKit build for each changed package lane.
 Give each request a separate context and empty output directory.
-Reserve one shared BuildKit worker through its Kubernetes Lease.
+Reserve one shared BuildKit worker through its existing Kubernetes Lease.
+Use PUT with the current `resourceVersion` for every worker Lease update.
+Preserve each worker Lease UID and unrelated metadata.
+
+If a worker Lease is missing, stop builds on that worker and report the configuration error.
+After a resourceVersion conflict, read the Lease again and check ownership before retrying.
+
 Require mutual TLS for the worker endpoint.
 Verify conductor and worker Leases before each build and before accepting output.
 If the conductor Lease or worker Lease expires, cancel the build.
@@ -50,7 +61,8 @@ Reject unsafe output files and enforce byte, entry, and directory depth limits b
 Verify every package hash in the conductor.
 Promote the complete candidate atomically before recording its checkpoint.
 Release the worker after verified export, before smoke checks.
-If export or ownership verification fails, remove incomplete output and let the worker Lease expire.
+If export or ownership verification fails, remove incomplete output and keep the worker reserved until safe release or expiry.
+On release, empty `holderIdentity` so ARC and Node.js Packaging can use the worker.
 
 Connect the smoke PVC at `CONDUCTOR_WORKSPACE_ROOT` in the conductor.
 Set `CONDUCTOR_WORKSPACE_PVC_SUBPATH` to the matching directory inside that PVC.
@@ -143,9 +155,14 @@ Store certificate files as read-only files outside Git.
 ## BuildKit worker exclusions
 
 The conductor excludes a worker when an interrupted BuildKit command leaves termination uncertain.
+It records the exclusion with a conditional PUT on the existing worker Lease.
 The worker Lease keeps that exclusion after its holder stops renewing.
 Keep the worker excluded until an operator confirms that the prior build stopped.
-If you confirm that the prior build stopped, run `kubectl annotate lease -n <namespace> <lease-name> eliware.io/build-worker-exclusion-`.
+
+If you confirm that the prior build stopped, read the Lease and preserve its UID, resourceVersion, and unrelated metadata.
+Remove only the exclusion marker and replace the complete Lease with a resourceVersion-conditional PUT.
+Use `kubectl get lease -n <namespace> <lease-name> -o yaml` and `kubectl replace -f <lease-file>` for that update.
+Do not use `kubectl annotate` because it sends PATCH.
 Keep the exclusion while the prior BuildKit process may run.
 
 Scheduled image builds use BuildKit OCI exports and Skopeo for staging, publication, and recovery.

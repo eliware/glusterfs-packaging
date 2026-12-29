@@ -1,5 +1,22 @@
 # Release Notes
 
+## 27.0.2 — 2026-12-29
+
+### Changed
+
+- Require precreated shared BuildKit worker Leases and limit conductor access to `get` and `update` on the named Leases.
+- Use resourceVersion-conditional PUT updates for worker acquisition, renewal, exclusion and release.
+- Preserve worker Lease UIDs and unrelated metadata, and empty the holder identity after release.
+- Check worker ownership again after update conflicts and stop after a fixed retry limit.
+- Document safe worker Lease recovery with a full resourceVersion-conditional replacement.
+- Update the transitive `minimatch` dependency to 11.0.30.
+
+### Fixed
+
+- Stop worker builds when a configured shared Lease is missing.
+- Prevent stale worker clients from releasing a different client’s reservation or accepting output after ownership loss.
+- Keep conductor execution Lease behavior separate from shared worker Lease updates.
+
 ## 27.0.1 — 2026-12-28
 
 ### Changed

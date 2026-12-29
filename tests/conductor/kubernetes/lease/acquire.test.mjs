@@ -97,3 +97,62 @@ test("keeps the same owner and increments takeover count when renewal time is mi
   await acquireLeaseResource(input(localTime.request));
   expect(localTime.current().spec.holderIdentity).toBe("pod-a");
 });
+
+test("reads an existing shared Lease and propagates non-404 read errors", async () => {
+  const denied = Object.assign(new Error("denied"), { status: 403 });
+  const request = jest.fn(async () => {
+    throw denied;
+  });
+  await expect(acquireLeaseResource({ ...input(request), sharedWorkerLease: true })).rejects.toBe(
+    denied,
+  );
+  expect(request).toHaveBeenCalledTimes(1);
+});
+
+test("retries shared Lease conflicts with a fresh read and bounds retries", async () => {
+  const current = createLease({
+    metadata: {
+      name: "gluster-packaging",
+      namespace: "conductor",
+      resourceVersion: "9",
+      uid: "uid",
+    },
+    spec: {
+      holderIdentity: "pod-b",
+      leaseDurationSeconds: 90,
+      renewTime: "2026-12-24T23:57:00.000Z",
+      leaseTransitions: 4,
+    },
+  });
+  const conflict = Object.assign(new Error("conflict"), { status: 409 });
+  const request = jest.fn(async (_url, options = {}) => {
+    if (!options.method) return current;
+    throw conflict;
+  });
+  request.serverNow = () => Date.parse("2026-12-25T00:00:00.000Z");
+  await expect(acquireLeaseResource({ ...input(request), sharedWorkerLease: true })).rejects.toBe(
+    conflict,
+  );
+  expect(request).toHaveBeenCalledTimes(6);
+});
+
+test("accepts an unowned and same-identity precreated shared Lease with PUT", async () => {
+  const current = createLease({
+    metadata: {
+      name: "gluster-packaging",
+      namespace: "conductor",
+      resourceVersion: "9",
+      uid: "uid",
+    },
+    spec: { holderIdentity: "pod-a", leaseDurationSeconds: 90, leaseTransitions: 2 },
+  });
+  const request = jest.fn(async (_url, options = {}) =>
+    options.method === "PUT" ? options.body : current,
+  );
+  request.serverNow = () => Date.parse("2026-12-25T00:00:00.000Z");
+  await acquireLeaseResource({ ...input(request), sharedWorkerLease: true });
+  expect(request).toHaveBeenNthCalledWith(2, expect.stringContaining("/leases/gluster-packaging"), {
+    method: "PUT",
+    body: expect.objectContaining({ metadata: expect.objectContaining({ uid: "uid" }) }),
+  });
+});

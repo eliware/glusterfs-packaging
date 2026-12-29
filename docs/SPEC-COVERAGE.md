@@ -86,6 +86,7 @@ Implementation:
 Regression coverage:
 
 - `tests/conductor/workers/reserve.test.mjs`
+- `tests/conductor/kubernetes/lease/shared-worker.test.mjs`
 - `tests/conductor/kubernetes/lease.test.mjs`
 - `tests/conductor/kubernetes/lease/exclude.test.mjs`
 - `tests/conductor/kubernetes/renewal.test.mjs`

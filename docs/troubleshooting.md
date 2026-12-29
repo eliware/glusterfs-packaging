@@ -16,6 +16,21 @@ Check the conductor Lease when a run stops before it finishes.
 Check that the Lease holder and renewal times match the active pod.
 The repository has no Kubernetes development environment for API integration tests.
 
+## Check a shared BuildKit worker Lease
+
+Confirm that the configured worker Lease exists in its namespace.
+Check its holder, renewal time, resource version, and exclusion marker.
+The conductor uses GET and conditional PUT for shared worker Leases.
+It does not create, patch, or delete them.
+If a Lease is missing, ask the cluster owner to restore the precreated object before retrying.
+
+After a resourceVersion conflict, let the conductor reread the Lease and check ownership again.
+Keep the current owner and exclusion while the prior BuildKit process may run.
+After an operator confirms termination, preserve the Lease UID and unrelated metadata.
+Remove only the exclusion marker and replace the full object with its current resourceVersion.
+Use `kubectl replace -f` for the conditional update.
+Do not use `kubectl annotate` because it sends PATCH.
+
 ## Check a failed package build
 
 Read the lane build log under the configured workspace root.

@@ -38,6 +38,7 @@ export default async function reserveBuildWorker({
           durationSeconds: worker.leaseDurationSeconds,
           renewEveryMs: worker.renewEveryMs,
           controller: new AbortController(),
+          sharedWorkerLease: true,
         });
         if (signal?.aborted) throw signal.reason;
         await conductorLease?.verify?.();

@@ -8,7 +8,13 @@ directives:
       - Require a client certificate and private key for mutual TLS.
       - Verify the server identity against the configured endpoint.
       - Require explicit limits for contention, renewal and expiry.
-      - Require permission to read and conditionally update each shared Lease.
+      - Require Kubernetes `get` and `update` permission for each named shared Lease.
+      - Require every shared worker Lease to exist before a build can reserve its worker.
+      - Use PUT with the current `resourceVersion` for shared Lease acquisition, renewal,
+        exclusion and release.
+      - Preserve the shared Lease UID and unrelated metadata on every update.
+      - Retry resourceVersion conflicts with a new read and ownership check, with a fixed maximum
+        of three attempts.
       - Map each worker to one shared Lease across all conductors.
       - Pass the reserved endpoint and cancellation signal to every package and image build.
     donts:
@@ -23,10 +29,12 @@ directives:
       - Refresh the worker Lease through export and verification.
       - If any Lease fails, cancel the build and discard incomplete output.
       - After verified export and termination, release the worker before smoke checks.
+      - Empty `holderIdentity` after release of a shared worker Lease.
       - If termination remains uncertain, keep expiry safeguards and reject late results.
       - Before reusing an expired reservation, confirm that the prior build stopped.
       - If ownership or termination remains uncertain, exclude that worker and report the
         conflict.
     donts:
+      - Do not create, patch or delete a shared worker Lease.
       - Do not refresh or release a different holder’s Lease.
       - Do not hold a worker during smoke checks or publication.

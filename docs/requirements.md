@@ -12,7 +12,10 @@ Scheduled package and image builds use remote BuildKit workers.
 
 Run `bin/conductor/service.mjs` from an unprivileged Kubernetes CronJob.
 Build the conductor image from this repository and use its immutable release tag.
-Give the conductor access to the Kubernetes API, its Lease, worker Leases, and smoke Jobs.
+Give the conductor access to the Kubernetes API, its execution Lease, shared worker Leases, and smoke Jobs.
+Grant Kubernetes `get` and `update` on only the three precreated shared worker Leases.
+Do not grant create, patch, or delete permission on shared worker Leases.
+
 Provide separate state, workspace, scratch, result, log, staging, and live storage roots.
 Keep build worker certificates and registry credentials in read-only secret mounts.
 Give the conductor write access to private GHCR staging and give smoke Jobs pull access.

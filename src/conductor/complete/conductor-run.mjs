@@ -1,4 +1,5 @@
 import notifyCompletion from "./notification.mjs";
+import finalizeCompletion from "./finalize.mjs";
 import summarizeLanes from "./lane-summary.mjs";
 
 export default async function completeConductorRun({
@@ -22,9 +23,8 @@ export default async function completeConductorRun({
   const partial = results.some(
     (result) => result.status === "fulfilled" && result.value.status === "partial",
   );
-  const { failed: completionFailed } = await notifyCompletion({
+  const completion = await finalizeCompletion({
     runId,
-    results,
     next,
     dryRun,
     env,
@@ -32,10 +32,21 @@ export default async function completeConductorRun({
     exists,
     log,
     publicationValidationFailed,
-    notifyConductor,
     finalizePublication,
     failed: publicationValidationFailed || publicationErrors.length > 0 || laneFailed,
     partial,
+  });
+  const completionFailed = completion.failed;
+  await notifyCompletion({
+    runId,
+    results,
+    dryRun,
+    notifyConductor,
+    report: completion.report,
+    failed: publicationValidationFailed || publicationErrors.length > 0 || laneFailed,
+    partial,
+    reportFailed: completion.reportFailed,
+    finalizationFailed: completion.finalizationFailed,
   });
   if (completionFailed) process.exitCode = 1;
   log(

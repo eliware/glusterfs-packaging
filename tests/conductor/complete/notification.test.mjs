@@ -4,17 +4,13 @@ import notifyCompletion from "../../../src/conductor/complete/notification.mjs";
 const setup = (overrides = {}) => ({
   runId: "run-1",
   results: [{ status: "fulfilled", value: { image_failures: [] } }],
-  next: { runs: [{ results: [] }] },
   dryRun: false,
-  env: (_key, fallback) => fallback,
-  generateReleaseReport: jest.fn(async () => ({ cardUrl: "report" })),
-  exists: async () => true,
-  log: jest.fn(),
-  publicationValidationFailed: false,
   notifyConductor: jest.fn(async () => {}),
-  finalizePublication: jest.fn(async () => {}),
+  report: { cardUrl: "report" },
   failed: false,
   partial: false,
+  reportFailed: false,
+  finalizationFailed: false,
   ...overrides,
 });
 
@@ -37,50 +33,23 @@ test("formats optional target failures in the completion payload", async () => {
   );
 });
 
-test("reports failure when final manifest signing is not configured", async () => {
-  const input = setup({ finalizePublication: undefined });
-  await expect(notifyCompletion(input)).resolves.toMatchObject({ failed: true });
+test("sends failure when report or finalization fails", async () => {
+  const input = setup({ finalizationFailed: true });
+  await notifyCompletion(input);
   expect(input.notifyConductor).toHaveBeenCalledWith(
-    expect.objectContaining({ status: "failure" }),
+    expect.objectContaining({ status: "failure", report: { cardUrl: "report" } }),
   );
 });
 
-test("skips finalization and notification during a dry run", async () => {
+test("skips notification during a dry run", async () => {
   const input = setup({ dryRun: true });
-  await expect(notifyCompletion(input)).resolves.toMatchObject({ failed: false, report: null });
-  expect(input.finalizePublication).not.toHaveBeenCalled();
+  await expect(notifyCompletion(input)).resolves.toBeUndefined();
   expect(input.notifyConductor).not.toHaveBeenCalled();
 });
 
-test("reports a lane failure without finalizing the repository", async () => {
-  const input = setup({ failed: true });
-  await expect(notifyCompletion(input)).resolves.toMatchObject({ failed: false });
-  expect(input.finalizePublication).not.toHaveBeenCalled();
-  expect(input.notifyConductor).toHaveBeenCalledWith(
-    expect.objectContaining({ status: "failure" }),
-  );
-});
-
-test("reports a release report failure without finalizing the repository", async () => {
-  const input = setup({
-    generateReleaseReport: jest.fn(async () => {
-      throw new Error("report failed");
-    }),
-  });
-  await expect(notifyCompletion(input)).resolves.toMatchObject({ failed: true, report: null });
-  expect(input.finalizePublication).not.toHaveBeenCalled();
-  expect(input.notifyConductor).toHaveBeenCalledWith(
-    expect.objectContaining({ status: "failure" }),
-  );
-});
-
-test("reports optional target failures and missing failure details", async () => {
-  const input = setup({
-    partial: true,
-    results: [{ status: "fulfilled", value: {} }],
-  });
+test("warns about optional target failures and missing failure details", async () => {
+  const input = setup({ partial: true, results: [{ status: "fulfilled", value: {} }] });
   await notifyCompletion(input);
-  expect(input.finalizePublication).not.toHaveBeenCalled();
   expect(input.notifyConductor).toHaveBeenCalledWith(
     expect.objectContaining({
       status: "warning",

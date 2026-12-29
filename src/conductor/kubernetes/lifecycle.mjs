@@ -32,7 +32,7 @@ export default async function runLifecycle(
   const candidateDir = createSmokeCandidatePath({ workspaceRoot, runId, identity });
   const request = await createLifecycleClient({ environment, read, client });
   const expectedLabels = getExpectedImageLabels(smokeStage, environment);
-  const pinned = await stageCandidateImage({
+  const staged = await stageCandidateImage({
     stage,
     image,
     repoDir,
@@ -40,6 +40,8 @@ export default async function runLifecycle(
     environment,
     expectedLabels,
   });
+  const pinned = typeof staged === "string" ? staged : staged.reference;
+  const actualLabels = typeof staged === "string" ? undefined : staged.labels;
   try {
     await make(candidateDir, { recursive: true });
     if (repoDir) await copy(repoDir, candidateDir, { recursive: true });
@@ -76,8 +78,11 @@ export default async function runLifecycle(
       captureLogs: true,
     });
     const smokeValidation = result.validation?.validation || result.validation;
+    const checks = Object.values(smokeValidation?.checks || {});
+    if (checks.some((check) => check?.status === "failed"))
+      throw new Error("smoke Job returned failed validation checks");
     if (smokeStage === "smoke-3")
-      recordImageLabelProof({ smokeValidation, pinned, expectedLabels });
+      recordImageLabelProof({ smokeValidation, pinned, expectedLabels, actualLabels });
     return { code: 0, stdout: result.output, stderr: "", validation: smokeValidation };
   } finally {
     await remove(candidateDir, { recursive: true, force: true });

@@ -71,7 +71,7 @@ export default async function runGeneratedSmokeJson(lifecycle, distribution, id)
       environment,
       stage: async ({ expectedLabels: labels }) => {
         validateImageLabels({ ...labels }, labels);
-        return `ghcr.io/eliware/staging@${digest}`;
+        return { reference: `ghcr.io/eliware/staging@${digest}`, labels };
       },
       submit,
       read: async () => "token",

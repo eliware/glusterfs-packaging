@@ -32,7 +32,16 @@ export default function verifyDebMetadata({ files, lane }) {
       throw new Error("DEB package identity does not match GlusterFS");
     if (record.Version !== lane.packageVersion || record.Architecture !== "amd64")
       throw new Error("DEB package version or architecture does not match the requested lane");
-    const filename = path.posix.normalize((record.Filename || "").replace(/^\.\//, ""));
+    const rawFilename = (record.Filename || "").replace(/^\.\//, "");
+    const filename = path.posix.normalize(rawFilename);
+    if (
+      !rawFilename ||
+      path.posix.isAbsolute(rawFilename) ||
+      filename !== rawFilename ||
+      filename === ".." ||
+      filename.startsWith("../")
+    )
+      throw new Error("DEB repository index has an unsafe package path");
     const file = byName.get(filename);
     if (!file || indexed.has(filename))
       throw new Error("DEB repository index has an unsafe package path");

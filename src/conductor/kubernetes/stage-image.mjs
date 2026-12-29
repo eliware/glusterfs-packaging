@@ -46,5 +46,5 @@ export default async function stageImage(
   });
   if (destinationImage.digest !== sourceImage.digest)
     throw new Error("staged image digest does not match the OCI export");
-  return `${repository}@${destinationImage.digest}`;
+  return { reference: `${repository}@${destinationImage.digest}`, labels: destinationImage.labels };
 }

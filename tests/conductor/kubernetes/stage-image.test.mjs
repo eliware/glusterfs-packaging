@@ -51,7 +51,10 @@ test("copies and inspects a private GHCR image with Skopeo", async () => {
     .mockResolvedValueOnce({ stdout: "" })
     .mockResolvedValueOnce({ stdout: `${digestValue} linux/amd64\n` })
     .mockResolvedValueOnce({ stdout: configOutput });
-  await expect(stage(input, execute, verifyPrivatePackage)).resolves.toBe(digest);
+  await expect(stage(input, execute, verifyPrivatePackage)).resolves.toEqual({
+    reference: digest,
+    labels: input.expectedLabels,
+  });
   expect(verifyPrivatePackage).toHaveBeenCalledWith(
     expect.objectContaining({ repository, tokenFile: "/secrets/github-token" }),
   );

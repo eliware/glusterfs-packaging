@@ -85,6 +85,7 @@ test("records verified image labels for the staged digest", () => {
       smokeValidation,
       pinned: `registry/image@sha256:${"b".repeat(64)}`,
       expectedLabels: { revision: "a" },
+      actualLabels: { revision: "a" },
     }),
   ).toEqual({
     checks: {
@@ -106,6 +107,17 @@ test("records verified image labels for the staged digest", () => {
       },
     },
   });
+});
+
+test("rejects label values that differ from the inspected image", () => {
+  expect(() =>
+    recordImageLabelProof({
+      smokeValidation: { checks: {}, smoke_job_result: { checks: {} } },
+      pinned: `registry/image@sha256:${"b".repeat(64)}`,
+      expectedLabels: { revision: "a" },
+      actualLabels: { revision: "other" },
+    }),
+  ).toThrow("image labels failed validation");
 });
 
 test.each(["registry/image@sha256:bad", "registry/image"])(
@@ -133,6 +145,7 @@ test("rejects invalid observed checks before recording image labels", () => {
       smokeValidation: { checks: {}, smoke_job_result: { checks: [] } },
       pinned: `registry/image@sha256:${"b".repeat(64)}`,
       expectedLabels: { revision: "a" },
+      actualLabels: { revision: "a" },
     }),
   ).toThrow("observed checks must be an object");
 });

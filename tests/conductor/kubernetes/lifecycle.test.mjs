@@ -45,7 +45,11 @@ test.each(["/packages", undefined])("isolates the smoke workspace for %s", async
     read: async () => "token",
     stage: async ({ expectedLabels }) => {
       if (expectedLabels.revision) validateImageLabels({ revision: "a" }, expectedLabels);
-      return "registry/image@sha256:" + "b".repeat(64);
+      if (!expectedLabels.revision) return "registry/image@sha256:" + "b".repeat(64);
+      return {
+        reference: "registry/image@sha256:" + "b".repeat(64),
+        labels: expectedLabels,
+      };
     },
     client: jest.fn(),
   };
@@ -70,6 +74,12 @@ test.each(["/packages", undefined])("isolates the smoke workspace for %s", async
   submit.mockRejectedValueOnce(new Error("failed"));
   await expect(lifecycle(input, options)).rejects.toThrow("failed");
   expect(remove).toHaveBeenCalledTimes(2);
+  submit.mockResolvedValueOnce({
+    output: "failed",
+    validation: { checks: { install: { status: "failed" } } },
+  });
+  await expect(lifecycle(input, options)).rejects.toThrow("failed validation checks");
+  expect(remove).toHaveBeenCalledTimes(3);
 });
 
 import runGeneratedSmokeJson from "../../../test-fixtures/run-generated-smoke-json.mjs";

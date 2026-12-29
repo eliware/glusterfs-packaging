@@ -57,6 +57,8 @@ test.each([
   [{ Version: "11.2-1" }, "version or architecture"],
   [{ Architecture: "arm64" }, "version or architecture"],
   [{ Filename: "pool/missing.deb" }, "unsafe package path"],
+  [{ Filename: "../pool/glusterfs.deb" }, "unsafe package path"],
+  [{ Filename: "/pool/glusterfs.deb" }, "unsafe package path"],
   [{ Filename: undefined }, "unsafe package path"],
   [{ SHA256: "0".repeat(64) }, "does not match package bytes"],
   [{ Size: "999" }, "does not match package bytes"],

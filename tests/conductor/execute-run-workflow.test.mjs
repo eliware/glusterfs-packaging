@@ -86,6 +86,46 @@ test("runs state, publication checks, catalog actions, and completion in order",
   );
 });
 
+test("finalizes the active publication generation before completion returns", async () => {
+  const finalizePublication = jest.fn(async () => {});
+  const input = {
+    options: { dryRun: false, config: { stateFile: "state", skipPublication: false } },
+    runContext: { runId: "run-1", previous: {} },
+    resolvedInputs: { lanes: [], inputs: {}, baseImageReference: "base", baseDigest: "digest" },
+    laneExecution: {
+      runLane: jest.fn(),
+      publicationQueue: jest.fn(async () => []),
+      publicationErrors: [],
+      stageCheckpoints: new Map(),
+      laneContext: { publishedPackageRoot: "packages" },
+    },
+    runtime: { signal: new AbortController().signal, log: jest.fn(), notifyFailure: jest.fn() },
+    services: {
+      writeState: jest.fn(async () => ({ results: [], next: { runs: [{ results: [] }] } })),
+      validatePublication: jest.fn(async () => false),
+      complete: jest.fn(async ({ finalizePublication: finalize }) => {
+        await finalize();
+        return { successful: true, publicationReady: true };
+      }),
+      env: jest.fn(() => "/publication"),
+      path: { join: (...parts) => parts.join("/") },
+      readFile: jest.fn(async () => '{"generation":"generation-9"}'),
+      finalizePublication,
+      processEnv: { RELEASE_MANIFEST_SIGNING_KEY: "key" },
+    },
+  };
+  await expect(executeRunWorkflow(input)).resolves.toMatchObject({
+    completedSuccessfully: true,
+    publicationReady: true,
+  });
+  expect(finalizePublication).toHaveBeenCalledWith({
+    publicationRoot: "/publication",
+    generation: "generation-9",
+    processEnv: { RELEASE_MANIFEST_SIGNING_KEY: "key" },
+    signal: input.runtime.signal,
+  });
+});
+
 test("stops after state writing when the Lease is lost", async () => {
   const controller = new AbortController();
   const input = {

@@ -14,6 +14,7 @@ const setup = (overrides = {}) => ({
   generateReleaseReport: jest.fn(async () => ({ cardUrl: "https://reports/card" })),
   exists: async () => true,
   notifyConductor: jest.fn(async () => {}),
+  finalizePublication: jest.fn(async () => {}),
   ...overrides,
 });
 

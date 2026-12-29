@@ -13,6 +13,7 @@ export default async function notifyCompletion({
   notifyConductor,
   failed,
   partial,
+  finalizePublication,
 }) {
   const reportResult = await createCompletionReport({
     dryRun,
@@ -25,12 +26,25 @@ export default async function notifyCompletion({
     publicationValidationFailed,
   });
   const { report, failed: reportFailed } = reportResult;
+  let finalizationFailed = false;
+  if (!dryRun && !failed && !reportFailed) {
+    try {
+      if (typeof finalizePublication !== "function")
+        throw new Error("final repository signing and verification are not configured");
+      await finalizePublication();
+    } catch (error) {
+      log("final repository signing or verification failed", error.message);
+      finalizationFailed = true;
+    }
+  }
   if (!dryRun) {
-    const overallFailure = failed || reportFailed;
+    const overallFailure = failed || reportFailed || finalizationFailed;
     await notifyConductor({
       title: "Conductor run completed",
       description: overallFailure
-        ? "The release run completed with one or more failed lanes."
+        ? finalizationFailed
+          ? "The final repository manifest could not be signed or verified."
+          : "The release run completed with one or more failed lanes."
         : partial
           ? "The release run completed with one or more failed optional image targets."
           : "The release run completed successfully; existing checkpoints were reused.",
@@ -56,5 +70,5 @@ export default async function notifyCompletion({
       report,
     });
   }
-  return { report, failed: reportFailed };
+  return { report, failed: reportFailed || finalizationFailed };
 }

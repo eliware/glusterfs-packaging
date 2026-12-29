@@ -92,6 +92,21 @@ export default async function executeRunWorkflow({
     generateReleaseReport: services.generateReleaseReport,
     exists: services.exists,
     notifyConductor: services.notifyConductor,
+    finalizePublication: async () => {
+      const publicationRoot = services.env("PUBLISH_ROOT", "/var/eliware/glusterfs-repository");
+      const active = JSON.parse(
+        await services.readFile(
+          services.path.join(publicationRoot, "metadata/active-generation.json"),
+          "utf8",
+        ),
+      );
+      return services.finalizePublication({
+        publicationRoot,
+        generation: active.generation,
+        processEnv: services.processEnv,
+        signal,
+      });
+    },
   });
   throwIfAborted(signal);
   return {

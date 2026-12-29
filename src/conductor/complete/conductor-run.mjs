@@ -15,6 +15,7 @@ export default async function completeConductorRun({
   generateReleaseReport,
   exists,
   notifyConductor,
+  finalizePublication,
 }) {
   const laneFailed = summarizeLanes({ results, lanes, hasRequiredImageFailure, log });
   if (laneFailed || publicationErrors.length) process.exitCode = 1;
@@ -32,6 +33,7 @@ export default async function completeConductorRun({
     log,
     publicationValidationFailed,
     notifyConductor,
+    finalizePublication,
     failed: publicationValidationFailed || publicationErrors.length > 0 || laneFailed,
     partial,
   });

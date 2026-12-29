@@ -2,6 +2,7 @@ import path from "node:path";
 import {
   appendFile,
   cp,
+  lstat,
   mkdir,
   readFile,
   readdir,
@@ -38,6 +39,9 @@ import resolveRunContext from "../resolve-run/context.mjs";
 import executeRunWorkflow from "../execute-run-workflow.mjs";
 import reconcileConductorCatalog from "../reconcile-catalog.mjs";
 import completeConductorRun from "../complete/conductor-run.mjs";
+import finalizePublication from "../finalize-publication.mjs";
+import generateRepositoryIndex from "../../generate-repository-index.mjs";
+import writeReleaseManifest from "../../write/release-manifest.mjs";
 import acquireRunLock from "../acquire-run-lock.mjs";
 import handleRunFailure from "../handle-run-failure.mjs";
 import cleanupConductorRun from "../cleanup-run.mjs";
@@ -96,6 +100,17 @@ export default function createConductorDefaults() {
     executeRunWorkflow,
     reconcileConductorCatalog,
     completeConductorRun,
+    finalizePublication: (options) =>
+      finalizePublication({
+        ...options,
+        generateIndex: generateRepositoryIndex,
+        writeManifest: writeReleaseManifest,
+        executeInteractive: runInteractive,
+        read: readFile,
+        inspect: lstat,
+        remove: rm,
+        log: console.log,
+      }),
     acquireRunLock,
     handleRunFailure,
     cleanupConductorRun,

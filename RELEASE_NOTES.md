@@ -10,6 +10,8 @@
 - Check worker ownership again after update conflicts and stop after a fixed retry limit.
 - Document safe worker Lease recovery with a full resourceVersion-conditional replacement.
 - Update the transitive `minimatch` dependency to 11.0.30.
+- Update the repository index and sign the manifest after conductor metadata writes.
+- Verify the signature and artifact hashes before success notifications and repository commits.
 
 ### Fixed
 

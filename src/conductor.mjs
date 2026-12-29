@@ -98,6 +98,7 @@ export default async function runConductor(overrides) {
         generateReleaseReport: dependencies.generateReleaseReport,
         exists: dependencies.exists,
         notifyConductor: dependencies.notifyConductor,
+        finalizePublication: dependencies.finalizePublication,
       },
     });
     publicationReady = outcome.publicationReady;

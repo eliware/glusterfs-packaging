@@ -1,5 +1,13 @@
 # Release Notes
 
+## 27.0.5 — 2026-12-29
+
+### Fixed
+
+- Apply the Debian systemd patches to stable and rolling GlusterFS builds on Debian and Ubuntu.
+- Preserve failed package requests and verify worker termination before a new build.
+- Send the public report link only after publication succeeds. Identify failed runs by ID.
+
 ## 27.0.4 — 2026-12-29
 
 ### Fixed

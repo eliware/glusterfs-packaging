@@ -41,6 +41,7 @@ export default async function finishLaneResult({
     smoke,
     images: checkpoint.images || {},
     package: checkpoint.package,
+    package_failures: checkpoint.package_failures,
     image_results: images,
     image_failures: imageFailures,
     changed: Boolean(candidate || imagesChanged),

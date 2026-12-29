@@ -1,6 +1,9 @@
 export default async function runLanePackage(lane, context) {
   const preparedPackage = await context.prepareLanePackage({
     lane,
+    saveStageCheckpoint: context.saveStageCheckpoint,
+    env: context.env,
+    stateRoot: context.stateRoot,
     previousCheckpoint: context.previous.checkpoints[lane.id] || {},
     stageCheckpoint: context.stageCheckpoints.get(lane.id),
     force: context.force,

@@ -24,7 +24,7 @@ export default async function publishReleaseReport({
     ];
     if (!(await Promise.all(files.map((file) => exists(file)))).every(Boolean))
       throw new Error("release report artifacts were not written to the publication root");
-    log("release report published", report.cardUrl);
+    log("release report staged", runId);
     return { report, failed: false };
   } catch (error) {
     log("release report failed", error.message);

@@ -78,13 +78,34 @@ test("resumes a valid pending package", async () => {
 });
 
 test("resumes a candidate after Smoke-1 passed", async () => {
+  const proof = {
+    provider: "buildkit",
+    packaging_commit: "c".repeat(40),
+    source_commit: lane.sourceCommit,
+    lane: lane.id,
+    request_id: "123",
+    attempt: 1,
+    inputs: {
+      source_ref: lane.sourceRef,
+      distribution: lane.distribution,
+      package_version: lane.packageVersion,
+      gluster_version: lane.version,
+    },
+  };
+  const result = {
+    build: proof,
+    source_commit: lane.sourceCommit,
+    package_version: lane.packageVersion,
+  };
   const pending = {
+    request_id: "123",
+    attempt: 1,
     status: "smoke1-passed",
     source_commit: lane.sourceCommit,
     candidate_run_id: "run0",
     candidate_dir: path.join("/work", "run0", lane.id),
     validation: { run_id: "run0" },
-    build: { provider: "buildkit", source_commit: lane.sourceCommit },
+    build: result,
   };
   const verifyBuildProof = jest.fn(async () => true);
   await expect(
@@ -94,7 +115,8 @@ test("resumes a candidate after Smoke-1 passed", async () => {
         exists: async () => true,
         verifyBuildProof,
         run: jest.fn(),
-        readFile: async () => JSON.stringify({ build: { provider: "buildkit" } }),
+        env: () => "c".repeat(40),
+        readFile: async (file) => JSON.stringify(file.endsWith("proof.json") ? proof : result),
       }),
     ),
   ).resolves.toMatchObject({
@@ -241,4 +263,17 @@ test("uses defaults for sparse checkpoints and preview dispatch", async () => {
     }),
   );
   expect(fields.channel).toBe("rolling");
+});
+
+test("preserves unresolved publication evidence", async () => {
+  const buildLocalPackage = jest.fn();
+  await expect(
+    prepareLanePackage(
+      setup({
+        previousCheckpoint: { package_candidate: { status: "smoke2-passed", build: {} } },
+        buildLocalPackage,
+      }),
+    ),
+  ).rejects.toThrow("requires recovery");
+  expect(buildLocalPackage).not.toHaveBeenCalled();
 });

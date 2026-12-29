@@ -1,35 +1,38 @@
+import readCandidate from "../package/read-candidate.mjs";
+import recoverPending from "../package/recover.mjs";
 import path from "node:path";
 
-export default async function prepareLanePackage({
-  lane,
-  previousCheckpoint,
-  stageCheckpoint,
-  force,
-  noRebuild,
-  workspaceRoot,
-  runId,
-  publishedPackage,
-  exists,
-  readFile,
-  tempDir,
-  writeFile,
-  log,
-  attachPublishedPackageCheckpoint,
-  buildLocalPackage,
-  dryRun,
-  assertValidationRecord,
-  verifyBuildProof,
-  run,
-}) {
+export default async function prepareLanePackage(options) {
+  const {
+    lane,
+    previousCheckpoint,
+    stageCheckpoint,
+    saveStageCheckpoint,
+    force,
+    noRebuild,
+    workspaceRoot,
+    runId,
+    publishedPackage,
+    exists,
+    tempDir,
+    writeFile,
+    log,
+    attachPublishedPackageCheckpoint,
+    buildLocalPackage,
+    dryRun,
+    assertValidationRecord,
+  } = options;
   let checkpoint = stageCheckpoint || previousCheckpoint;
   const packageCheckpoint = await publishedPackage(lane, checkpoint);
+  if (checkpoint.package_candidate?.status === "package-build-pending") {
+    checkpoint = await recoverPending({ ...options, checkpoint, packageCheckpoint });
+    if (!dryRun) await saveStageCheckpoint(lane, checkpoint);
+  }
   const pendingPackage = checkpoint.package_candidate;
   const pendingCandidate = /^[A-Za-z0-9_-]+$/.test(pendingPackage?.candidate_run_id || "")
     ? path.join(workspaceRoot, pendingPackage.candidate_run_id, lane.id)
     : null;
-  const workflowPending = ["package-build-pending", "package-workflow-pending"].includes(
-    pendingPackage?.status,
-  );
+  const workflowPending = pendingPackage?.status === "package-workflow-pending";
   const pendingWorkflowCompatible =
     workflowPending &&
     !packageCheckpoint &&
@@ -53,6 +56,8 @@ export default async function prepareLanePackage({
     pendingCandidate &&
     pendingPackage.candidate_dir === pendingCandidate &&
     (workflowPending || (await exists(path.join(pendingCandidate, "result.json"))));
+  if (pendingPackage?.build && !pendingPackageValid)
+    throw new Error("Unresolved package publication requires recovery");
   const buildFields = (candidate, candidateRunId) => ({
     channel: lane.channel === "preview" ? "rolling" : "stable",
     source_ref: lane.sourceRef,
@@ -99,9 +104,7 @@ export default async function prepareLanePackage({
         `request=${pendingPackage.request_id || pendingPackage.workflow_request_id || "new"}`,
       );
     } else {
-      result = JSON.parse(await readFile(path.join(candidate, "result.json"), "utf8"));
-      if (result.build?.provider === "buildkit")
-        await verifyBuildProof({ candidateDir: candidate, run });
+      result = await readCandidate({ ...options, candidate, pendingPackage });
       smoke = pendingPackage.validation;
       smoke2 = pendingPackage.smoke2 || [];
       validationFile = path.join(candidate, "validation.json");

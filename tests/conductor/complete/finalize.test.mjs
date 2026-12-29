@@ -38,6 +38,9 @@ test("skips report and finalization work during a dry run", async () => {
 test("does not finalize after lane or report failure", async () => {
   const laneFailure = setup({ failed: true });
   await finalizeCompletion(laneFailure);
+  expect(laneFailure.generateReleaseReport).toHaveBeenCalledWith(
+    expect.objectContaining({ updateLatest: false }),
+  );
   expect(laneFailure.finalizePublication).not.toHaveBeenCalled();
   const reportFailure = setup({
     generateReleaseReport: jest.fn(async () => {

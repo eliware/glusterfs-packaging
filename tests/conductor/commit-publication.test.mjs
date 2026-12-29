@@ -18,12 +18,13 @@ const setup = (overrides = {}) => ({
 });
 
 test("commits completed publication state", async () => {
-  const input = setup();
+  const input = setup({ announce: jest.fn() });
   await commitPublication(input);
   expect(input.run).toHaveBeenCalledWith("node", ["/repo/commit.mjs"], {
     stream: true,
     silent: true,
   });
+  expect(input.announce).toHaveBeenCalledTimes(1);
   expect(input.log).toHaveBeenCalledWith("repository state committed and pushed");
 });
 
@@ -33,9 +34,10 @@ test.each([
   { skipPublication: true },
   { completedSuccessfully: false },
 ])("skips ineligible publication state: %j", async (flags) => {
-  const input = setup(flags);
+  const input = setup({ ...flags, announce: jest.fn() });
   await commitPublication(input);
   expect(input.run).not.toHaveBeenCalled();
+  expect(input.announce).not.toHaveBeenCalled();
 });
 
 test("retries repository publication after a no-op run", async () => {
@@ -46,6 +48,7 @@ test("retries repository publication after a no-op run", async () => {
 
 test("reports commit failures", async () => {
   const input = setup({
+    announce: jest.fn(),
     run: async () => {
       throw new Error("push failed");
     },
@@ -55,5 +58,6 @@ test("reports commit failures", async () => {
     "Repository commit/push failed",
     expect.any(Error),
   );
+  expect(input.announce).not.toHaveBeenCalled();
   expect(process.exitCode).toBe(1);
 });

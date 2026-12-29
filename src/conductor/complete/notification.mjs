@@ -37,6 +37,6 @@ export default async function notifyCompletion({
             .join("\n") || "None",
       },
     ],
-    report,
+    report: overallFailure || partial ? null : report,
   });
 }

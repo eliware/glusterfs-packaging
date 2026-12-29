@@ -51,17 +51,12 @@ test("builds a direct package candidate with a complete BuildKit proof", async (
   expect(result.validation).toEqual({ passed: true });
 });
 
-test("keeps a request identity and increments its attempt on direct build recovery", async () => {
+test("blocks retries of unresolved requests", async () => {
   const input = createInput({
     pendingBuild: { status: "package-build-pending", request_id: "999", attempt: 3 },
   });
-  const result = await runPackageBuildKit(input);
-  expect(input.createRequestId).not.toHaveBeenCalled();
-  expect(input.recordPendingBuild).toHaveBeenCalledWith(
-    expect.objectContaining({ requestId: "999", attempt: 4 }),
-  );
-  expect(input.runBuildctl.mock.calls[0][0].output).toBe("/tmp/candidate.build-999-4");
-  expect(result.attempt).toBe(4);
+  await expect(runPackageBuildKit(input)).rejects.toThrow("requires recovery");
+  expect(input.reserveBuildWorker).not.toHaveBeenCalled();
 });
 
 test("uses the image source root and no-op checkpoint callbacks by default", async () => {
@@ -104,7 +99,7 @@ test("rejects invalid source, request, output, and package metadata before promo
         pendingBuild: { status: "package-build-pending", request_id: "123", attempt: -1 },
       }),
     ),
-  ).rejects.toThrow("attempt must be a positive integer");
+  ).rejects.toThrow("requires recovery");
   const existingOutput = createInput({
     exists: jest.fn(async (file) => file.endsWith("build-123-1")),
   });

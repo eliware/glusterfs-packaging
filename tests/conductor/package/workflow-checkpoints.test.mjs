@@ -104,3 +104,15 @@ test("writes an empty package suite when a lane has no suite", async () => {
   await callbacks.recordPendingBuild(pending);
   expect(save.mock.calls[0][1].package_candidate.suite).toBe("");
 });
+
+test("preserves a different request and pending publication", async () => {
+  const stageCheckpoints = new Map();
+  const save = jest.fn(async (_, value) => stageCheckpoints.set(lane.id, value));
+  const callbacks = createPackageWorkflowCheckpoints({ lane, stageCheckpoints, save });
+  await callbacks.recordFailedBuild(pending);
+  await callbacks.recordPendingBuild(pending);
+  await callbacks.recordFailedBuild({ ...pending, attempt: 2 });
+  stageCheckpoints.get(lane.id).pending_publication = {};
+  await callbacks.recordFailedBuild(pending);
+  expect(save).toHaveBeenCalledTimes(1);
+});

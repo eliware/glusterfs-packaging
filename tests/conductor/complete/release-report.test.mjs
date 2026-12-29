@@ -24,6 +24,7 @@ test("publishes a report after confirming both report artifacts", async () => {
     publicationValidationFailed: false,
     updateLatest: true,
   });
+  expect(input.log).toHaveBeenCalledWith("release report staged", "run-1");
   expect(input.exists).toHaveBeenCalledTimes(2);
 });
 

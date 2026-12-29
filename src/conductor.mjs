@@ -17,8 +17,9 @@ export default async function runConductor(overrides) {
   let statusDirectory = "";
   let conductorStatus;
   let completedNoOp = false;
+  let announcement;
   let publicationReady = false;
-  const { log, notifyFailure, withLocalStageLock, NoOpRun, retryUpstream } = runtime;
+  const { log, notifyFailure, NoOpRun, retryUpstream } = runtime;
   const leaseController = new AbortController();
   let kubernetesLease;
   if (dryRun && dependencies.processObject.env)
@@ -58,15 +59,7 @@ export default async function runConductor(overrides) {
       options,
       runContext,
       resolvedInputs,
-      runtime: {
-        log,
-        notifyFailure,
-        withLocalStageLock,
-        NoOpRun,
-        retryUpstream,
-        signal,
-        verifyAuthority,
-      },
+      runtime: { ...runtime, signal, verifyAuthority },
       dependencies: createLaneDependencies({
         dependencies,
         buildWorkers,
@@ -97,7 +90,10 @@ export default async function runConductor(overrides) {
         hasRequiredImageFailure: dependencies.hasRequiredImageFailure,
         generateReleaseReport: dependencies.generateReleaseReport,
         exists: dependencies.exists,
-        notifyConductor: dependencies.notifyConductor,
+        notifyConductor: (message) => {
+          if (message.report) announcement = message;
+          else return dependencies.notifyConductor(message);
+        },
         finalizePublication: dependencies.finalizePublication,
       },
     });
@@ -127,6 +123,9 @@ export default async function runConductor(overrides) {
         skipPublication,
         completedNoOp,
         completedSuccessfully: publicationReady,
+        announce: async () => {
+          if (announcement) await dependencies.notifyConductor(announcement);
+        },
         run: dependencies.run,
         log,
         notifyFailure,

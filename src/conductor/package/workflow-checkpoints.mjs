@@ -49,6 +49,34 @@ export default function createPackageWorkflowCheckpoints({
     });
   return {
     recordPendingBuild: savePending,
+    recordFailedBuild: async ({ requestId, attempt, conductorRevision, fields }) => {
+      const state = current();
+      const pending = state.package_candidate;
+      if (
+        pending?.status !== "package-build-pending" ||
+        pending.request_id !== requestId ||
+        pending.attempt !== attempt ||
+        pending.conductor_revision !== conductorRevision ||
+        pending.candidate_run_id !== fields.conductor_run_id ||
+        pending.lane_id !== lane.id ||
+        pending.source_commit !== lane.sourceCommit ||
+        state.pending_publication
+      )
+        return;
+      await save(lane, {
+        ...state,
+        package_candidate: null,
+        package_failures: [
+          ...(state.package_failures || []),
+          {
+            ...pending,
+            status: "package-build-failed",
+            worker_terminated: true,
+            publication_started: false,
+          },
+        ],
+      });
+    },
     clearPendingBuild: clearPending,
     recordPendingWorkflow: savePending,
     clearPendingWorkflow: clearPending,

@@ -263,3 +263,25 @@ test("prints help and exits before setup", async () => {
   expect(exit).toHaveBeenCalledWith(0);
   expect(dependencies.acquireRunLock).not.toHaveBeenCalled();
 });
+
+test("defers the report until the commit succeeds", async () => {
+  const notifyConductor = jest.fn();
+  const message = { report: { cardUrl: "url" } };
+  const input = createDependencies({
+    notifyConductor,
+    executeRunWorkflow: async ({ services }) => {
+      await services.notifyConductor({ status: "failure" });
+      await services.notifyConductor(message);
+      expect(notifyConductor).toHaveBeenCalledTimes(1);
+      return { publicationReady: true };
+    },
+    cleanupConductorRun: async ({ announce }) => announce(),
+  });
+  await runConductor(input);
+  expect(notifyConductor).toHaveBeenLastCalledWith(message);
+});
+test("skips an absent report", async () => {
+  await runConductor(
+    createDependencies({ cleanupConductorRun: async ({ announce }) => announce() }),
+  );
+});

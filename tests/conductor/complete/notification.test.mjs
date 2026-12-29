@@ -35,7 +35,7 @@ test("sends failure when report or finalization fails", async () => {
   const input = setup({ finalizationFailed: true });
   await notifyCompletion(input);
   expect(input.notifyConductor).toHaveBeenCalledWith(
-    expect.objectContaining({ status: "failure", report: { cardUrl: "report" } }),
+    expect.objectContaining({ status: "failure", report: null }),
   );
 });
 
@@ -43,7 +43,11 @@ test("reports a failed lane without its command output", async () => {
   const input = setup({ failed: true });
   await notifyCompletion(input);
   expect(input.notifyConductor).toHaveBeenCalledWith(
-    expect.objectContaining({ status: "failure" }),
+    expect.objectContaining({
+      status: "failure",
+      report: null,
+      fields: expect.arrayContaining([{ name: "Run", value: "run-1" }]),
+    }),
   );
 });
 

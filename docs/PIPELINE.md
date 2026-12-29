@@ -206,6 +206,28 @@ When Lease refresh fails, cancel active BuildKit clients and reject late results
 Reconcile uncertain results before retrying a failed or interrupted build.
 Preserve valid checkpoints and reject state that does not match without overwriting it.
 
+## Package recovery
+
+The conductor records failed requests in `package_failures` after the worker stops and before publication starts.
+A new build uses a new request ID and the current conductor revision.
+The conductor blocks uncertain requests with `--force`.
+
+For a failed lane with a pending build, inspect the worker, its Lease and the build logs.
+Verify that the build stopped and that publication did not start.
+Check the candidate directory, staging history and live history.
+If records conflict or remain incomplete, keep the request pending.
+Preserve all files and records from incomplete publication.
+
+After verification, create `$CONDUCTOR_STATE_ROOT/recovery/<request_id>-<attempt>.json` in the protected state directory.
+Copy `lane_id`, `request_id`, `attempt`, `candidate_run_id`, `source_commit` and `conductor_revision` from the pending request.
+Keep the same JSON types.
+Set `status` to `"failed"`, `worker_terminated` to `true` and `publication_started` to `false`.
+The conductor checks the record before it archives the failed request.
+
+The conductor stages reports under the run ID.
+Failed runs show the ID without a link.
+The conductor sends the link after the repository script succeeds.
+
 ## Staging and live checkouts
 
 After final validation, commit and push changes from the staging checkout.

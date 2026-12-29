@@ -21,7 +21,7 @@ export default async function finalizeCompletion({
     generateReleaseReport,
     exists,
     log,
-    publicationValidationFailed,
+    publicationValidationFailed: publicationValidationFailed || failed || partial,
   });
   const { report, failed: reportFailed } = reportResult;
   let finalizationFailed = false;

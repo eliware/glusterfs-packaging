@@ -1,4 +1,4 @@
-import crypto from "node:crypto";
+import hashEntry from "./hash.mjs";
 import path from "node:path";
 import { readFile as defaultReadFile, readdir as defaultReadDir } from "node:fs/promises";
 
@@ -18,12 +18,7 @@ export default async function listCandidateReadinessFiles(
       }
       if (!entry.isFile()) throw new Error(`candidate contains unsupported entry: ${file}`);
       const relative = path.posix.relative(root, file).split(path.posix.sep).join("/");
-      const contents = await readFile(file);
-      output.push({
-        path: relative,
-        bytes: contents.byteLength,
-        sha256: crypto.createHash("sha256").update(contents).digest("hex"),
-      });
+      output.push(hashEntry(relative, await readFile(file)));
     }
     return output.sort((left, right) => left.path.localeCompare(right.path));
   }

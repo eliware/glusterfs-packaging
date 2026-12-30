@@ -1,3 +1,5 @@
+import manifest from "./inspect/manifest.mjs";
+import configLabels from "./inspect/config.mjs";
 export default async function inspectOciImage({ image, authFile, expectedLabels, run }) {
   if (!image) throw new Error("OCI image reference is required");
   if (typeof run !== "function") throw new Error("Skopeo command runner is required");
@@ -5,24 +7,11 @@ export default async function inspectOciImage({ image, authFile, expectedLabels,
   if (authFile) args.push("--authfile", authFile);
   args.push("--format", "{{.Digest}} {{.Os}}/{{.Architecture}}", image);
   const output = (await run("skopeo", args, { capture: true })).stdout.trim();
-  const [digest, platform, extra] = output.split(/\s+/);
-  if (extra || !/^sha256:[a-f0-9]{64}$/.test(digest || ""))
-    throw new Error("OCI image inspection returned an invalid SHA256 digest");
-  if (platform !== "linux/amd64") throw new Error("OCI image must use the linux/amd64 platform");
+  const { digest, platform } = manifest(output);
   const configArgs = ["inspect"];
   if (authFile) configArgs.push("--authfile", authFile);
   configArgs.push("--config", image);
   const { stdout } = await run("skopeo", configArgs, { capture: true });
-  let config;
-  try {
-    config = JSON.parse(stdout);
-  } catch {
-    throw new Error("OCI image config could not be inspected");
-  }
-  const labels = config?.config?.Labels || {};
-  if (config?.os !== "linux" || config?.architecture !== "amd64")
-    throw new Error("OCI image config must use the linux/amd64 platform");
-  for (const [name, value] of Object.entries(expectedLabels || {}))
-    if (labels[name] !== value) throw new Error(`OCI image label does not match: ${name}`);
+  const labels = configLabels(stdout, expectedLabels);
   return { digest, platform, labels };
 }

@@ -1,25 +1,11 @@
 import readGhcrImages from "./inputs/ghcr.mjs";
-import path from "node:path";
-import { default as env } from "../lib/env.mjs";
+import auditConfig from "./config.mjs";
 import { default as run } from "../lib/run.mjs";
 import readCatalogImages from "./inputs/catalog.mjs";
 import findOrphanImages from "./orphans.mjs";
-export default async function auditCatalog({
-  catalogFile = env(
-    "CATALOG_FILE",
-    path.join(env("PUBLISH_ROOT", "/var/eliware/glusterfs-repository"), "metadata/catalog.json"),
-  ),
-  owner = env("GHCR_OWNER", "eliware"),
-  packages = env(
-    "GHCR_PACKAGES",
-    "alma10-gluster,centos10-gluster,debian12-gluster,oracle10-gluster,rocky10-gluster,ubuntu24-gluster",
-  )
-    .split(",")
-    .map((value) => value.trim())
-    .filter(Boolean),
-  readFileImpl,
-  runImpl = run,
-} = {}) {
+export default async function auditCatalog(options = {}) {
+  const { catalogFile, owner, packages } = auditConfig(options);
+  const { readFileImpl, runImpl = run } = options;
   const catalogImages = await readCatalogImages({ catalogFile, readFileImpl });
   const ghcrImages = await readGhcrImages({ packages, owner, runImpl });
   const orphans = findOrphanImages(ghcrImages, catalogImages);

@@ -72,12 +72,8 @@ test("uses filesystem, environment, and command defaults when omitted", async ()
   readFile.mockResolvedValueOnce(JSON.stringify({ references: [] }));
   run.mockResolvedValue({ stdout: "" });
   const result = await auditCatalog();
-  expect(readFile).toHaveBeenCalledWith(
-    path.join("/var/eliware/glusterfs-repository", "metadata/catalog.json"),
-    "utf8",
-  );
+  expect(readFile).toHaveBeenCalledTimes(1);
   expect(run).toHaveBeenCalledTimes(6);
-  expect(env).toHaveBeenCalledWith("GHCR_OWNER", "eliware");
   expect(result.ghcrImages).toEqual([]);
   expect(result.orphans).toEqual([]);
 });

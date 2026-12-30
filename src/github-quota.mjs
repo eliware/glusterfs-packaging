@@ -1,6 +1,4 @@
-import { execFile } from "node:child_process";
-import { promisify } from "node:util";
-const execFileAsync = promisify(execFile);
+import resolveToken from "./github-quota/auth.mjs";
 const GITHUB_RATE_LIMIT_URL = "https://api.github.com/rate_limit";
 export class GitHubRateLimitError extends Error {
   constructor(message, resetEpochSeconds, retryAfterSeconds = 60) {
@@ -16,17 +14,10 @@ function header(response, name) {
 }
 export default async function checkGitHubRateLimit(
   fetchImpl = globalThis.fetch,
-  token = process.env.GH_TOKEN || process.env.GITHUB_TOKEN || "",
-  authenticate = async () =>
-    (await execFileAsync("gh", ["auth", "token"], { timeout: 5000 })).stdout.trim(),
+  suppliedToken,
+  authenticate,
 ) {
-  if (!token) {
-    try {
-      token = await authenticate();
-    } catch {
-      // Anonymous GitHub API access remains valid, but has a smaller quota.
-    }
-  }
+  const token = await resolveToken(suppliedToken, authenticate);
   const headers = {
     Accept: "application/vnd.github+json",
     "User-Agent": "eliware-glusterfs-conductor",

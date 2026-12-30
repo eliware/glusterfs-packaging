@@ -1,5 +1,10 @@
 import { expect, jest, test } from "@jest/globals";
-import readStatusReports from "../../../src/conductor/status/read-reports.mjs";
+jest.unstable_mockModule("node:fs/promises", () => ({
+  readdir: async () => [],
+  readFile: jest.fn(),
+}));
+const { default: readStatusReports } =
+  await import("../../../src/conductor/status/read-reports.mjs");
 
 test("reads JSON status files and adds nonempty log line counts", async () => {
   const readDirectory = jest.fn(async () => ["a.json", "notes.txt"]);
@@ -50,4 +55,8 @@ test("returns status files without log paths", async () => {
       read: async () => JSON.stringify({ state: "queued" }),
     }),
   ).resolves.toEqual([{ state: "queued" }]);
+});
+
+test("returns no reports from an empty directory", async () => {
+  await expect(readStatusReports({ directory: "/empty" })).resolves.toEqual([]);
 });

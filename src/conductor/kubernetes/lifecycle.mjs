@@ -2,13 +2,11 @@ import { cp, mkdir, readFile, rm } from "node:fs/promises";
 import createClient from "./client.mjs";
 import createLifecycleClient from "./lifecycle/client.mjs";
 import createSmokeIdentity from "./lifecycle/identity.mjs";
-import createLifecycleImageStage from "./lifecycle/image-stage.mjs";
+import prepare from "./lifecycle/prepare.mjs";
+import finalize from "./lifecycle/finalize.mjs";
 import createSmokeCandidatePath from "./lifecycle/paths.mjs";
 import runJob from "./run-smoke-job.mjs";
 import stageImage from "./stage-image.mjs";
-
-const { getCandidateDigest, getExpectedImageLabels, recordImageLabelProof, stageCandidateImage } =
-  createLifecycleImageStage();
 
 export default async function runLifecycle(
   { image, script, repoDir, format, target, runId },
@@ -32,24 +30,16 @@ export default async function runLifecycle(
   const candidateDir = createSmokeCandidatePath({ workspaceRoot, runId, identity });
   try {
     const request = await createLifecycleClient({ environment, read, client });
-    const expectedLabels = getExpectedImageLabels(smokeStage, environment);
-    const staged = await stageCandidateImage({
+    const { pinned, candidateDigest, expectedLabels, actualLabels } = await prepare({
+      smokeStage,
+      environment,
       stage,
       image,
       repoDir,
       requestId,
-      environment,
-      expectedLabels,
-    });
-    const pinned = typeof staged === "string" ? staged : staged.reference;
-    const actualLabels = typeof staged === "string" ? undefined : staged.labels;
-    await make(candidateDir, { recursive: true });
-    if (repoDir) await copy(repoDir, candidateDir, { recursive: true });
-    const candidateDigest = await getCandidateDigest({
-      repoDir,
       candidateDir,
-      pinned,
-      stage: smokeStage,
+      make,
+      copy,
     });
     const result = await submit({
       request,
@@ -77,13 +67,7 @@ export default async function runLifecycle(
       readFile: read,
       captureLogs: true,
     });
-    const smokeValidation = result.validation?.validation || result.validation;
-    const checks = Object.values(smokeValidation?.checks || {});
-    if (checks.some((check) => check?.status === "failed"))
-      throw new Error("smoke Job returned failed validation checks");
-    if (smokeStage === "smoke-3")
-      recordImageLabelProof({ smokeValidation, pinned, expectedLabels, actualLabels });
-    return { code: 0, stdout: result.output, stderr: "", validation: smokeValidation };
+    return finalize({ result, smokeStage, pinned, expectedLabels, actualLabels });
   } finally {
     await remove(candidateDir, { recursive: true, force: true });
   }

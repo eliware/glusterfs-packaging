@@ -1,5 +1,13 @@
 # Release Notes
 
+## 27.0.16 — 2026-12-30
+
+### Changed
+
+- Update the package version and conductor image reference to 27.0.16.
+- Check that the migration error reports version 27.0.16 for unsupported metadata.
+- Update the indirect development dependency `electron-to-chromium` to 1.5.517.
+
 ## 27.0.15 — 2026-12-30
 
 ### Changed

@@ -89,6 +89,21 @@ One 2 GiB memory volume serves `/workspace`, `/tmp` and `/var/tmp`. The cache ta
 Each builder requests two CPUs and 2 GiB of memory. The limits are four CPUs and 4 GiB.
 The Job deadline is one hour. Kubernetes retries are disabled.
 
+### Debian and Ubuntu builders
+
+Use `containers/debian-bookworm-builder.Dockerfile` for Debian and `containers/ubuntu-noble-builder.Dockerfile` for Ubuntu.
+Each image provides the build dependencies for both stable and rolling packages.
+If the packaging archive changes, compare its `Build-Depends` list with both recipes.
+Build the two images independently from the repository root.
+
+The builder checks the adjusted `debian/control` with `dpkg-checkbuilddeps` before `dpkg-buildpackage`.
+If the check reports missing packages, update the affected recipe. Build the image again. Test both lanes with empty workspaces.
+Keep UID 10001 and the read-only root. Do not install dependencies in a running Job.
+
+After approval, record each published digest.
+Match `DEBIAN_BUILDER_IMAGE` and `UBUNTU_BUILDER_IMAGE` in the CronJob to the digests in the admission policy.
+Verify both pins before rollout. The conductor workflow does not publish the builder images.
+
 ### Verification and rollback
 
 Run `bash scripts/verify-package-jobs.sh 27.0.6` with the three matching local builder images.

@@ -10,7 +10,11 @@ ENV DEBIAN_FRONTEND=noninteractive
 RUN apt-get update \
     && apt-get install --yes --no-install-recommends \
       build-essential ca-certificates ccache curl debhelper devscripts \
-      dh-exec dh-python dpkg-dev equivs fakeroot git apt-utils \
+      dh-exec dh-python dpkg-dev fakeroot git apt-utils \
+      bash-completion bison firewalld flex libacl1-dev libaio-dev libglib2.0-dev \
+      libgoogle-perftools-dev libibverbs-dev libncurses-dev librdmacm-dev \
+      libreadline-dev libsqlite3-dev libssl-dev libtirpc-dev liburcu-dev \
+      libxml2-dev openssl pkgconf python3-dev rpcsvc-proto uuid-dev \
       libicu72 pkg-config python3 rsync xz-utils \
       libaio1 liburcu8 libtirpc3 libreadline8 libxml2 procps psmisc fuse3 \
       python3-prettytable python3-requests python3-jwt attr adduser xfsprogs e2fsprogs \

@@ -57,14 +57,7 @@ export default async function buildDebs(options = {}) {
   });
   await adjustDebSource({ sourceDir, target, has, read, write, log });
   await prepareDebChangelog({ sourceDir, config, readEnv, read, write });
-  await executeInteractive("apt-get", ["update"]);
-  await executeInteractive(
-    "mk-build-deps",
-    ["--install", "--tool=apt-get -y --no-install-recommends", "debian/control"],
-    {
-      cwd: sourceDir,
-    },
-  );
+  await executeInteractive("dpkg-checkbuilddeps", ["debian/control"], { cwd: sourceDir });
   const build = createDebBuildEnvironment({ environment, sourceDir, jobs });
   await executeInteractive("dpkg-buildpackage", build.args, build.options);
   const packages = await collectDebArtifacts({ sourceDir, outputDir, list, copy });

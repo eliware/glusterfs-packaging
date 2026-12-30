@@ -219,3 +219,37 @@ test("rejects missing archive settings", async () => {
     "DEB_PACKAGING_URL and DEB_PACKAGING_SHA256 are required",
   );
 });
+
+test.each([
+  ["debian", "bookworm"],
+  ["ubuntu", "noble"],
+])(
+  "checks %s dependencies before compilation without installing packages",
+  async (target, suite) => {
+    const { dependencies } = setup({ config: { TARGET_OS: target, DEB_SUITE: suite } });
+    await buildDebs(dependencies);
+    const commands = dependencies.runInteractive.mock.calls.map(([command]) => command);
+    expect(commands).not.toContain("apt-get");
+    expect(commands).not.toContain("mk-build-deps");
+    expect(dependencies.runInteractive).toHaveBeenCalledWith(
+      "dpkg-checkbuilddeps",
+      ["debian/control"],
+      { cwd: "/workspaces/" + target + "-" + suite + "/source" },
+    );
+    expect(commands.indexOf("dpkg-checkbuilddeps")).toBeLessThan(
+      commands.indexOf("dpkg-buildpackage"),
+    );
+  },
+);
+
+test("stops before compilation or export when a build dependency is missing", async () => {
+  const { dependencies } = setup();
+  dependencies.runInteractive.mockImplementation(async (command) => {
+    if (command === "dpkg-checkbuilddeps") throw new Error("Unmet build dependencies: libaio-dev");
+  });
+  await expect(buildDebs(dependencies)).rejects.toThrow("Unmet build dependencies: libaio-dev");
+  expect(dependencies.runInteractive.mock.calls.map(([command]) => command)).not.toContain(
+    "dpkg-buildpackage",
+  );
+  expect(dependencies.copyFile).not.toHaveBeenCalled();
+});

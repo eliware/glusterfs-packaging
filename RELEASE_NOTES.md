@@ -7,6 +7,15 @@
 - Update the package version and conductor image reference to 27.0.14.
 - Check the new package version in the migration test for unsupported metadata.
 
+### Fixed
+
+- Install the build dependencies in the Debian Bookworm and Ubuntu Noble images. Stable and rolling builds check dependencies without writing to the root filesystem.
+- Report missing dependencies before compilation. Package Jobs no longer run `apt-get update` or `mk-build-deps --install`.
+
+### Migration
+
+- Build both [DEB builders](docs/PIPELINE.md#debian-and-ubuntu-builders). Update the CronJob and admission policy with the new digests before rollout.
+
 ## 27.0.13 — 2026-12-30
 
 ### Breaking changes

@@ -6,6 +6,8 @@ const sourceRoot = "/checkout/source";
 const contextRoot = "/var/tmp/build-context";
 const commonInputs = [
   "containers/workflow-package-build.Dockerfile",
+  "containers/package-job.sh",
+  "containers/save-workspace.sh",
   "bin/build-ram-package.mjs",
   "bin/build-rpms.mjs",
   "bin/build-debs.mjs",
@@ -42,9 +44,9 @@ test("copies only package build inputs and selects the lane configuration", asyn
   });
   expect(input.rm).toHaveBeenCalledWith(contextRoot, { recursive: true, force: true });
   expect(input.copied.map(([source]) => path.relative(sourceRoot, source))).toEqual([
-    ...commonInputs.slice(0, 7),
+    ...commonInputs.slice(0, 9),
     "config/el10-x86_64.env",
-    ...commonInputs.slice(7),
+    ...commonInputs.slice(9),
   ]);
   expect(input.copied.every(([, , options]) => options.recursive && !options.force)).toBe(true);
 });

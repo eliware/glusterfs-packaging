@@ -46,6 +46,12 @@ async function checkPackage(lane) {
       return true;
     },
   );
+  const launcher = "bin/build-" + format + "s.mjs";
+  // Deny writes and child processes after the real entrypoint reads its configuration.
+  await assert.rejects(run(process.execPath, [...isolated, launcher], options), (error) => {
+    assert.match(error.stderr, /ERR_ACCESS_DENIED/);
+    return true;
+  });
   const modules = ["./src/package-build/" + format + "s.mjs", "./src/lib/run.mjs"];
   if (format === "deb") modules.push("./src/make/apt-repository.mjs");
   await run(
@@ -68,6 +74,10 @@ async function checkPackage(lane) {
       return true;
     },
   );
+  await assert.rejects(run(process.execPath, [...isolated, launcher], options), (error) => {
+    assert.match(error.stderr, /ERR_MODULE_NOT_FOUND.*sanitize-log.mjs/);
+    return true;
+  });
   console.log(
     "Package imports passed and the negative test detected the missing sanitizer.",
     distribution,

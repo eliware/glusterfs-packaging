@@ -1,3 +1,4 @@
+import assert from "node:assert/strict";
 import { createHash } from "node:crypto";
 
 const hash = (value) => createHash("sha256").update(value).digest("hex");
@@ -36,6 +37,7 @@ export default function createPackageBuildProof({
   nodeRuntimeDigest,
   buildArgs,
   platform = "linux/amd64",
+  job,
   files,
   log,
 }) {
@@ -61,11 +63,18 @@ export default function createPackageBuildProof({
     package_builder: builderDigest,
     node_runtime: nodeRuntimeDigest,
   };
+  if (job) {
+    assert.match(job.run_id, /^\d+$/);
+    assert.match(job.job_uid, /^[a-z0-9-]+$/);
+    assert.match(job.pod_uid, /^[a-z0-9-]+$/);
+    assert.match(job.bundle_sha256, /^[a-f0-9]{64}$/);
+    inputs.job = job;
+  }
   const orderedInputs = canonicalize(inputs);
   const inputBytes = Buffer.from(JSON.stringify(orderedInputs), "utf8");
   return {
     schema: 1,
-    provider: "buildkit",
+    provider: job ? "kubernetes" : "buildkit",
     request_id: requestId,
     lane: lane.id,
     attempt,

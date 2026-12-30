@@ -44,7 +44,7 @@ test("builds lane services and invokes local package and lane stages", async () 
     createPackageBuildContext: jest.fn(async (input) => input),
     createKubernetesClient: jest.fn(() => jest.fn()),
     runKubernetesSmokeJob: jest.fn(async () => ({ smoke: true })),
-    runPackageBuildKit: jest.fn(async (input) => {
+    runPackageJob: jest.fn(async (input) => {
       await input.createBuildContext({ contextRoot: "/context", lane: { id: "lane" } });
       const validation = await input.runSmokePackage({
         lane: { id: "lane", format: "deb", distribution: "debian", suite: "bookworm" },
@@ -151,8 +151,8 @@ test("builds lane services and invokes local package and lane stages", async () 
   await expect(dryExecution.laneContext.buildLocalPackage({}, {})).resolves.toEqual({
     dry_run: true,
   });
-  expect(services.runPackageBuildKit).toHaveBeenCalledTimes(2);
-  expect(services.runPackageBuildKit).toHaveBeenNthCalledWith(
+  expect(services.runPackageJob).toHaveBeenCalledTimes(2);
+  expect(services.runPackageJob).toHaveBeenNthCalledWith(
     1,
     expect.objectContaining({
       nodeRuntimeImage: resolvedInputs.packageNodeRuntimeImage,

@@ -55,6 +55,7 @@ export default function checkIdentity({ json, files, mode, candidate, pending })
   assert.deepEqual(
     proof,
     createProof({
+      job: inputs.job,
       requestId: request_id,
       attempt,
       lane,
@@ -71,6 +72,7 @@ export default function checkIdentity({ json, files, mode, candidate, pending })
     }),
   );
   const run_id = first.run_id;
+  if (inputs.job) assert.equal(inputs.job.run_id, run_id);
   assert.match(run_id, /^\d+$/);
   const digest = "sha256:" + createHash("sha256").update(JSON.stringify(outputs)).digest("hex");
   const common = { request_id, attempt, source_commit, run_id };

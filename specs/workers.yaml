@@ -16,7 +16,7 @@ directives:
       - Retry resourceVersion conflicts with a new read and ownership check, with a fixed maximum
         of three attempts.
       - Map each worker to one shared Lease across all conductors.
-      - Pass the reserved endpoint and cancellation signal to every package and image build.
+      - Pass the reserved endpoint and cancellation signal to each image build.
     donts:
       - Do not use local concurrency limits as proof of ownership.
       - Do not expose private keys in build contexts, command arguments, logs or records.

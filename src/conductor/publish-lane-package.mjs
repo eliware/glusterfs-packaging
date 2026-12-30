@@ -65,7 +65,7 @@ export default async function publishLanePackage({
     if (lane.format === "rpm" && packageRecord) {
       const metadata = path.join(
         candidate,
-        packageRecord.build?.build?.provider === "buildkit"
+        ["buildkit", "kubernetes"].includes(packageRecord.build?.build?.provider)
           ? "repodata/repomd.xml"
           : "rpm/repodata/repomd.xml",
       );

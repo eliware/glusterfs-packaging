@@ -2,6 +2,8 @@ import path from "node:path";
 
 const sharedFiles = [
   "containers/workflow-package-build.Dockerfile",
+  "containers/package-job.sh",
+  "containers/save-workspace.sh",
   "bin/build-ram-package.mjs",
   "bin/build-rpms.mjs",
   "bin/build-debs.mjs",

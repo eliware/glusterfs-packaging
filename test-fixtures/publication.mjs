@@ -6,7 +6,7 @@ import merge from "../src/package/validation/merge/validation.mjs";
 import paths from "../src/conductor/package/paths.mjs";
 import { PACKAGE_CHECKS } from "../src/validation-schema/checks.mjs";
 
-export default function fixture(distribution = "debian", mode = "stable") {
+export default function fixture(distribution = "debian", mode = "stable", job) {
   const rpm = distribution === "epel10";
   const format = rpm ? "rpm" : "deb";
   const suite = { debian: "bookworm", ubuntu: "noble", epel10: "" }[distribution];
@@ -70,6 +70,7 @@ export default function fixture(distribution = "debian", mode = "stable") {
   const common = { request_id: "123", attempt: 1 };
   const revision = "e".repeat(40);
   const proof = build({
+    job,
     requestId: "123",
     attempt: 1,
     lane,

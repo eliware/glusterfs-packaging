@@ -18,6 +18,7 @@ export default async function completePackageBuild({
   attempt,
   conductorRevision,
   builderImage,
+  job,
   nodeRuntimeDigest,
   buildArgs,
   platform = "linux/amd64",
@@ -50,6 +51,7 @@ export default async function completePackageBuild({
     buildArgs,
     platform,
     files,
+    job,
     log: buildLog,
   });
   await signBuildProof({

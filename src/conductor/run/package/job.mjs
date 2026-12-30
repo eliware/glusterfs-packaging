@@ -5,7 +5,7 @@ import completePackageBuild from "./buildkit/complete.mjs";
 import verifyPackageFiles from "./buildkit/verify/files.mjs";
 import verifyPackageMetadata from "./buildkit/verify/package/metadata.mjs";
 
-export default async function runPackageBuildKit({
+export default async function runPackageJob({
   lane,
   fields,
   sourceRoot = "/app",
@@ -14,9 +14,14 @@ export default async function runPackageBuildKit({
   env,
   createRequestId,
   pendingBuild,
-  reserveBuildWorker,
+  request,
+  signal,
+  verifyAuthority,
+  schedule,
+  dispatch,
+  inspect,
   createBuildContext,
-  runBuildctl,
+
   run,
   mkdir,
   exists,
@@ -49,7 +54,7 @@ export default async function runPackageBuildKit({
   const attempt = 1;
   if (!/^\d+$/.test(requestId || "")) throw new Error("package build request ID must be decimal");
   const output = `${fields.candidate_dir}.build-${requestId}-${attempt}`;
-  const logFile = `${output}.log`;
+
   const contextRoot = path.join(fields.workspace_dir, "contexts", requestId, String(attempt));
   const buildArgs = [
     `NODE_RUNTIME_IMAGE=${resolvedNodeRuntime}`,
@@ -72,57 +77,50 @@ export default async function runPackageBuildKit({
   const retire = async () => {
     if (!(await exists(fields.candidate_dir))) await recordFailedBuild?.(pending);
   };
-  let reservation;
+  let files, job;
+  let stopped = false;
   try {
-    reservation = await reserveBuildWorker({ lane: lane.id });
-  } catch (error) {
-    await retire();
-    throw error;
-  }
-  let files;
-  let exportVerified = false;
-  let buildTerminated = false;
-  try {
-    try {
-      await runBuildctl({
-        worker: reservation,
+    job = await schedule(() =>
+      dispatch({
+        ...pending,
+        request,
+        signal,
+        verifyAuthority,
         context: buildContext.context,
-        dockerfile: buildContext.dockerfile,
         output,
-        logFile,
         run,
-        signal: reservation.signal,
         buildArgs,
-      });
-      buildTerminated = true;
-    } catch (error) {
-      if (error?.remoteBuildMayBeRunning === false) buildTerminated = true;
-      throw error;
-    }
+        readFile,
+        writeFile,
+        rename,
+        rm,
+        mkdir,
+        inspect,
+        readdir,
+        record: async (identity) => {
+          pending.job = identity;
+          await recordPendingBuild(pending);
+        },
+      }),
+    );
+    stopped = true;
     files = await listCandidateFiles({ root: output, readdir, stat, readFile });
     files.sort((left, right) => left.name.localeCompare(right.name));
     verifyPackageFiles(lane, files);
     await verifyPackageMetadata({ lane, root: output, files, run });
-    await reservation.verify();
-    exportVerified = true;
-  } finally {
-    if (exportVerified) await reservation.release();
-    else {
-      try {
-        await rm(output, { recursive: true, force: true });
-      } finally {
-        if (buildTerminated) {
-          await reservation.release();
-          await retire();
-        } else
-          await reservation.exclude(
-            `request ${requestId}, attempt ${attempt}, lane ${lane.id}: BuildKit termination is uncertain`,
-          );
-      }
+    await verifyAuthority();
+  } catch (error) {
+    if (stopped || error.remoteBuildMayBeRunning === false) {
+      await rm(output, { recursive: true, force: true });
+      await retire();
     }
+    throw error;
+  } finally {
+    await rm(contextRoot, { recursive: true, force: true });
   }
   return completePackageBuild({
     ...pending,
+    job,
     output,
     files,
     nodeRuntimeDigest,

@@ -11,7 +11,7 @@ function keyFor(format, env) {
 }
 
 export default async function signBuildProof({ candidateDir, proof, format, env, run, writeFile }) {
-  if (!candidateDir || !proof || proof.provider !== "buildkit")
+  if (!candidateDir || !proof || !["buildkit", "kubernetes"].includes(proof.provider))
     throw new Error("direct BuildKit proof is required for signing");
   const proofPath = path.join(candidateDir, proofFileName);
   const signaturePath = `${proofPath}.asc`;

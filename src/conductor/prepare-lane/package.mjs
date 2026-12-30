@@ -59,7 +59,7 @@ export default async function prepareLanePackage(options) {
     (pendingPackage.candidate_dir === pendingCandidate ||
       (pendingPackage.candidate_dir === undefined &&
         pendingPackage.status === "smoke2-passed" &&
-        pendingPackage.build?.build?.provider === "buildkit")) &&
+        ["buildkit", "kubernetes"].includes(pendingPackage.build?.build?.provider))) &&
     (workflowPending || (await exists(path.join(pendingCandidate, "result.json"))));
   if (pendingPackage?.build && !pendingPackageValid)
     throw new Error("Unresolved package publication requires recovery");

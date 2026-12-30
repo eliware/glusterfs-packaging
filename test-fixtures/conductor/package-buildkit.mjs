@@ -105,6 +105,18 @@ export const createInput = (overrides = {}) => {
     ),
     createRequestId: jest.fn(() => "123"),
     pendingBuild: undefined,
+    schedule: (task) => task(),
+    verifyAuthority: jest.fn(),
+    dispatch: jest.fn(async ({ record }) => {
+      const identity = {
+        job_uid: "job",
+        pod_uid: "pod",
+        run_id: "555",
+        bundle_sha256: "d".repeat(64),
+      };
+      await record(identity);
+      return identity;
+    }),
     reserveBuildWorker: jest.fn(async () => reservation),
     createBuildContext: jest.fn(async ({ contextRoot }) => ({
       context: contextRoot,

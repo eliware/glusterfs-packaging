@@ -12,7 +12,7 @@ ENV PUPPETEER_SKIP_DOWNLOAD=true \
 
 RUN dnf -y install dnf-plugins-core epel-release \
     && dnf config-manager --set-enabled crb \
-    && dnf -y install ca-certificates chromium createrepo_c curl gnupg2 git jq openssh-clients rpm-build rpm-sign skopeo \
+    && dnf -y install ca-certificates chromium createrepo_c curl gnupg2 git jq openssh-clients rpm-build rpm-sign tar skopeo \
     && dnf clean all \
     && rm -rf /var/cache/dnf
 

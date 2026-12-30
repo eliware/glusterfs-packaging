@@ -4,7 +4,7 @@ This guide describes the Kubernetes conductor and the current repository status.
 
 ## Package publication and recovery
 
-BuildKit writes DEB packages under `pool/` and indexes under `dists/`. It writes RPM packages and `repodata/` at the candidate root.
+Package Jobs write DEB packages under `pool/` and indexes under `dists/`. They write RPM packages and `repodata/` at the candidate root.
 The publisher checks the signed proof, package manifest and smoke results before it copies public files into a temporary directory.
 It removes signatures from disposable RPM copies to compare the initial hashes. It preserves the signed files for publication.
 The repository excludes build logs, private records and work directories.
@@ -36,7 +36,7 @@ It substitutes a local process for the remote worker and local directories for b
 
 ## Release lanes
 
-The conductor resolves `CONDUCTOR_NODE_RUNTIME_IMAGE` once for each run. Each package lane passes the approved Node.js image to BuildKit by SHA-256 digest.
+The conductor resolves `CONDUCTOR_NODE_RUNTIME_IMAGE` once for each run. Each package Job uses the Node.js image by SHA-256 digest.
 
 The pipeline has six package lanes:
 
@@ -46,6 +46,69 @@ The pipeline has six package lanes:
 - `debian-rolling` builds DEB previews for Debian 12 bookworm.
 - `ubuntu-stable` builds DEB packages for Ubuntu 24.04 noble.
 - `ubuntu-rolling` builds DEB previews for Ubuntu 24.04 noble.
+
+## Package Jobs
+
+The conductor queues at most three package Jobs. Each Job uses a new request ID and output directory.
+A dedicated Lease named `lane-<lane>` protects each of the six lanes. It has no automatic expiry.
+The conductor records the Job and Pod UIDs before it grants write access to one Pod.
+
+Each builder restores the clean checkout and one compatible compiler cache into RAM.
+It fetches the requested commit and creates a separate Git worktree for patches.
+It compiles and creates repository metadata in that worktree and its RAM workspace.
+After checking the output, it copies candidate files into `exchange/` and verifies the copy.
+It saves a new generation with rsync and hard links for unchanged files.
+It switches `current` atomically, keeps the previous generation and writes the `complete` marker last.
+
+The conductor waits for terminal Job and Pod status. It checks the writer, output paths, sizes, hashes and package metadata before signing.
+The signed proof records the Kubernetes provider, both UIDs, run ID and bundle hash.
+Existing BuildKit records keep their initial proof format.
+Smoke-1, signing, Smoke-2 and image publication keep their existing order.
+
+### GitOps prerequisites
+
+Complete [GitOps #189](https://github.com/eliware/gitops-k8s/issues/189) before enabling scheduled package Jobs.
+
+- Create the `glusterfs-build` namespace and the `glusterfs-builder` `ServiceAccount`.
+- Grant the conductor create, get and delete access to Jobs and lane Leases in that namespace.
+- Allow the conductor to list Pods and read their logs.
+- Provide image pull access through the `ServiceAccount`. Keep API tokens and publication secrets outside builders.
+- Map `glusterfs-builds` to `/mnt/pvc/glusterfs-packaging/builds` and `glusterfs-build-exchange` to the existing `exchange/` directory.
+- Give UID and GID 10001 access to the lane directories and `exchange/` paths.
+- Write the exact lane ID to `.lane` inside each lane directory.
+- Use the `workspaces` subdirectory in `exchange/`. Verify shared Gluster visibility across workers before rollout.
+- Enforce the approved volumes, subpaths, images and `ServiceAccount` at admission. Deny unrelated claims, host paths and unapproved credentials.
+- Select Linux amd64 nodes with the worker label and no disk paging. Check that the mounts report `fuse.glusterfs`.
+- Confirm support for `podReplacementPolicy: Failed` and hard links in a lane.
+
+The builder mounts its lane at `/lane`. The Job mounts only its own input and output directories from `exchange/`.
+The builder checks both filesystems and verifies the bundle hash before it runs the packaging scripts.
+The conductor has no access to the six saved checkouts.
+
+One 2 GiB memory volume serves `/workspace`, `/tmp` and `/var/tmp`. The cache target is 512 MiB.
+Each builder requests two CPUs and 2 GiB of memory. The limits are four CPUs and 4 GiB.
+The Job deadline is one hour. Kubernetes retries are disabled.
+
+### Verification and rollback
+
+Run `bash scripts/verify-package-jobs.sh 27.0.6` with the three matching local builder images.
+The offline fixture compiles a small C file and creates RPM and DEB packages.
+It checks cache hits, unchanged files and interruptions on both sides of the generation change.
+Use `npm run verify:contexts` to check real launchers and missing imports without compilation.
+
+After rollout approval, run three concurrent cold builds on distinct nodes.
+Measure all six lanes and repeat real compilation on different workers.
+Record elapsed time, cache hits, rsync bytes, peak workspace usage and peak memory.
+Measure checkpoint skips separately. Check ARC holders and exclusions before and after package and image builds.
+
+If a writer may remain active, stop retries. Preserve its Lease, Job, `exchange/` data and checkpoints.
+Confirm termination on the node before removing any lock. Match the Job and Pod UIDs against the checkpoint.
+For operator recovery, include the exact checkpoint `job` object in the [recovery record](#package-recovery).
+If a generation fails verification, restore the previous verified pointer only after all writers stop.
+
+Before rollback, reconcile incomplete publication. Complete or quarantine Kubernetes requests.
+Keep the new proofs with their candidates. Older conductors cannot use Kubernetes proofs.
+Restore the previous conductor and compatible checkpoints through GitOps only after approval.
 
 ## Required runtime
 
@@ -74,9 +137,9 @@ Do not grant the conductor permission to create, patch, or delete shared worker 
 Set `CONDUCTOR_BUILD_WORKERS_CONFIG_FILE` to a JSON file with each worker endpoint, Lease, retry limit, TLS server name, and certificate paths.
 Attach worker certificates to the conductor as read-only files.
 
-Run one direct BuildKit build for each changed package lane.
+Run a [package Job](#package-jobs) for each changed package lane.
 Give each request a separate context and empty output directory.
-Reserve one shared BuildKit worker through its existing Kubernetes Lease.
+For each image build, reserve one shared BuildKit worker through its existing Kubernetes Lease.
 Use PUT with the current `resourceVersion` for every worker Lease update.
 Preserve each worker Lease UID and unrelated metadata.
 
@@ -121,7 +184,7 @@ Do not provide smoke Jobs with signing keys, production storage, or live checkou
 
 The repository contains the conductor image, its versioned release workflow, separate webhook reporting, root validation, and staging push with direct live pull.
 The conductor image uses the shared `centos10-node26:latest` base and runs as UID 10001.
-The scheduled conductor builds package lanes directly through reserved remote BuildKit workers.
+The conductor creates package Jobs in the `glusterfs-build` namespace.
 The conductor validates candidate identity, output paths, file limits, and hashes before promotion.
 
 The conductor holds a Kubernetes Lease and cancels an active BuildKit client when authority expires.
@@ -133,7 +196,7 @@ The Job reads that copy at `/repo`.
 Smoke-3 tests the runtime image by digest in a separate Job before GHCR publication.
 Outside Kubernetes, both checks use the local container runtime.
 
-Scheduled package and image builds use reserved remote BuildKit workers.
+Only image builds reserve remote BuildKit workers.
 Image builds export OCI archives and use Skopeo for private GHCR staging and release publication.
 Smoke-3 receives the staged image by immutable digest and runs in a restricted Kubernetes Job.
 Local commands keep the Docker Engine image pipeline and separate smoke checks.
@@ -200,7 +263,7 @@ The index and final manifest include historical package directories through rela
 ## BuildKit worker exclusions
 
 After a failed export, the conductor releases the worker if it knows that the build stopped.
-It removes unverified package output when termination remains uncertain.
+The conductor keeps uncertain package Jobs and their lane locks for recovery.
 For an image export, it preserves the incomplete archive if termination remains uncertain.
 An incomplete archive does not prove success.
 Read the [publication recovery guide](recovery.md) before you retry.
@@ -269,7 +332,7 @@ The conductor records failed requests in `package_failures` after the worker sto
 A new build uses a new request ID and the current conductor revision.
 The `--force` option cannot resolve an uncertain request.
 
-For a failed lane with a pending build, inspect the worker, its Lease and the build logs.
+For a failed lane with a pending build, inspect the Job, Pod, lane Lease and build logs.
 Verify that the build stopped and that publication did not start.
 Check the candidate directory, staging history and live history.
 If records conflict or remain incomplete, keep the request pending.

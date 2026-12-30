@@ -5,8 +5,11 @@ directives:
     dos:
       - Pin the `buildctl` client in the conductor image.
       - Resolve the approved builder digest independently of workflow filenames.
-      - Use remote BuildKit with a separate context and empty output directory for each build
-        request.
+      - Run package builds in isolated Kubernetes Jobs and image builds on remote BuildKit.
+      - Give each request a separate context and empty output directory.
+      - Link each package request to one Job and one Pod before permitting writes.
+      - Verify Gluster mounts before restoring the checkout and compiler cache into RAM.
+      - Update both verified trees atomically and preserve the prior generation.
       - Include only required files in each context.
       - Preserve the package arguments and output layout of
         `containers/workflow-package-build.Dockerfile`.

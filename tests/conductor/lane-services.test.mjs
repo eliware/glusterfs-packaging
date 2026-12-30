@@ -36,7 +36,7 @@ test("provides the collaborators required by conductor lanes", () => {
     "createKubernetesClient",
     "runKubernetesSmokeJob",
     "createPackageSmokeRunner",
-    "runPackageBuildKit",
+    "runPackageJob",
     "createPackageBuildContext",
     "runBuildctl",
     "writeCandidateManifest",

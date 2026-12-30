@@ -16,6 +16,7 @@ export default function createPackageWorkflowCheckpoints({
         attempt: pending.attempt,
         conductor_revision: pending.conductorRevision,
         builder_image: pending.builderImage,
+        job: pending.job,
         lane_id: lane.id,
         channel: lane.channel,
         source_ref: lane.sourceRef,

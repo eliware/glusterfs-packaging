@@ -1,14 +1,14 @@
 import { test, expect, jest } from "@jest/globals";
 import read from "../../../src/conductor/package/read-candidate.mjs";
 import { createInput, lane } from "../../../test-fixtures/conductor/package-buildkit.mjs";
-import build from "../../../src/conductor/run/package/buildkit.mjs";
+import build from "../../../src/conductor/run/package/job.mjs";
 
 test("compares signed proof with the saved build and current conductor", async () => {
   const result = await build(createInput());
   const options = {
     lane,
     candidate: "/work",
-    pendingPackage: { build: result },
+    pendingPackage: { candidate_run_id: "555", build: result },
     verifyBuildProof: jest.fn(),
     env: () => result.conductor_revision,
     readFile: async (file) => JSON.stringify(file.endsWith("proof.json") ? result.build : result),
@@ -16,7 +16,7 @@ test("compares signed proof with the saved build and current conductor", async (
   await expect(read(options)).resolves.toMatchObject({ request_id: "123", attempt: 1 });
   for (const changes of [
     { env: () => "e".repeat(40) },
-    { pendingPackage: { build: result, request_id: "999" } },
+    { pendingPackage: { candidate_run_id: "555", build: result, request_id: "999" } },
     { lane: { ...lane, packageVersion: "other" } },
     { pendingPackage: { build: { ...result, build: {} } } },
   ]) {

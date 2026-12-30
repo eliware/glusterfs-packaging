@@ -142,7 +142,7 @@ test("binds each lane to its configured builder image", async () => {
   ]);
 });
 
-test("passes the resolved Node runtime by digest to buildctl for Debian stable", async () => {
+test("passes the resolved Node runtime by digest to the Debian Job without reserving BuildKit", async () => {
   const settings = {
     CONDUCTOR_LANES: "debian-stable",
     CONDUCTOR_SOURCE_REVISION: commit,
@@ -168,14 +168,27 @@ test("passes the resolved Node runtime by digest to buildctl for Debian stable",
     }),
   );
   const fixture = createInput();
-  const run = jest.fn().mockRejectedValue(new Error("intercepted buildctl"));
+  const run = jest.fn();
+  const request = jest.fn(async (url, { body }) => {
+    if (url.endsWith("/jobs")) {
+      expect(body.spec.template.spec.initContainers[0].image).toBe(
+        "ghcr.io/eliware/centos10-node26@" + packageNodeRuntimeDigest,
+      );
+      expect(body.spec.template.spec.containers[0].image).toBe(settings.DEBIAN_BUILDER_IMAGE);
+      throw new Error("intercepted package Job");
+    }
+    return { metadata: { uid: "lease" }, spec: { holderIdentity: "package-123-1" } };
+  });
   const { laneContext } = createLaneExecution({
     options: { dryRun: false, config: { skipPublication: true } },
     runContext: { runId: "555", previous: {} },
     resolvedInputs,
-    runtime: { log: jest.fn() },
+    runtime: { log: jest.fn(), signal: new AbortController().signal, verifyAuthority: jest.fn() },
     dependencies: {
       env,
+      buildWorkerRequest: request,
+      readFile: fixture.readFile,
+      writeFile: fixture.writeFile,
       run,
       mkdir: fixture.mkdir,
       rm: fixture.rm,
@@ -191,12 +204,7 @@ test("passes the resolved Node runtime by digest to buildctl for Debian stable",
   });
   await expect(
     laneContext.buildLocalPackage(resolvedInputs.lanes[0], fixture.fields),
-  ).rejects.toThrow("intercepted buildctl");
-  expect(run).toHaveBeenCalledWith(
-    "buildctl",
-    expect.arrayContaining([
-      `build-arg:NODE_RUNTIME_IMAGE=ghcr.io/eliware/centos10-node26@${packageNodeRuntimeDigest}`,
-    ]),
-    expect.any(Object),
-  );
+  ).rejects.toThrow("intercepted package Job");
+  expect(run.mock.calls.map(([command]) => command)).toEqual(["tar"]);
+  expect(fixture.reserveBuildWorker).not.toHaveBeenCalled();
 });

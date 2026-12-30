@@ -6,6 +6,17 @@
 
 - Update the package version and container reference to 27.0.13.
 - Update the migration test to check for version 27.0.13 in the error message for newer metadata.
+- Move scheduled RPM and DEB builds to [Kubernetes Jobs](docs/PIPELINE.md#package-jobs). Keep BuildKit for container images.
+- Restore six separate checkouts and compiler caches into RAM. Save verified changes together and keep the previous generation for recovery.
+- Link each package request to one Job and Pod. Check the export before signing and preserve historical BuildKit proofs.
+
+### Migration
+
+- Prepare the dedicated namespace, permissions, storage and lane markers before rollout. Follow the [rollback guide](docs/PIPELINE.md#verification-and-rollback).
+
+### Added
+
+- Add offline checks for compiler cache hits and interrupted workspace updates.
 
 ## 27.0.12 — 2026-12-30
 

@@ -71,7 +71,7 @@ export default async function completeLanePackage({
     const recovered =
       candidate &&
       checkpoint.package_candidate?.status === "smoke2-passed" &&
-      result.build?.provider === "buildkit";
+      ["buildkit", "kubernetes"].includes(result.build?.provider);
     if (!recovered) {
       smoke = mergePackageValidation(smoke, smoke2);
       validationFile = validationFile || path.join(smokeWorkspace, "validation.json");

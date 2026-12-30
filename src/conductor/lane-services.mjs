@@ -31,7 +31,7 @@ import { default as imageTargetsForLane } from "../lane-config/image-targets.mjs
 import createKubernetesClient from "./kubernetes/client.mjs";
 import runKubernetesSmokeJob from "./kubernetes/run-smoke-job.mjs";
 import createPackageSmokeRunner from "./package-smoke-runner.mjs";
-import runPackageBuildKit from "./run/package/buildkit.mjs";
+import runPackageJob from "./run/package/job.mjs";
 import createPackageBuildContext from "./package/build-context.mjs";
 import runBuildctl from "./workers/buildctl.mjs";
 import writeCandidateManifest from "../candidate-readiness/write.mjs";
@@ -73,7 +73,7 @@ export default function createLaneServices() {
     createKubernetesClient,
     runKubernetesSmokeJob,
     createPackageSmokeRunner,
-    runPackageBuildKit,
+    runPackageJob,
     createPackageBuildContext,
     runBuildctl,
     writeCandidateManifest,

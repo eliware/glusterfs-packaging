@@ -6,7 +6,7 @@ Use Node.js 26 or later and npm. Run `npm ci` before repository checks.
 Run `npm test` to check lint, formatting, dependencies, packaging, and tests.
 
 Use Docker Engine only for local image builds and isolated container smoke checks.
-Scheduled package and image builds use remote BuildKit workers.
+Scheduled builds use [Kubernetes Jobs for packages](PIPELINE.md#package-jobs) and remote BuildKit workers for images.
 
 ## Scheduled operations
 

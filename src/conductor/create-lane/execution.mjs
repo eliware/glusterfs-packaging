@@ -1,3 +1,6 @@
+import { lstat } from "node:fs/promises";
+import createQueue from "../package/jobs/queue.mjs";
+import dispatch from "../package/jobs/execute.mjs";
 import createLaneServices from "../lane-services.mjs";
 import createPackageWorkflowCheckpoints from "../package/workflow-checkpoints.mjs";
 
@@ -74,39 +77,25 @@ export default function createLaneExecution({
     writeImage: services.writeImageProvenance,
     writeImageFailure: services.writeImageFailureProvenance,
   });
+  const schedule = createQueue();
   const buildLocalPackage = async (lane, fields, pendingBuild) => {
     if (options.dryRun) return { dry_run: true };
     await runtime.verifyAuthority?.();
-    const result = await services.runPackageBuildKit({
+    const result = await services.runPackageJob({
+      ...services,
       lane,
       fields,
       sourceRoot: services.repoRoot,
       nodeRuntimeImage: resolvedInputs.packageNodeRuntimeImage,
       nodeRuntimeDigest: resolvedInputs.packageNodeRuntimeDigest,
-      env: services.env,
-      createRequestId: services.createRequestId,
       pendingBuild,
-      reserveBuildWorker,
-      createBuildContext: (input) =>
-        services.createPackageBuildContext({
-          ...input,
-          mkdir: services.mkdir,
-          cp: services.cp,
-          rm: services.rm,
-          exists: services.exists,
-        }),
-      runBuildctl: services.runBuildctl,
-      signBuildProof: services.signBuildProof,
-      verifyBuildProof: services.verifyBuildProof,
-      run: services.run,
-      mkdir: services.mkdir,
-      readdir: services.readdir,
-      stat: services.stat,
-      rm: services.rm,
-      writeFile: services.writeFile,
-      readFile: services.readFile,
-      exists: services.exists,
-      rename: services.rename,
+      createBuildContext: (input) => services.createPackageBuildContext({ ...services, ...input }),
+      dispatch,
+      schedule,
+      inspect: lstat,
+      request: dependencies.buildWorkerRequest,
+      signal: runtime.signal,
+      verifyAuthority: runtime.verifyAuthority,
       refreshCandidateManifest: services.writeCandidateManifest,
       ...packageBuildCheckpoints(lane),
       runSmokePackage: services.createPackageSmokeRunner({

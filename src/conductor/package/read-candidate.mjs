@@ -38,7 +38,9 @@ export default async function readCandidate({
   const proof = JSON.parse(await readFile(path.join(candidate, "build-proof.json"), "utf8"));
   const revision = env("CONDUCTOR_SOURCE_REVISION", "");
   if (
-    proof.provider !== "buildkit" ||
+    !["buildkit", "kubernetes"].includes(proof.provider) ||
+    (proof.provider === "kubernetes" &&
+      proof.inputs.job.run_id !== pendingPackage.candidate_run_id) ||
     !isDeepStrictEqual(proof, result.build) ||
     !isDeepStrictEqual(proof, saved.build) ||
     !/^[a-f0-9]{40}$/.test(revision) ||

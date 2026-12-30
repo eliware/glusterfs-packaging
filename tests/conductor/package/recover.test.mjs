@@ -2,7 +2,7 @@ import { test, expect, jest } from "@jest/globals";
 import recover from "../../../src/conductor/package/recover.mjs";
 import prepare from "../../../src/conductor/prepare-lane/package.mjs";
 import checkpoints from "../../../src/conductor/package/workflow-checkpoints.mjs";
-import build from "../../../src/conductor/run/package/buildkit.mjs";
+import build from "../../../src/conductor/run/package/job.mjs";
 import { lane, createInput } from "../../../test-fixtures/conductor/package-buildkit.mjs";
 const pending = {
   status: "package-build-pending",
@@ -95,7 +95,7 @@ test("archives confirmed build and signing failures across revisions", async () 
     stageCheckpoints: stages,
     save: async (_, value) => stages.set(lane.id, value),
   });
-  for (const step of ["runBuildctl", "signBuildProof", "reserveBuildWorker", "runSmokePackage"]) {
+  for (const step of ["dispatch", "signBuildProof", "runSmokePackage"]) {
     const input = createInput({
       ...callbacks,
       [step]:
@@ -133,7 +133,7 @@ test("archives confirmed build and signing failures across revisions", async () 
 test("keeps uncertain work and candidate evidence", async () => {
   for (const change of [
     {
-      runBuildctl: async () => {
+      dispatch: async () => {
         throw new Error("unknown");
       },
     },
@@ -148,4 +148,25 @@ test("keeps uncertain work and candidate evidence", async () => {
     await expect(build(createInput({ ...change, recordFailedBuild }))).rejects.toThrow();
     expect(recordFailedBuild).not.toHaveBeenCalled();
   }
+});
+
+test("requires exact writer evidence after a restart", async () => {
+  const job = {
+    job_uid: "original",
+    pod_uid: "first",
+    run_id: "555",
+    bundle_sha256: "f".repeat(64),
+  };
+  const input = {
+    ...options,
+    checkpoint: { ...checkpoint, package_candidate: { ...pending, job } },
+  };
+  for (const other of [undefined, { ...job, pod_uid: "replacement" }, { ...job, job_uid: "new" }]) {
+    await expect(
+      recover({ ...input, readFile: async () => JSON.stringify({ ...evidence, job: other }) }),
+    ).rejects.toThrow("termination");
+  }
+  await expect(
+    recover({ ...input, readFile: async () => JSON.stringify({ ...evidence, job }) }),
+  ).resolves.toMatchObject({ package_candidate: null });
 });

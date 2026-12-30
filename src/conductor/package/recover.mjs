@@ -1,3 +1,4 @@
+import { isDeepStrictEqual } from "node:util";
 import path from "node:path";
 
 export default async function recoverPending({
@@ -49,6 +50,7 @@ export default async function recoverPending({
     "conductor_revision",
   ];
   if (
+    !isDeepStrictEqual(proof.job, pending.job) ||
     proof.worker_terminated !== true ||
     proof.publication_started !== false ||
     proof.status !== "failed" ||

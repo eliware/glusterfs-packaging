@@ -4,7 +4,11 @@
 
 ### Changed
 
-- Update the package version and container reference to 27.0.12. The package build fix from 27.0.11 remains unchanged.
+- Update the package version and container reference to 27.0.12. Version 27.0.11 introduced the fix for missing log sanitizers in package builds.
+- Separate local build settings, metadata migration loading and RPM smoke results from workflow coordination.
+- Isolate image log redaction and hashing, package snapshot checks and final repository checks. The existing verification rules apply.
+- Document [local settings](docs/usage.md#configure-a-local-package-candidate), [worker cleanup](docs/PIPELINE.md#buildkit-worker-exclusions) and [publication recovery](docs/recovery.md#check-a-failed-publication).
+- Expand tests for Ubuntu settings, migration paths and signature failures.
 - Update the indirect development dependency `electron-to-chromium` from 1.5.515 to 1.5.516.
 
 ## 27.0.11 — 2026-12-30

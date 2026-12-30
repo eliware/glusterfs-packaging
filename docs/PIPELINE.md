@@ -199,6 +199,12 @@ The index and final manifest include historical package directories through rela
 
 ## BuildKit worker exclusions
 
+After a failed export, the conductor releases the worker if it knows that the build stopped.
+It removes unverified package output when termination remains uncertain.
+For an image export, it preserves the incomplete archive if termination remains uncertain.
+An incomplete archive does not prove success.
+Read the [publication recovery guide](recovery.md) before you retry.
+
 The conductor excludes a worker when an interrupted BuildKit command leaves termination uncertain.
 It records the exclusion with a conditional PUT on the existing worker Lease.
 The worker Lease keeps that exclusion after its holder stops renewing.

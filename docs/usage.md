@@ -20,6 +20,28 @@ Set `CONDUCTOR_DISCORD_WEBHOOK` to a comma-delimited list of webhook URLs. The c
 
 Keep signing keys, webhook secrets, registry credentials, and deployment settings outside Git. Use operator-managed secret stores for credentials.
 
+## Configure a local package candidate
+
+Use `bin/build-local-package-candidate.mjs` only with disposable local storage and a container runtime.
+The launcher builds one candidate and runs Smoke-1. It does not publish the candidate.
+
+1. Set `CANDIDATE_DIR` and `WORKSPACE_DIR` to separate writable directories.
+2. Set `CONDUCTOR_RUN_ID`, `SOURCE_REF` and `SOURCE_COMMIT` for the build.
+3. Set `CHANNEL` to `stable` or `rolling`.
+4. Set `GLUSTER_VERSION` and `PACKAGE_VERSION` for the target.
+5. Select one of these targets.
+
+- For EL10, set `PACKAGE_FORMAT=rpm` and `TARGET_OS=epel10`.
+- For Debian, set `PACKAGE_FORMAT=deb`, `TARGET_OS=debian` and `DEB_SUITE=bookworm`.
+- For Ubuntu, set `PACKAGE_FORMAT=deb`, `TARGET_OS=ubuntu` and `DEB_SUITE=noble`.
+
+The launcher selects the matching file under `config/`. Changing `DEB_SUITE` alone does not select a different configuration.
+`CONTAINER_RUNTIME` defaults to `docker`. The launcher forwards a nonempty `JOBS` value to the builder.
+The smoke container uses `SMOKE_NETWORK` or defaults to `none`. If the test needs a network, use an isolated internal network.
+
+Run `node bin/build-local-package-candidate.mjs` from the project root.
+Check `validation.json` and `result.json` in `CANDIDATE_DIR` before you use the candidate.
+
 ## Inspect a release
 
 Run a dry run to read inputs and report planned work:

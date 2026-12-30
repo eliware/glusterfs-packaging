@@ -19,6 +19,23 @@ If proof conflicts or a registry write remains uncertain, stop before you copy t
 Use [image recovery](PIPELINE.md#image-recovery) for pending requests.
 Do not use `--force` to repeat completed writes.
 
+## Check a failed publication
+
+The conductor verifies the build proof in a temporary snapshot before it stages package files.
+For RPM, it verifies the checksum and repository signatures. It removes signatures from temporary package copies to compare sizes and hashes with the build outputs.
+For DEB, it verifies the detached signature and compares the signed InRelease content with Release.
+
+If a snapshot check fails, preserve the initial candidate and its signed proof.
+Do not replace the proof or modify the packages to force a match.
+
+After signing, the conductor verifies the manifest signature, generation, catalog hash and index hash.
+It compares indexed files and directories with the publication tree. It follows approved links to historical generations.
+It checks file sizes and hashes against both the index and the manifest.
+
+If the final check fails, compare staging with the remote branch before you retry.
+A valid signature alone does not prove that the index covers every file.
+If a push succeeded, check both Git checkouts before you repeat any publication step.
+
 ## Maintain both Git checkouts
 
 Set `PUBLISH_ROOT` and `GLUSTER_REPOSITORY_ROOT` to the same staging checkout.

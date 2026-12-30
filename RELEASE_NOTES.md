@@ -1,5 +1,12 @@
 # Release Notes
 
+## 27.0.13 — 2026-12-30
+
+### Changed
+
+- Update the package version and container reference to 27.0.13.
+- Update the migration test to check for version 27.0.13 in the error message for newer metadata.
+
 ## 27.0.12 — 2026-12-30
 
 ### Changed

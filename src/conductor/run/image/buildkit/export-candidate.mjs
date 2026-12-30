@@ -16,7 +16,7 @@ export default async function exportImageCandidate({
   run,
   rm,
 }) {
-  const source = `oci-archive:${output}:latest`;
+  const source = `oci-archive:${output}`;
   const labels = expectedImageLabels({ lane, distribution, fields });
   const buildArgs = createImageBuildArguments({ lane, distribution, fields });
   const result = await exportOciImage({

@@ -1,3 +1,4 @@
+import { PassThrough } from "node:stream";
 import { EventEmitter } from "node:events";
 import { afterEach, test, expect, jest } from "@jest/globals";
 
@@ -119,7 +120,7 @@ test("captures streamed output and writes it to the process streams", async () =
   const result = run("stream-tool", ["--watch"], { stream: true });
   child.stdout.emit("data", "out\n");
   child.stderr.emit("data", "warn\n");
-  child.emit("exit", 0, null);
+  child.emit("close", 0, null);
   await expect(result).resolves.toEqual({ stdout: "out\n", stderr: "warn\n" });
   expect(stdout).toHaveBeenCalledWith("out\n");
   expect(stderr).toHaveBeenCalledWith("warn\n");
@@ -127,7 +128,10 @@ test("captures streamed output and writes it to the process streams", async () =
 
 test("streams silently to a log and omits captured output", async () => {
   const child = createChild();
-  const logStream = { write: jest.fn(), end: jest.fn((finish) => finish()) };
+  const logStream = new PassThrough();
+  logStream.resume();
+  jest.spyOn(logStream, "write");
+  jest.spyOn(logStream, "end");
   spawn.mockReturnValueOnce(child);
   createWriteStream.mockReturnValueOnce(logStream);
   const stdout = jest.spyOn(process.stdout, "write").mockImplementation(() => true);
@@ -138,9 +142,11 @@ test("streams silently to a log and omits captured output", async () => {
     silent: true,
     captureStream: false,
   });
+  logStream.emit("open");
+  await new Promise((resolve) => process.nextTick(resolve));
   child.stdout.emit("data", "out");
   child.stderr.emit("data", "warn");
-  child.emit("exit", 0, null);
+  child.emit("close", 0, null);
   await expect(result).resolves.toEqual({ stdout: "", stderr: "" });
   expect(logStream.write).toHaveBeenNthCalledWith(1, "out");
   expect(logStream.write).toHaveBeenNthCalledWith(2, "warn");
@@ -159,7 +165,7 @@ test("passes cancellation signals to streamed child processes", async () => {
     [],
     expect.objectContaining({ signal: controller.signal }),
   );
-  child.emit("exit", 0, null);
+  child.emit("close", 0, null);
   await expect(result).resolves.toEqual({ stdout: "", stderr: "" });
 });
 
@@ -168,7 +174,7 @@ test("rejects streamed command failures with captured stderr", async () => {
   spawn.mockReturnValueOnce(child);
   const result = run("stream-tool", [], { stream: true, silent: true });
   child.stderr.emit("data", " failed \n");
-  child.emit("exit", 2, null);
+  child.emit("close", 2, null);
   await expect(result).rejects.toMatchObject({
     message: "stream-tool exited with 2: failed",
     code: 2,
@@ -181,7 +187,7 @@ test("uses the signal when a streamed command exits without a code", async () =>
   const child = createChild();
   spawn.mockReturnValueOnce(child);
   const result = run("stream-tool", [], { stream: true, silent: true });
-  child.emit("exit", null, "SIGTERM");
+  child.emit("close", null, "SIGTERM");
   await expect(result).rejects.toMatchObject({ message: "stream-tool exited with SIGTERM" });
 });
 
@@ -195,11 +201,45 @@ test("rejects when the streamed process cannot start", async () => {
 
 test("closes the log when a streamed process cannot start", async () => {
   const child = createChild();
-  const log = { end: jest.fn((finish) => finish()) };
+  const log = new PassThrough();
+  log.resume();
+  jest.spyOn(log, "end");
   spawn.mockReturnValueOnce(child);
   createWriteStream.mockReturnValueOnce(log);
   const result = run("missing-tool", [], { stream: true, logFile: "/log" });
+  log.emit("open");
+  await new Promise((resolve) => process.nextTick(resolve));
   child.emit("error", new Error("spawn failed"));
   await expect(result).rejects.toThrow("spawn failed");
   expect(log.end).toHaveBeenCalled();
+});
+
+test("returns the Skopeo diagnostic without secrets in errors or traces", async () => {
+  const stderr = "no descriptor found token=private";
+  execFileAsync.mockRejectedValueOnce(Object.assign(new Error("command failed"), { stderr }));
+  await expect(run("skopeo")).rejects.toThrow("no descriptor found token=[REDACTED]");
+  expect(JSON.stringify(trace.mock.calls)).not.toContain("private");
+  execFileAsync.mockRejectedValueOnce(new Error("missing tool"));
+  await expect(run("skopeo")).rejects.toThrow("missing tool");
+});
+test("rejects log open failures before spawning the client", async () => {
+  const log = new PassThrough();
+  createWriteStream.mockReturnValueOnce(log);
+  const task = run("tool", [], { stream: true, logFile: "log" });
+  log.emit("error", new Error("blocked"));
+  await expect(task).rejects.toMatchObject({ logOpenFailed: true });
+  expect(spawn).not.toHaveBeenCalled();
+});
+test("reports a failed log after the client closes", async () => {
+  const log = new PassThrough();
+  const child = createChild();
+  spawn.mockReturnValueOnce(child);
+  createWriteStream.mockReturnValueOnce(log);
+  const task = run("tool", [], { stream: true, logFile: "log", silent: true });
+  log.emit("open");
+  await new Promise((resolve) => process.nextTick(resolve));
+  log.destroy(new Error("full"));
+  child.stdout.emit("data", "more");
+  child.emit("close", 0, null);
+  await expect(task).rejects.toThrow("full");
 });

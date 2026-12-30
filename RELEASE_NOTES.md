@@ -1,5 +1,13 @@
 # Release Notes
 
+## 27.0.9 — 2026-12-30
+
+### Fixed
+
+- Create image log directories during recovery and report log failures without crashing the conductor.
+- Preserve unfinished exports when BuildKit might write to them.
+- Use the unnamed OCI archive for inspection, smoke staging and publication. Keep sanitized Skopeo diagnostics.
+
 ## 27.0.8 — 2026-12-30
 
 ### Fixed

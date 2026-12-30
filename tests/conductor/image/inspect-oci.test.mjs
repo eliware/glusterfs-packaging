@@ -13,25 +13,20 @@ test("inspects an OCI image digest and platform", async () => {
   }));
   await expect(
     inspectOciImage({
-      image: "oci-archive:/tmp/image.tar:latest",
+      image: "oci-archive:/tmp/image.tar",
       expectedLabels: { revision: "checked" },
       run,
     }),
   ).resolves.toMatchObject({ digest: `sha256:${"a".repeat(64)}`, platform: "linux/amd64" });
   expect(run).toHaveBeenCalledWith(
     "skopeo",
-    [
-      "inspect",
-      "--format",
-      "{{.Digest}} {{.Os}}/{{.Architecture}}",
-      "oci-archive:/tmp/image.tar:latest",
-    ],
+    ["inspect", "--format", "{{.Digest}} {{.Os}}/{{.Architecture}}", "oci-archive:/tmp/image.tar"],
     { capture: true },
   );
   expect(run).toHaveBeenNthCalledWith(
     2,
     "skopeo",
-    ["inspect", "--config", "oci-archive:/tmp/image.tar:latest"],
+    ["inspect", "--config", "oci-archive:/tmp/image.tar"],
     { capture: true },
   );
 });
@@ -100,4 +95,13 @@ test("validates auth options, references, digests, and platform", async () => {
       }),
     }),
   ).rejects.toThrow("config must use");
+});
+
+test("preserves a config command failure without printing invalid JSON", async () => {
+  const image = "oci-archive:/tmp/export.tar";
+  const run = async (_, args) => {
+    if (args.includes("--config")) throw new Error("no descriptor found");
+    return { stdout: "sha256:" + "c".repeat(64) + " linux/amd64" };
+  };
+  await expect(inspectOciImage({ image, run })).rejects.toThrow("no descriptor found");
 });

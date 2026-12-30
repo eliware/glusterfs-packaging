@@ -12,11 +12,12 @@ export default async function inspectOciImage({ image, authFile, expectedLabels,
   const configArgs = ["inspect"];
   if (authFile) configArgs.push("--authfile", authFile);
   configArgs.push("--config", image);
+  const { stdout } = await run("skopeo", configArgs, { capture: true });
   let config;
   try {
-    config = JSON.parse((await run("skopeo", configArgs, { capture: true })).stdout);
-  } catch (error) {
-    throw new Error("OCI image config could not be inspected", { cause: error });
+    config = JSON.parse(stdout);
+  } catch {
+    throw new Error("OCI image config could not be inspected");
   }
   const labels = config?.config?.Labels || {};
   if (config?.os !== "linux" || config?.architecture !== "amd64")

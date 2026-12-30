@@ -3,7 +3,7 @@ import publishOciImage from "../../../src/conductor/image/publish-oci.mjs";
 
 const digest = `sha256:${"a".repeat(64)}`;
 const inspected = `${digest} linux/amd64`;
-const source = "oci-archive:/tmp/image.tar:latest";
+const source = "oci-archive:/tmp/image.tar";
 const destination = "ghcr.io/eliware/gluster:27.0.0";
 const runSequence = ({
   copyError,

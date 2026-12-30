@@ -31,14 +31,20 @@ export default async function publishOciImage({
     if (copyError)
       throw new AggregateError(
         [copyError, inspectError],
-        "image publication could not be reconciled",
+        "image publication could not be reconciled: " +
+          copyError.message +
+          " " +
+          inspectError.message,
       );
     throw inspectError;
   }
   if (published.digest !== sourceImage.digest || published.platform !== sourceImage.platform) {
     const mismatch = new Error("published image does not match its OCI export");
     if (copyError)
-      throw new AggregateError([copyError, mismatch], "image publication result is uncertain");
+      throw new AggregateError(
+        [copyError, mismatch],
+        "image publication result is uncertain: " + copyError.message,
+      );
     throw mismatch;
   }
   return published.digest;

@@ -49,7 +49,7 @@ export default async function runLocalImageBuild({
     "image-build",
   );
   const kubernetes = Boolean(env("KUBERNETES_SERVICE_HOST", ""));
-  await mkdir(path.dirname(imageResultFile), { recursive: true });
+
   await status.update({
     state: "queued",
     percent: 0,
@@ -59,6 +59,7 @@ export default async function runLocalImageBuild({
   });
   log(`${lane.id}: image build starting`, `${distribution} ${image}`);
   try {
+    await mkdir(path.dirname(imageBuildLog), { recursive: true });
     await withLocalStageLock("image-build", async () => {
       await status.update({
         state: "in_progress",

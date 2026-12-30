@@ -22,7 +22,7 @@ const setup = (overrides = {}) => {
       namedContexts: [],
     },
     output: "/work/image.oci.tar",
-    source: "oci-archive:/work/image.oci.tar:latest",
+    source: "oci-archive:/work/image.oci.tar",
     buildArgs: ["VERSION=1"],
     logFile: "/work/build.log",
     expectedLabels: { revision: "abc" },
@@ -52,14 +52,14 @@ test("exports and verifies the OCI image before releasing its worker", async () 
   expect(input.rm).toHaveBeenCalledWith("/work/context", { recursive: true, force: true });
 });
 
-test("excludes a worker after an interrupted export and removes its incomplete output", async () => {
+test("excludes a worker after an interrupted export and preserves its incomplete output", async () => {
   const input = setup({
     runBuildctl: async () => {
       throw new Error("export failed");
     },
   });
   await expect(exportOciImage(input)).rejects.toThrow("export failed");
-  expect(input.rm).toHaveBeenCalledWith(input.output, { force: true });
+  expect(input.rm).not.toHaveBeenCalledWith(input.output, { force: true });
   expect(input.worker.exclude).toHaveBeenCalledWith(
     "request 1234567890124, lane debian-stable: BuildKit export termination is uncertain",
   );

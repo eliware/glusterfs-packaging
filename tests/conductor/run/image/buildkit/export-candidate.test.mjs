@@ -43,7 +43,7 @@ test("builds and exports a labeled candidate with the requested identity", async
     rm: jest.fn(),
   };
   const result = await exportImageCandidate(input);
-  expect(result.source).toBe("oci-archive:/image.oci.tar:latest");
+  expect(result.source).toBe("oci-archive:/image.oci.tar");
   expect(result.buildArgs).toContain("DEB_REPO_URL=https://repo/deb");
   expect(exportOciImage).toHaveBeenCalledWith(
     expect.objectContaining({

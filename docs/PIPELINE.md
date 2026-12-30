@@ -293,3 +293,15 @@ This repository maintains package builds, signed repositories, runtime images, a
 It does not manage infrastructure, credentials, schedules, deployments, cutover, backups, rollback, or VM retirement.
 Keep GitOps, ARC, cluster, and VM changes in their owning repositories or systems.
 Publication does not deploy an image.
+
+### Image build recovery
+
+The conductor creates the log directory when it reuses a package checkpoint.
+If a log fails during a build, the conductor excludes the worker and preserves the export.
+Verify that the worker stopped before you archive an uncertain export.
+The conductor checks the single image in each OCI archive without assuming a tag.
+If Skopeo reports multiple images, reject the archive. Check the exporter.
+
+Run `npm run verify:recovery -- IMAGE` with a local conductor image.
+The check uses Docker Buildx, tar and the image's Skopeo binary.
+It substitutes a local process for the remote worker and local directories for both registries.

@@ -196,7 +196,7 @@ test.each(imageTargets.flatMap((target) => invalidMutations.map((mutation) => [t
         proofDirectory: "/proof",
         proofFiles: { proofPath: "/proof/build.json", signaturePath: "/proof/build.json.asc" },
         validation,
-        source: "oci-archive:/image.oci.tar:latest",
+        source: "oci-archive:/image.oci.tar",
         sourceImage: { digest: candidate.digest },
         labels: {},
         smokeEnvironment: {},

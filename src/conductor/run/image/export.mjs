@@ -48,7 +48,7 @@ export default async function exportOciImage({
         if (verified) await worker.release();
         else {
           try {
-            await rm(output, { force: true });
+            if (buildTerminated) await rm(output, { force: true });
           } finally {
             if (buildTerminated) await worker.release();
             else

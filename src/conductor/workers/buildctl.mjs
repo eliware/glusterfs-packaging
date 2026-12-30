@@ -90,7 +90,7 @@ export default async function runBuildctl({
       captureStream: false,
     });
   } catch (error) {
-    error.remoteBuildMayBeRunning = true;
+    error.remoteBuildMayBeRunning = !error.logOpenFailed;
     throw error;
   }
   try {

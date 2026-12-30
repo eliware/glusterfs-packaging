@@ -10,6 +10,11 @@
 - Restore six separate checkouts and compiler caches into RAM. Save verified changes together and keep the previous generation for recovery.
 - Link each package request to one Job and Pod. Check the export before signing and preserve historical BuildKit proofs.
 
+### Fixed
+
+- Make `npm run verify:provenance` check the supplied directory and report failures. The command previously returned success without checking the record.
+- Correct the package Job references and offline diagnostics in the operator guides.
+
 ### Migration
 
 - Prepare the dedicated namespace, permissions, storage and lane markers before rollout. Follow the [rollback guide](docs/PIPELINE.md#verification-and-rollback).

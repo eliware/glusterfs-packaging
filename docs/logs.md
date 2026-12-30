@@ -37,10 +37,10 @@ The conductor writes package records before package publication. It writes image
 
 Signing uses the configured release key. Keep private keys, passphrases, registry credentials, storage paths, and environment dumps out of records. Unsigned records require the explicit development override. Release publication requires signatures.
 
-Check a published provenance folder with:
+Run the verifier from the repository root. Replace the example path with the directory that contains the signed record.
 
 ```sh
-node bin/verify-provenance.mjs /path/to/provenance-directory
+npm run verify:provenance -- /path/to/provenance-directory
 ```
 
 The verifier fails when a file is missing or changed, a checksum differs, or a signature check fails.

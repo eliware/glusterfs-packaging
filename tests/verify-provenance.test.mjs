@@ -242,3 +242,15 @@ test("uses empty file lists and the default record label", async () => {
   await verifyProvenance(directory, { readFile, stat, realpath, run: jest.fn(), log });
   expect(log).toHaveBeenCalledWith("Verified provenance for record");
 });
+
+test("the npm validator propagates a failed provenance check", async () => {
+  const failure = new Error("invalid provenance");
+  const verify = jest.fn().mockRejectedValue(failure);
+  jest.unstable_mockModule("../src/verify-provenance.mjs", () => ({ default: verify }));
+  try {
+    await expect(import("../scripts/verify-provenance.mjs")).rejects.toBe(failure);
+    expect(verify).toHaveBeenCalledTimes(1);
+  } finally {
+    jest.unstable_unmockModule("../src/verify-provenance.mjs");
+  }
+});

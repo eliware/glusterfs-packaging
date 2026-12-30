@@ -34,7 +34,10 @@ Do not use `kubectl annotate` because it sends PATCH.
 ## Check a failed package build
 
 Read the lane build log under the configured workspace root.
-The conductor checks the candidate archive before it extracts package files.
+Check the Job and Pod identifiers against the `complete` file.
+The conductor verifies the exported files and their hashes before it accepts the candidate.
+If the writer might remain active, follow the [recovery steps](PIPELINE.md#verification-and-rollback).
+
 Smoke Jobs require a configured FUSE device resource and a selected disposable node.
 They run without privileged mode or privilege escalation. They use the `RuntimeDefault` seccomp profile.
 They drop all capabilities before adding `SYS_ADMIN` and `DAC_OVERRIDE`.

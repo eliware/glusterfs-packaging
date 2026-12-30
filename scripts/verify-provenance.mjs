@@ -1,1 +1,1 @@
-import "../src/verify-provenance.mjs";
+import "../bin/verify-provenance.mjs";

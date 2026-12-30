@@ -78,7 +78,9 @@ If the runtime forces termination, check the Lease and export state before a ret
 
 Run `npm run verify:contexts` with Node.js 26 from the repository root.
 The check creates new package and image directories for all six targets without checkpoints.
-Each package launcher loads its configuration and stops at the expected missing `SOURCE_COMMIT` check.
+The RAM launcher reports that it requires `SOURCE_COMMIT`.
+The RPM and DEB launchers load their configuration. Node.js then blocks writes and child processes with `ERR_ACCESS_DENIED`.
+
 The check loads the build modules before it removes the sanitizer from each temporary copy.
 Each launcher must then report `ERR_MODULE_NOT_FOUND` for that dependency.
 

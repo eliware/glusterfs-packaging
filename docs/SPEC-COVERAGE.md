@@ -90,7 +90,7 @@ Regression coverage:
 - `tests/conductor/kubernetes/lease.test.mjs`
 - `tests/conductor/kubernetes/lease/exclude.test.mjs`
 - `tests/conductor/kubernetes/renewal.test.mjs`
-- `tests/conductor/run/package/buildkit.test.mjs`
+- `tests/conductor/run/image/buildkit.test.mjs`
 - `tests/conductor/run/image/export.test.mjs`
 
 ## E-7001.6
@@ -98,14 +98,26 @@ Regression coverage:
 Implementation:
 
 - `Dockerfile`
-- `src/conductor/run/package/buildkit.mjs`
+- `src/conductor/run/package/job.mjs`
+- `src/conductor/package/jobs/execute.mjs`
+- `src/conductor/package/jobs/manifest.mjs`
+- `src/conductor/package/jobs/monitor.mjs`
+- `src/conductor/package/jobs/policy.mjs`
+- `src/conductor/package/jobs/queue.mjs`
 - `src/conductor/package/build-context.mjs`
 - `src/conductor/workers/buildctl.mjs`
+- `containers/package-job.sh`
+- `containers/save-workspace.sh`
 - `containers/workflow-package-build.Dockerfile`
 
 Regression coverage:
 
-- `tests/conductor/run/package/buildkit.test.mjs`
+- `tests/conductor/run/package/job.test.mjs`
+- `tests/conductor/package/jobs/execute.test.mjs`
+- `tests/conductor/package/jobs/manifest.test.mjs`
+- `tests/conductor/package/jobs/monitor.test.mjs`
+- `tests/conductor/package/jobs/policy.test.mjs`
+- `tests/conductor/package/jobs/queue.test.mjs`
 - `tests/conductor/package/build-context.test.mjs`
 - `tests/conductor/workers/buildctl.test.mjs`
 
@@ -279,7 +291,7 @@ Regression coverage:
 
 Implementation:
 
-- `src/conductor/run/package/buildkit.mjs`
+- `src/conductor/run/package/job.mjs`
 - `src/conductor/run/image/buildkit/identity.mjs`
 - `src/conductor/image/buildkit/complete.mjs`
 - `src/conductor/image/publish-oci.mjs`
@@ -295,7 +307,7 @@ Implementation:
 
 Regression coverage:
 
-- `tests/conductor/run/package/buildkit.test.mjs`
+- `tests/conductor/run/package/job.test.mjs`
 - `tests/conductor/run/image/buildkit/identity.test.mjs`
 - `tests/conductor/image/buildkit/complete.test.mjs`
 - `tests/conductor/image/publish-oci.test.mjs`

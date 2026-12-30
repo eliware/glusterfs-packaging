@@ -118,7 +118,7 @@ This repository does not deploy or change the Kubernetes CronJob or systemd runt
 
 Build the conductor image from the repository Dockerfile on `ghcr.io/eliware/centos10-node26:latest`.
 The Dockerfile includes the pinned BuildKit v0.35.2 `buildctl` client.
-Resolve `CONDUCTOR_NODE_RUNTIME_IMAGE` to a digest before each package build.
+Use the same Node.js digest for all package Jobs in a run.
 Use the matching `vMAJOR.MINOR.PATCH` image tag for conductor releases.
 Keep publication separate from deployment.
 

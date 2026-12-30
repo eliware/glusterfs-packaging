@@ -51,7 +51,7 @@ Prevent repeated full-suite runs during development.
 
 Image: ghcr.io/eliware/glusterfs-packaging
 
-Pull command: docker pull ghcr.io/eliware/glusterfs-packaging:v27.0.11
+Pull command: docker pull ghcr.io/eliware/glusterfs-packaging:v27.0.12
 
 Supported tags: vMAJOR.MINOR.PATCH
 

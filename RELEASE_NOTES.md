@@ -1,5 +1,12 @@
 # Release Notes
 
+## 27.0.12 — 2026-12-30
+
+### Changed
+
+- Update the package version and container reference to 27.0.12. The package build fix from 27.0.11 remains unchanged.
+- Update the indirect development dependency `electron-to-chromium` from 1.5.515 to 1.5.516.
+
 ## 27.0.11 — 2026-12-30
 
 ### Fixed

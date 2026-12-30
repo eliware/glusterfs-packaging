@@ -51,7 +51,7 @@ export default async function runPackageJob(options) {
   if (pendingBuild?.status === "package-build-pending")
     throw new Error("pending package build requires recovery");
   const requestId = createRequestId();
-  const attempt = 1;
+  const attempt = options.nextPackageAttempt?.() ?? 1;
   if (!/^\d+$/.test(requestId || "")) throw new Error("package build request ID must be decimal");
   const output = `${fields.candidate_dir}.build-${requestId}-${attempt}`;
 

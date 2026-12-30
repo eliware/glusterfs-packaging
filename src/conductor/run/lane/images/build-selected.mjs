@@ -28,6 +28,7 @@ export default async function runSelectedLaneImages({
   rm,
   readFile,
   writeFile,
+  verifyAuthority,
   signal,
   completeLaneImage,
   assertValidationRecord,
@@ -85,6 +86,7 @@ export default async function runSelectedLaneImages({
             rm,
             readFile,
             writeFile,
+            verifyAuthority,
             signal,
           }));
         }

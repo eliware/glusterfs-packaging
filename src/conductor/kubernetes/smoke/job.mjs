@@ -37,6 +37,7 @@ export default function createSmokeJob(input) {
   validateSmokeJobInput(input);
   const candidateSubPath = path.posix.join(workspacePvcSubPath, candidateRelative);
   const resultSubPath = path.posix.join(resultPvcSubPath, resultRelative);
+  const packageDir = stage === "smoke-2" ? "/repo" : "/candidate";
   const job = {
     apiVersion: "batch/v1",
     kind: "Job",
@@ -84,7 +85,7 @@ export default function createSmokeJob(input) {
               ...(args ? { args } : {}),
               env: [
                 { name: "PACKAGE_FORMAT", value: lane.format },
-                { name: "PACKAGE_DIR", value: "/candidate" },
+                { name: "PACKAGE_DIR", value: packageDir },
                 { name: "SMOKE_RESULT", value: "/result/validation.json" },
                 { name: "SMOKE_BRICK_ROOT", value: "/scratch/bricks" },
                 { name: "SMOKE_MOUNT_ROOT", value: "/scratch/mounts" },
@@ -123,7 +124,7 @@ export default function createSmokeJob(input) {
               volumeMounts: [
                 {
                   name: "candidate",
-                  mountPath: stage === "smoke-2" ? "/repo" : "/candidate",
+                  mountPath: packageDir,
                   readOnly: true,
                 },
                 { name: "result", mountPath: "/result" },

@@ -10,8 +10,10 @@ test.each(["epel10", "debian", "ubuntu"])(
     for (const channel of ["stable", "rolling"]) {
       const id = distribution + "-" + channel;
       const identity = "a".repeat(64);
+      const attempt = channel === "stable" ? 1 : 2;
       const job = manifest({
         ...args,
+        attempt,
         identity,
         lane: { id, distribution },
         fields: { ...args.fields, channel },
@@ -21,7 +23,7 @@ test.each(["epel10", "debian", "ubuntu"])(
         builder.env.filter((e) => e.value).map((e) => [e.name, e.value]),
       );
       Object.assign(env, { JOB_UID: "job", POD_UID: "pod" });
-      const root = "exchange/workspaces/456/package-123-1/";
+      const root = "exchange/workspaces/456/package-123-" + attempt + "/";
       const rows = [
         row("/lane", "builds/" + id),
         row("/input", root + "input"),
@@ -36,6 +38,10 @@ test.each(["epel10", "debian", "ubuntu"])(
       };
       expect(() => verify(files, env, true)).not.toThrow();
       expect(() => verify(files, env)).not.toThrow();
+      for (const value of ["0", "01", "1.2", "9007199254740992"])
+        expect(() => verify(files, { ...env, ATTEMPT: value })).toThrow(
+          "Invalid package Job identity",
+        );
       for (const key of [
         "LANE",
         "ATTEMPT",

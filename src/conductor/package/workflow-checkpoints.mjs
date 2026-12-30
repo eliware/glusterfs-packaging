@@ -1,3 +1,4 @@
+import nextAttempt from "./next-attempt.mjs";
 export default function createPackageWorkflowCheckpoints({
   lane,
   stageCheckpoints,
@@ -49,6 +50,7 @@ export default function createPackageWorkflowCheckpoints({
       },
     });
   return {
+    nextPackageAttempt: () => nextAttempt(lane, current()),
     recordPendingBuild: savePending,
     recordFailedBuild: async ({
       requestId,

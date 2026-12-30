@@ -90,13 +90,14 @@ test("archives confirmed build and signing failures across revisions", async () 
   const fail = async () => {
     throw Object.assign(new Error("failed"), { remoteBuildMayBeRunning: false });
   };
-  const stages = new Map();
-  const callbacks = checkpoints({
-    lane,
-    stageCheckpoints: stages,
-    save: async (_, value) => stages.set(lane.id, value),
-  });
   for (const step of ["dispatch", "signBuildProof", "runSmokePackage"]) {
+    const stages = new Map();
+    const callbacks = checkpoints({
+      lane,
+      stageCheckpoints: stages,
+      save: async (_, value) => stages.set(lane.id, value),
+    });
+
     const input = createInput({
       ...callbacks,
       [step]:
@@ -128,7 +129,16 @@ test("archives confirmed build and signing failures across revisions", async () 
       previousCheckpoint: state,
       buildLocalPackage: async () => build(next),
     });
-    expect(result.result).toMatchObject({ request_id: "456", conductor_revision: "d".repeat(40) });
+    expect(next.runSmokePackage).toHaveBeenCalledWith(
+      expect.objectContaining({ attempt: 2, requestId: "456" }),
+    );
+    expect(stages.get(lane.id).package_candidate.attempt).toBe(2);
+    expect(result.result).toMatchObject({
+      attempt: 2,
+      build: { attempt: 2 },
+      request_id: "456",
+      conductor_revision: "d".repeat(40),
+    });
   }
 });
 test("keeps uncertain work and candidate evidence", async () => {

@@ -119,3 +119,40 @@ test("records failed optional image work as a changed checkpoint", async () => {
   ]);
   expect(input.saveStageCheckpoint).toHaveBeenCalled();
 });
+
+test.each([true, false])(
+  "discards settled image results after Lease loss, success=%s",
+  async (success) => {
+    const target = { distribution: "debian", baseKey: "debian", repositoryName: "gluster-debian" };
+    const input = setup([target]);
+    let held = true;
+    input.verifyAuthority = async () => {
+      if (!held) throw new Error("lost authority");
+    };
+    input.runLocalImageBuild = async () => {
+      held = false;
+      if (!success) throw new Error("failed build");
+      return { imageResultFile: "late" };
+    };
+    await expect(runLaneImages(input)).rejects.toThrow("lost authority");
+    for (const fn of [
+      input.recordLaneImageResults,
+      input.completeLaneImage,
+      input.writeImageProvenance,
+      input.writeImageFailureProvenance,
+      input.saveStageCheckpoint,
+    ])
+      expect(fn).not.toHaveBeenCalled();
+  },
+);
+
+test("does not save a failure checkpoint for a lost worker", async () => {
+  const input = setup([
+    { distribution: "debian", baseKey: "debian", repositoryName: "gluster-debian" },
+  ]);
+  input.runLocalImageBuild.mockRejectedValue(
+    Object.assign(new Error("expired"), { workerAuthorityLost: true }),
+  );
+  await expect(runLaneImages(input)).rejects.toThrow("expired");
+  expect(input.recordLaneImageResults).not.toHaveBeenCalled();
+});

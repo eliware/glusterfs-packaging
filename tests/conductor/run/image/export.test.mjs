@@ -85,3 +85,16 @@ test("removes the context when worker reservation fails", async () => {
   await expect(exportOciImage(input)).rejects.toThrow("busy");
   expect(input.rm).toHaveBeenCalledWith("/work/context", { recursive: true, force: true });
 });
+
+test("marks a rejected worker verification as lost authority", async () => {
+  const input = setup();
+  input.worker.verify.mockRejectedValue(new Error("expired"));
+  await expect(exportOciImage(input)).rejects.toMatchObject({ workerAuthorityLost: true });
+  expect(input.worker.release).toHaveBeenCalled();
+});
+test("rejects an export interrupted by worker cancellation", async () => {
+  const input = setup();
+  input.worker.signal = AbortSignal.abort();
+  input.runBuildctl.mockRejectedValue(new Error("cancelled"));
+  await expect(exportOciImage(input)).rejects.toMatchObject({ workerAuthorityLost: true });
+});

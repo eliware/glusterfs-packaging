@@ -10,12 +10,16 @@
 
 ### Fixed
 
+- Increase the package `attempt` after a confirmed failure. Require new smoke results and a new request ID.
+- Use the same package directory for the Smoke-2 environment and the read-only volume.
+- Stop image publication and checkpoint updates when the conductor loses authority. Reject late worker results.
 - Check the Gluster source and directory for both conductor paths and all three builder paths before writes.
 - Reject incorrect lane, writer and request markers. Repeat checks before export, workspace updates and package publication.
 - Use `npm run verify:gluster` to test incorrect storage in isolation.
 
 ### Migration
 
+- Allow positive `attempt` numbers in the Job name and both paths. Match each number to `ATTEMPT`.
 - Set `GLUSTER_EXPECTED_SOURCE` on the conductor. Update [builder admission](docs/PIPELINE.md#gluster-source-checks) before rollout.
 - Verify the configured source and directory on every worker before retries.
 

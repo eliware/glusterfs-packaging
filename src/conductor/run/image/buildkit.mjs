@@ -30,6 +30,7 @@ export default async function runBuildKitImage({
   verifyBuildProof,
   openFile,
   skipPublication,
+  verifyAuthority,
   signal,
 }) {
   const { requestId, attempt } = await createImageBuildIdentity({
@@ -63,13 +64,7 @@ export default async function runBuildKitImage({
     packageSigningKeyRoot: fields.package_signing_key_root,
   });
   await mkdir(path.dirname(output), { recursive: true });
-  const {
-    worker,
-    image: sourceImage,
-    source,
-    labels,
-    buildArgs,
-  } = await exportImageCandidate({
+  const exported = await exportImageCandidate({
     lane,
     distribution,
     fields,
@@ -83,6 +78,7 @@ export default async function runBuildKitImage({
     run,
     rm,
   });
+  const { worker, image: sourceImage, source, labels, buildArgs } = exported;
   await mkdir(proofDirectory, { recursive: true });
   const { proof: build, files: proofFiles } = await createSignedImageBuildProof({
     requestId,
@@ -123,6 +119,7 @@ export default async function runBuildKitImage({
     readFile,
     writeFile,
   });
+  await verifyAuthority?.();
   return completeImageBuild({
     lane,
     distribution,

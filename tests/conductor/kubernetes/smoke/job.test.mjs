@@ -119,6 +119,10 @@ test.each([
 
 test("attaches signed packages at the Smoke-2 path", () => {
   const job = createSmokeJob({ ...input(), stage: "smoke-2" });
+  expect(job.spec.template.spec.containers[0].env).toContainEqual({
+    name: "PACKAGE_DIR",
+    value: "/repo",
+  });
   expect(job.spec.template.spec.containers[0].volumeMounts[0]).toMatchObject({
     mountPath: "/repo",
     readOnly: true,

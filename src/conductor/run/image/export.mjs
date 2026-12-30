@@ -35,11 +35,19 @@ export default async function exportOciImage({
       });
       buildTerminated = true;
     } catch (error) {
+      if (worker.signal?.aborted) error.workerAuthorityLost = true;
       if (error?.remoteBuildMayBeRunning === false) buildTerminated = true;
       throw error;
     }
     const image = await inspectOciImage({ image: source, expectedLabels, run });
-    await worker.verify();
+    try {
+      await worker.verify();
+      worker.signal?.throwIfAborted();
+    } catch (error) {
+      throw Object.assign(new Error("Image worker authority check failed", { cause: error }), {
+        workerAuthorityLost: true,
+      });
+    }
     verified = true;
     return { worker, image };
   } finally {

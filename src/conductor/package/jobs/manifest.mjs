@@ -28,7 +28,7 @@ export default function manifest({
   assert.equal(lane.id, lane.distribution + "-" + fields.channel);
   assert.match(run, /^\d+$/);
   assert.match(requestId, /^\d+$/);
-  assert.equal(attempt, 1);
+  assert(Number.isSafeInteger(attempt) && attempt > 0, "Invalid package attempt");
   const name = "package-" + requestId + "-" + attempt;
   const root = "workspaces/" + run + "/" + name;
   const variables = Object.fromEntries(

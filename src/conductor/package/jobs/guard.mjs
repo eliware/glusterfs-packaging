@@ -6,7 +6,8 @@ function check(fs, validate, env, initial) {
     !/^(epel10|debian|ubuntu)-(stable|rolling)$/.test(LANE) ||
     !/^\d+$/.test(GLUSTER_RUN_ID) ||
     !/^\d+$/.test(REQUEST_ID) ||
-    ATTEMPT !== "1" ||
+    !/^[1-9][0-9]*$/.test(ATTEMPT) ||
+    !Number.isSafeInteger(Number(ATTEMPT)) ||
     !/^[a-z0-9-]+$/.test(JOB_UID || "") ||
     !/^[a-z0-9-]+$/.test(POD_UID || "") ||
     !/^[a-f0-9]{64}$/.test(IDENTITY || "")

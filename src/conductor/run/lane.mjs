@@ -61,6 +61,7 @@ export default async function runConductorLane(lane, context) {
       openFile: context.openFile,
       rm: context.rm,
       writeFile: context.writeFile,
+      verifyAuthority: context.verifyAuthority,
       signal: context.signal,
     });
   }

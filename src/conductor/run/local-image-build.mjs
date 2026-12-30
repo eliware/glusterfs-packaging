@@ -32,6 +32,7 @@ export default async function runLocalImageBuild({
   rm,
   readFile,
   writeFile,
+  verifyAuthority,
   signal,
   buildRemoteImage = runBuildKitImage,
 }) {
@@ -109,6 +110,7 @@ export default async function runLocalImageBuild({
           readFile,
           writeFile,
           skipPublication,
+          verifyAuthority,
           signal,
         });
       } else {

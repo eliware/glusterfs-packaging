@@ -402,6 +402,12 @@ A timeout or cleanup failure blocks automatic recovery.
 
 The conductor records failed requests in `package_failures` after the worker stops and before publication starts.
 A new build uses a new request ID and the current conductor revision.
+For the same lane and source commit, the conductor adds one to the highest recorded `attempt`.
+Each build requires new smoke results.
+
+In the admission policy, require `ATTEMPT` to match `^[1-9][0-9]*$`.
+Require `package-<request>-<attempt>` in the Job name and both paths in `exchange/`.
+Reject zero, leading zeros and an `ATTEMPT` value that differs from the Job name.
 The `--force` option cannot resolve an uncertain request.
 
 Use this procedure only for a failed lane with a pending build and no accepted package checkpoint.

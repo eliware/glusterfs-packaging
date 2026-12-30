@@ -8,6 +8,7 @@ Use these guides to operate the release conductor and inspect its output.
 - [E-7001 directive coverage](SPEC-COVERAGE.md) maps each specification to implementation and regression tests.
 - [Requirements](requirements.md) lists operator and development needs.
 - [Troubleshooting](troubleshooting.md) explains failure checks and safe retries.
+- [Publication recovery](recovery.md) covers Git ownership and incomplete publication.
 - [Metadata](METADATA.md) documents release records and checkpoints.
 - [Logs](logs.md) lists log and provenance paths.
 - [Storage boundaries](CLUSTER-BOUNDARIES.md) describes storage responsibilities.

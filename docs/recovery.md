@@ -1,0 +1,120 @@
+# Publication recovery
+
+Use this guide when a package, image or Git operation may have succeeded before a later failure.
+Keep the schedule suspended. Preserve the VM, checkpoints, candidate files, build proofs and both checkouts.
+Do not start a second conductor during recovery.
+
+## Identify the last completed step
+
+1. Record the run ID, request IDs, attempts, source commits and conductor revision.
+2. Check the conductor lock, publication lock, worker Leases, Jobs and processes for active writers.
+3. If ownership or termination remains uncertain, stop. Keep the locks and exports.
+4. Compare the run report with the signed manifest, package indexes, catalog and registry digests.
+5. Check each lane separately. A failed final report does not imply that all writes failed.
+
+If no publication started, use the [package recovery procedure](PIPELINE.md#package-recovery).
+If a package generation exists, preserve its version, URLs, signatures and history.
+For each image, compare the immutable digest and signed provenance with the request and saved result.
+If proof conflicts or a registry write remains uncertain, stop before you copy the image again.
+Use [image recovery](PIPELINE.md#image-recovery) for pending requests.
+Do not use `--force` to repeat completed writes.
+
+## Maintain both Git checkouts
+
+Set `PUBLISH_ROOT` and `GLUSTER_REPOSITORY_ROOT` to the same staging checkout.
+Both default to `/var/eliware/glusterfs-repository` when unset.
+Set `GLUSTER_LIVE_REPOSITORY_ROOT` to the separate live checkout, for example `/var/eliware/glusterfs-live`.
+An empty live path skips synchronization.
+Set `CONDUCTOR_REPOSITORY_COMMIT_SCRIPT` to `/app/bin/commit-publish-repository.mjs` for the container Git step.
+An empty script path skips that step.
+
+Use UID 10001 and GID 10001 for Git maintenance on both mounts.
+Set the Kubernetes volume group (`fsGroup`) to 10001.
+Do not run Git as root. Root can create files that prevent later fetches.
+
+Use these checks in a maintenance shell with both checkout paths set.
+The example assumes remote `origin` and branch `main`.
+If the deployment overrides those names, use `REPOSITORY_GIT_REMOTE` and `REPOSITORY_GIT_BRANCH`.
+
+```sh
+id -u
+id -g
+```
+
+Both commands must print `10001`. If a value differs, stop.
+
+```sh
+for root in "${GLUSTER_REPOSITORY_ROOT:?}" "${GLUSTER_LIVE_REPOSITORY_ROOT:?}"; do
+  git --no-optional-locks -C "$root" status --porcelain=v1 || exit 1
+  git -C "$root" symbolic-ref --short HEAD || exit 1
+  git -C "$root" rev-parse HEAD || exit 1
+  git -C "$root" ls-remote --exit-code origin refs/heads/main || exit 1
+  for item in .git .git/objects .git/refs/heads .git/logs/refs/heads \
+    .git/FETCH_HEAD .git/index .git/COMMIT_EDITMSG .git/ORIG_HEAD .git/logs/refs/heads/main; do
+    file="$root/$item"
+    if test -e "$file"; then
+      stat -c '%u:%g %a %n' "$file" || exit 1
+      test -w "$file" || exit 1
+    fi
+  done
+done
+```
+
+Check the Git directories for write access because Git creates temporary locks.
+The previous repair left both `.git/FETCH_HEAD` files at `10001:10001` with mode `0644`.
+If access fails, ask GitOps to correct the affected paths before you retry.
+For a fetch test, use disposable copies of both Git directories with the same permissions.
+Run `git fetch origin main` two times in each copy as UID 10001.
+After each fetch, verify the commit in `FETCH_HEAD` and check write access.
+
+## Retry only the incomplete step
+
+The Git script stages every change with `git add --all`.
+It does not validate the generation.
+After a Git failure, the conductor can keep its lock.
+A separate Git retry does not remove that lock or send the conductor announcement.
+
+- If staging has changes, verify every file against the approved generation and signed manifest. Stop on unrelated files or newer remote history.
+- If only staging has new commits, verify its contents and ancestry before a push.
+- If a push timed out, compare the remote commit with staging before you push again. The remote may contain the commit.
+- If staging matches the remote and only live trails, verify a clean live checkout and a direct ancestor relationship.
+- If histories diverge, live has changes or the remote advanced unexpectedly, stop. Do not use `git reset` or `git push --force`.
+
+After approval for a Git retry, use the existing conductor environment and the verified checkout paths.
+If staging needs a commit or push, run this command from the application root.
+
+```sh
+node bin/commit-publish-repository.mjs
+```
+
+The script fetches before comparing history. It checks the remote after a push error and permits at most two push attempts.
+It updates the clean live checkout with a fast-forward pull and checks the resulting commit.
+
+If only live needs the approved commit, repeat the remote check immediately before the pull.
+For the default branch and remote, run only this command.
+
+```sh
+git -C "${GLUSTER_LIVE_REPOSITORY_ROOT:?}" pull --ff-only origin main
+```
+
+## Verify the result
+
+1. Repeat the Git checks. Require clean status and the same approved commit in staging, remote and live.
+2. Compare the public files with the signed generation, indexes, package signatures, provenance and image digests.
+3. Confirm that no writer remains before GitOps resolves any retained lock.
+4. Record the manual steps separately from the run result.
+
+A manual retry does not prove an ordinary release.
+For rollout verification, GitOps must check all six lanes in one ordinary run without manual intervention.
+Keep schedule changes and VM retirement separate from this check.
+
+## Recovery changes since 27.0.2
+
+- Versions 27.0.3 and 27.0.4 corrected Node.js build inputs, package checks, worker selection and failure reports.
+- Versions 27.0.5 and 27.0.6 corrected Debian patches, failed request handling and offline package tests.
+- Version 27.0.7 verified signed BuildKit output and preserved the initial proof during recovery.
+- Version 27.0.8 restored image builds, historical provenance checks, preview metadata and accurate lane summaries.
+- Version 27.0.9 corrected log handling and unnamed OCI archive selection.
+- Version 27.0.10 adds shutdown handling, shared log redaction and operator guidance. GitOps repaired Git ownership separately.
+
+See the [release notes](../RELEASE_NOTES.md) for each patch.

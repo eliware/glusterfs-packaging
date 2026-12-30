@@ -5,8 +5,10 @@
 ### Changed
 
 - Update the package version and container reference to 27.0.10.
-- Pass shutdown signals from the container to the active conductor.
-- Document the recovery settings and offline image checks.
+- Pass shutdown signals from the container to the active conductor. Cancel active work once and remove handlers on exit.
+- Keep the default Node.js error behavior and use shared warning handlers.
+- Use the formatter from `@eliware/test` without a separate development dependency.
+- Correct the settings template and document offline checks, Git maintenance as UID 10001 and [incomplete publication recovery](docs/recovery.md).
 
 ### Security
 

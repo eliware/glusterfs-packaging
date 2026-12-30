@@ -22,6 +22,18 @@ The conductor checks the signed image provenance before it reuses a checkpoint.
 The catalog can store the commit in `source.commit` or `source_commit`. Both values must match if both fields exist.
 The final summary counts complete lanes separately from the overall run status.
 
+### Image build recovery
+
+The conductor creates the log directory when it reuses a package checkpoint.
+If a log fails during a build, the conductor excludes the worker and preserves the export.
+Verify that the worker stopped before you archive an uncertain export.
+The conductor checks the single image in each OCI archive without assuming a tag.
+If Skopeo reports multiple images, reject the archive. Check the exporter.
+
+Run `npm run verify:recovery -- IMAGE` with a local conductor image.
+The check uses Docker Buildx, tar and the image's Skopeo binary.
+It substitutes a local process for the remote worker and local directories for both registries.
+
 ## Release lanes
 
 The conductor resolves `CONDUCTOR_NODE_RUNTIME_IMAGE` once for each run. Each package lane passes the approved Node.js image to BuildKit by SHA-256 digest.
@@ -249,13 +261,20 @@ A timeout or cleanup failure blocks automatic recovery.
 
 The conductor records failed requests in `package_failures` after the worker stops and before publication starts.
 A new build uses a new request ID and the current conductor revision.
-The conductor blocks uncertain requests with `--force`.
+The `--force` option cannot resolve an uncertain request.
 
 For a failed lane with a pending build, inspect the worker, its Lease and the build logs.
 Verify that the build stopped and that publication did not start.
 Check the candidate directory, staging history and live history.
 If records conflict or remain incomplete, keep the request pending.
 Preserve all files and records from incomplete publication.
+
+If publication started, follow the [publication recovery guide](recovery.md).
+Do not create a failed build record for an incomplete publication.
+
+After you verify that publication did not start, archive the lane directory outside the workspace.
+Preserve the files and their permissions.
+The conductor blocks recovery while `$CONDUCTOR_WORKSPACE_ROOT/<candidate_run_id>/<lane_id>` exists.
 
 After verification, create `$CONDUCTOR_STATE_ROOT/recovery/<request_id>-<attempt>.json` in the protected state directory.
 Copy `lane_id`, `request_id`, `attempt`, `candidate_run_id`, `source_commit` and `conductor_revision` from the pending request.
@@ -269,15 +288,9 @@ The conductor sends the link after the repository script succeeds.
 
 ## Staging and live checkouts
 
-After final validation, commit and push changes from the staging checkout.
-Before each push retry, fetch the remote and compare local and remote branch history.
-When the remote contains the local commit, verify that history before continuing.
-After the push succeeds, run `git pull --ff-only` directly in the clean live checkout.
-Verify that both checkouts point to the same commit.
-Stop when the live checkout has local changes or diverges.
-
-Retry a pending pull only after you verify the staging commit and clean live checkout.
+The Git step commits staging changes, verifies the push and updates the clean live checkout.
 Readers may see files change during the live pull.
+Use the [publication recovery guide](recovery.md) for storage settings, ownership checks and retry decisions.
 
 ## Development checks
 
@@ -293,15 +306,3 @@ This repository maintains package builds, signed repositories, runtime images, a
 It does not manage infrastructure, credentials, schedules, deployments, cutover, backups, rollback, or VM retirement.
 Keep GitOps, ARC, cluster, and VM changes in their owning repositories or systems.
 Publication does not deploy an image.
-
-### Image build recovery
-
-The conductor creates the log directory when it reuses a package checkpoint.
-If a log fails during a build, the conductor excludes the worker and preserves the export.
-Verify that the worker stopped before you archive an uncertain export.
-The conductor checks the single image in each OCI archive without assuming a tag.
-If Skopeo reports multiple images, reject the archive. Check the exporter.
-
-Run `npm run verify:recovery -- IMAGE` with a local conductor image.
-The check uses Docker Buildx, tar and the image's Skopeo binary.
-It substitutes a local process for the remote worker and local directories for both registries.

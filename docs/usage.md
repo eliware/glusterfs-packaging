@@ -12,6 +12,8 @@ npm ci --omit=dev
 
 Read `.env.example` for documented environment variables and defaults. Package build scripts read configuration files under `config/`, then apply process environment overrides. The conductor does not load a local `.env` file automatically.
 
+For dry and wet runs, set `CONDUCTOR_BUILD_WORKERS_CONFIG_FILE` to the worker JSON path. The variable has no default. Read the [worker requirements](requirements.md#scheduled-operations).
+
 Set `CONDUCTOR_SNOWFLAKE_WORKER_ID` to an integer from 0 through 31. Give each active conductor deployment a distinct value. The conductor stores new run, request, and reservation holder IDs as decimal strings.
 
 Set `CONDUCTOR_DISCORD_WEBHOOK` to a comma-delimited list of webhook URLs. The conductor trims entries, skips blanks and duplicates, and sends each destination the same notification. It reads `DISCORD_WEBHOOK` only when the primary list has no entries.

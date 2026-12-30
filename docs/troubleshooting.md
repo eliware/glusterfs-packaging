@@ -44,6 +44,8 @@ Smoke-2 runs in a Kubernetes Job for each RPM and DEB package target.
 
 ## Check a publication failure
 
+If publication started, follow the [publication recovery guide](recovery.md) before any retry.
+
 Check the repository metadata, package signatures, and image catalog before you
 retry a failed run. A lane can publish artifacts before a later report or
 metadata step fails.

@@ -23,8 +23,6 @@ Builds and validates GlusterFS packages and images, then records signed reposito
 
 Build and validate GlusterFS packages for RPM and DEB repositories. Sign package repositories and record provenance. Build runtime images for CentOS Stream, Rocky, AlmaLinux, Oracle Linux, Debian, and Ubuntu. The release conductor coordinates these steps.
 
-**Keywords:** `alma`, `build-pipeline`, `centos-stream`, `container-images`, `deb`, `debian`, `glusterfs`, `oracle`, `packaging`, `provenance`, `repository-signing`, `rocky`, `rpm`, `ubuntu`.
-
 ## Requirements
 
 Use Node.js 26 or later and npm. Use Docker Engine only for local image builds and isolated container smoke checks.
@@ -57,18 +55,7 @@ Keep signing keys, webhook secrets, registry credentials, and deployment setting
 
 Use the [environment reference](.env.example) for command-specific options. The conductor reads its process environment and does not load `.env` automatically.
 
-For a scheduled conductor run, set `CONDUCTOR_BUILD_WORKERS_CONFIG_FILE` to a JSON file. The conductor requires this variable and provides no default. Keep worker certificates and credentials outside Git.
-
-The conductor uses these optional path defaults:
-
-- `PUBLISH_ROOT`: `/var/eliware/glusterfs-repository`.
-- `CONDUCTOR_STATE_ROOT`: `/var/lib/gluster-packaging/conductor`.
-- `CONDUCTOR_WORKSPACE_ROOT`: `/var/lib/gluster-packaging/workspaces`.
-- `CONDUCTOR_LOG_ROOT`: `/var/log/gluster-packaging`.
-- `CONDUCTOR_SCRATCH_ROOT`: `/var/tmp/gluster-packaging`.
-- `CONDUCTOR_SMOKE_RESULT_ROOT`: `/var/lib/gluster-packaging/smoke-results`.
-
-Read the [local host guide](docs/usage.md#prepare-a-local-host) for configuration behavior.
+Read the [local host guide](docs/usage.md#prepare-a-local-host) for settings and the [recovery guide](docs/recovery.md) for Git permissions and retries.
 
 ## Support
 

@@ -7,14 +7,16 @@
 - Update the package version and conductor image reference to 27.0.16.
 - Check that the migration error reports version 27.0.16 for unsupported metadata.
 - Update the indirect development dependency `electron-to-chromium` to 1.5.517.
+- Separate GHCR audit output, GitHub credential lookup and log counting. Keep credential precedence and exit codes unchanged.
+- Group the local image tests for smoke checks that pass or fail.
 
 ### Fixed
 
 - Increase the package `attempt` after a confirmed failure. Require new smoke results and a new request ID.
-- Use the same package directory for the Smoke-2 environment and the read-only volume.
+- Use `/repo` for the Smoke-2 environment and the read-only volume.
 - Stop image publication and checkpoint updates when the conductor loses authority. Reject late worker results.
 - Check the Gluster source and directory for both conductor paths and all three builder paths before writes.
-- Reject incorrect lane, writer and request markers. Repeat checks before export, workspace updates and package publication.
+- Reject incorrect lane, writer and request markers. Repeat builder checks before export and workspace updates. Verify both conductor paths before package publication.
 - Use `npm run verify:gluster` to test incorrect storage in isolation.
 
 ### Migration
@@ -22,6 +24,7 @@
 - Allow positive `attempt` numbers in the Job name and both paths. Match each number to `ATTEMPT`.
 - Set `GLUSTER_EXPECTED_SOURCE` on the conductor. Update [builder admission](docs/PIPELINE.md#gluster-source-checks) before rollout.
 - Verify the configured source and directory on every worker before retries.
+- For [rollback](docs/recovery.md#restore-the-previous-conductor), keep the schedule suspended. Version 27.0.15 lacks both source checks.
 
 ## 27.0.15 — 2026-12-30
 

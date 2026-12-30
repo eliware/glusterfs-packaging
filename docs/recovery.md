@@ -7,8 +7,8 @@ Do not start a second conductor during recovery.
 
 ## Kubernetes recovery
 
-Use the approved GitOps revision for the last run that passed. Do not rely on a VM or a local timer.
-For 27.0.14, compare the resources under `apps/glusterfs-packaging/base/` with the release record.
+Use the approved GitOps revision for the last run that passed.
+Compare the resources under `apps/glusterfs-packaging/base/` with the release record.
 
 1. In `cronjob.yaml`, verify that `configure-workers` and `conductor` use the same conductor digest.
 2. Compare `RPM_BUILDER_IMAGE`, `DEBIAN_BUILDER_IMAGE` and `UBUNTU_BUILDER_IMAGE` with the allowed images in `build-policy.yaml`.
@@ -135,7 +135,20 @@ git -C "${GLUSTER_LIVE_REPOSITORY_ROOT:?}" pull --ff-only origin main
 
 ## Restore the previous conductor
 
-If rollback requires 27.0.14, reconcile incomplete publication before GitOps restores both conductor pins.
+Keep the schedule suspended and forced builds paused during rollback.
+Ask GitOps to verify suspension in the cluster before any pin changes.
+A saved manifest cannot prove that the live schedule has stopped.
+
+1. Confirm that all writers stopped. Preserve uncertain Leases, Jobs, checkpoints and retained volumes.
+2. Reconcile incomplete publication against remote Git, the registry and signed repository metadata.
+3. Verify the approved 27.0.15 digest against the release record.
+4. Restore that digest for both `configure-workers` and `conductor` under suspension.
+5. Compare both pins and the retained claims with [Kubernetes recovery](#kubernetes-recovery).
+
+Version 27.0.15 lacks both Gluster source checks. Restoring the pins does not authorize builds.
+Keep writers stopped until GitOps verifies both guards, all five paths and the admission policy on an approved replacement.
+Preserve the suspension during that verification.
+
 Keep the matching builder digests and admission rules together.
 Keep other GitOps changes and published artifacts.
 If a checkpoint conflicts with the initial request, stop that lane for inspection.

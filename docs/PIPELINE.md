@@ -118,14 +118,23 @@ Require one exact `fuse.glusterfs` record for each path with the approved source
 - The builder reads `exchange/workspaces/<run>/<job>/input` at `/input`.
 - The builder writes to `exchange/workspaces/<run>/<job>/output` at `/exchange`.
 
-Write only the lane ID to `/lane/.lane` without a newline.
-The builder checks the request hash in `/exchange/request` and the exact Job and Pod UIDs in `/input/writer`.
+The conductor checks both roots before writes to `exchange/` and again before package publication.
+Require `R_OK` and `X_OK` on all five paths. Require `W_OK` on each path except `/input`.
+Attach `/input` as a read-only volume. Use regular files with one link and no trailing newline for all three markers.
+
+- Store exactly `LANE` in `/lane/.lane`.
+- Store exactly `IDENTITY` in `/exchange/request`. Use 64 lowercase hexadecimal characters.
+- Store exactly `JOB_UID:POD_UID` in `/input/writer` with one literal colon between the values.
+
+The builder first checks all three mounts and the lane and request markers.
+It requires tmpfs at `/workspace` and waits for the writer marker.
+Before work starts, it repeats the storage checks and verifies all three markers.
 The builder checks storage again before it exports files, saves a generation or writes the final marker.
 
 If a check fails, stop retries. Preserve the checkpoints, Leases, generations and files in `exchange/`.
 Verify each worker and the admission policy before [recovery](recovery.md#kubernetes-recovery).
 A saved success record cannot replace a storage check.
-Keep forced builds paused until GitOps verifies the guard. Do not use the former VM.
+Keep forced builds paused until GitOps verifies the guard.
 
 ### Debian and Ubuntu builders
 
@@ -163,8 +172,8 @@ Confirm termination on the node before removing any lock. Match the Job and Pod 
 For operator recovery, include the exact checkpoint `job` object in the [recovery record](#package-recovery).
 If a generation fails verification, restore the previous verified pointer only after all writers stop.
 
-For a rollback from 27.0.15 to 27.0.14, follow [Kubernetes recovery](recovery.md#kubernetes-recovery).
-Keep the Kubernetes package Jobs and both DEB builders from 27.0.14.
+Before rollback, follow [the suspension and recovery procedure](recovery.md#restore-the-previous-conductor).
+Version 27.0.15 lacks the Gluster source checks. Keep forced builds paused.
 
 ### Historical BuildKit rollback
 
@@ -186,7 +195,7 @@ A conductor rollback does not change remote Git or registry state.
 
 The Kubernetes CronJob runs `bin/conductor/container-entrypoint.mjs` as UID 10001.
 The entrypoint starts `bin/conductor/service.mjs`. GitOps controls the CronJob and its schedule.
-The former packaging VM no longer exists. Recovery uses Kubernetes and retained volumes.
+Recovery uses Kubernetes and retained volumes.
 
 Build the conductor image from the repository Dockerfile on `ghcr.io/eliware/centos10-node26:latest`.
 The Dockerfile includes the pinned BuildKit v0.35.2 `buildctl` client.
@@ -260,11 +269,13 @@ The conductor creates package Jobs in the `glusterfs-build` namespace.
 The conductor validates candidate identity, output paths, file limits, and hashes before promotion.
 
 The conductor holds a Kubernetes Lease and cancels an active BuildKit client when authority expires.
+After Lease loss, the conductor rejects late image results and blocks new publication, provenance writes and image checkpoint updates.
+A write in progress may succeed. Before retrying, [reconcile remote state](recovery.md#kubernetes-recovery).
 Smoke-1 uses short-lived Kubernetes Jobs on disposable workers.
 The Jobs disable API token mounts and attach candidate files read-only.
 
 In Kubernetes, Smoke-2 copies signed packages into a separate workspace for each target.
-The Job reads that copy at `/repo`.
+The Job mounts that copy read-only at `/repo` and sets `PACKAGE_DIR=/repo`.
 Smoke-3 tests the runtime image by digest in a separate Job before GHCR publication.
 Outside Kubernetes, both checks use the local container runtime.
 
@@ -403,6 +414,7 @@ A timeout or cleanup failure blocks automatic recovery.
 The conductor records failed requests in `package_failures` after the worker stops and before publication starts.
 A new build uses a new request ID and the current conductor revision.
 For the same lane and source commit, the conductor adds one to the highest recorded `attempt`.
+The first build uses `attempt=1`. The conductor counts matching failures and the published build for that source in the lane checkpoint.
 Each build requires new smoke results.
 
 In the admission policy, require `ATTEMPT` to match `^[1-9][0-9]*$`.

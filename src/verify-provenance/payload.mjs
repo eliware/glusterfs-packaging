@@ -1,5 +1,5 @@
 import { createHash } from "node:crypto";
-import path from "node:path";
+import verifyFile from "./files.mjs";
 import resolveProvenancePath from "./path-policy.mjs";
 
 export default async function verifyProvenancePayload({
@@ -23,17 +23,7 @@ export default async function verifyProvenancePayload({
     )
       throw new Error(`checksum manifest contains unlisted file: ${file}`);
   for (const file of provenanceFiles) {
-    const { filePath } = resolveProvenancePath(file.path, { directory, treeRoot });
-    const root = file.path.startsWith("assets/") ? directory : treeRoot;
-    const [realRoot, realFile] = await Promise.all([realpath(root), realpath(filePath)]);
-    if (realFile !== realRoot && !realFile.startsWith(`${realRoot}${path.sep}`))
-      throw new Error(`provenance path escapes its root: ${file.path}`);
-    const info = await stat(filePath);
-    const digest = createHash("sha256")
-      .update(await readFile(filePath))
-      .digest("hex");
-    if (info.size !== file.size || digest !== file.sha256)
-      throw new Error(`provenance hash mismatch: ${file.path}`);
+    const digest = await verifyFile({ file, directory, treeRoot, realpath, stat, readFile });
     if (expected.get(file.path) !== digest)
       throw new Error(`checksum manifest mismatch: ${file.path}`);
   }

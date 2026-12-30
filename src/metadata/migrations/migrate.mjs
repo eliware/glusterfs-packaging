@@ -1,4 +1,4 @@
-import { pathToFileURL } from "node:url";
+import loadMigrationModule from "./load.mjs";
 import { readdir } from "node:fs/promises";
 import path from "node:path";
 import packageVersion from "../../package/version.mjs";
@@ -39,11 +39,7 @@ export default async function migrateMetadata(
       compareVersions(migration.version, currentVersion) > 0
     )
       continue;
-    const module = await services.loadMigration(
-      pathToFileURL(path.join(services.migrationsDirectory, migration.name)).href,
-    );
-    if (typeof module.migrate !== "function")
-      throw new Error(`migration ${migration.name} does not export migrate()`);
+    const module = await loadMigrationModule(migration, services);
     document = await module.migrate(document);
     if (!document || typeof document !== "object" || Array.isArray(document))
       throw new Error(`migration ${migration.name} returned an invalid document`);

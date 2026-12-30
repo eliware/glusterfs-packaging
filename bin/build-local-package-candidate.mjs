@@ -9,7 +9,7 @@ import { mkdir, readFile, readdir, writeFile } from "node:fs/promises";
 import { repoRoot } from "../src/lib/values.mjs";
 import { default as run } from "../src/lib/run.mjs";
 import { default as runInteractive } from "../src/lib/run-interactive.mjs";
-import createCandidateConfig from "../src/package-build/candidate/config.mjs";
+import createWorkflowConfig from "../src/package-build/candidate/workflow.mjs";
 
 const {
   format,
@@ -34,7 +34,10 @@ const {
   cacheDir,
   checkoutDir,
   buildMounts,
-} = createCandidateConfig();
+  buildConfig,
+  jobs,
+  smokeNetwork,
+} = createWorkflowConfig();
 await mkdir(cacheDir, { recursive: true });
 await mkdir(checkoutDir, { recursive: true });
 const runInBuilder = createCandidateBuilder({ runInteractive, docker, repoRoot, buildLog });
@@ -48,10 +51,6 @@ await runInteractive(
   { cwd: repoRoot, logFile: buildLog },
 );
 
-const buildConfig =
-  format === "rpm"
-    ? "config/el10-x86_64.env"
-    : `config/${targetOs === "ubuntu" ? "ubuntu-noble" : "debian-bookworm"}-amd64.env`;
 await runInBuilder([
   ...buildMounts,
   "--env",
@@ -86,7 +85,7 @@ await runInBuilder([
   "SOURCE_PREPARED=1",
   "--env",
   `OUTPUT_DIR=${containerPackageDir}`,
-  ...(process.env.JOBS ? ["--env", `JOBS=${process.env.JOBS}`] : []),
+  ...(jobs ? ["--env", `JOBS=${jobs}`] : []),
   builderImage,
   "/packaging/bin/build-ram-package.mjs",
 ]);
@@ -115,7 +114,7 @@ if (format === "deb")
 await runInBuilder(
   [
     "--network",
-    process.env.SMOKE_NETWORK || "none",
+    smokeNetwork,
     "--device=/dev/fuse",
     "--cap-drop=ALL",
     "--cap-add=SYS_ADMIN",

@@ -1,5 +1,16 @@
 # Release Notes
 
+## 27.0.8 — 2026-12-30
+
+### Fixed
+
+- Supply filesystem operations for BuildKit image contexts and verify required labels when images contain other labels.
+- Match historical image records with signed provenance and reject conflicting or duplicate records.
+- Keep the package version after image failures and check previous requests before a new build.
+- Preserve preview package metadata when recording images.
+- Verify the saved image proof before a later run reuses a published image.
+- Count only complete lanes in the summary and report the final run status.
+
 ## 27.0.7 — 2026-12-29
 
 ### Fixed

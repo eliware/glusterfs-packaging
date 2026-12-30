@@ -1,3 +1,4 @@
+import { isDeepStrictEqual } from "node:util";
 import path from "node:path";
 import publicationFile from "../../publication/paths/file.mjs";
 import verifyBuildProof from "../../verify/build-proof.mjs";
@@ -28,7 +29,17 @@ export default async function reuseImageCheckpoint({
   const provenanceFileExists = provenancePath ? await exists(provenancePath) : false;
   let identityValid = true;
   const result = imageCheckpoint?.result;
+  const publishedBuild =
+    imageCheckpoint?.status === "published" && result?.build?.provider === "buildkit";
   if (result?.build?.provider === "buildkit") {
+    if (publishedBuild) {
+      if (
+        provenance !== `/metadata/runs/${result.run_id}/${lane.id}/${distribution}/provenance.json`
+      )
+        return false;
+      runId = result.run_id;
+      packagingCommit = result.packaging_commit;
+    }
     try {
       validateImageSmoke({
         validation: result.container_validation,
@@ -70,6 +81,20 @@ export default async function reuseImageCheckpoint({
       });
       const document = JSON.parse(await readFile(path.join(directory, "provenance.json"), "utf8"));
       const record = document.record;
+      if (publishedBuild) {
+        const signed = JSON.parse(
+          await readFile(path.join(directory, "assets", "build-proof.json"), "utf8"),
+        );
+        if (
+          record.run_id !== runId ||
+          record.packaging_commit !== packagingCommit ||
+          record.lane !== lane.id ||
+          record.package_provenance !== result.package_provenance ||
+          !isDeepStrictEqual(record.build, result.build) ||
+          !isDeepStrictEqual(signed, result.build)
+        )
+          throw new Error("Published image identity conflict");
+      }
       const directProofValid =
         !record?.build ||
         (record.build.provider === "buildkit" && record.build.manifest_digest === record.digest);

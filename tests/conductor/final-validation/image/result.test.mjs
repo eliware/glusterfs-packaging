@@ -1,35 +1,9 @@
+import history from "../../../../test-fixtures/image-history.mjs";
 import { expect, jest, test } from "@jest/globals";
 import validateImageResult from "../../../../src/conductor/final-validation/image/result.mjs";
 
 const input = (overrides = {}) => ({
-  lane: { id: "deb", version: "11.2", sourceCommit: "source-sha" },
-  distribution: "debian",
-  imageResult: {
-    digest: `sha256:${"a".repeat(64)}`,
-    image: "ghcr.io/eliware/debian-gluster:11.2",
-    provenance: "https://repo/provenance/image.json",
-    package_provenance: "https://repo/provenance/package.json",
-    base_image: "debian:12-slim",
-    base_image_digest: `sha256:${"b".repeat(64)}`,
-    container_validation: { run_id: "run-1", checks: {}, distributions: [] },
-  },
-  catalog: {
-    images: [
-      {
-        source_commit: "source-sha",
-        image: {
-          digest: `sha256:${"a".repeat(64)}`,
-          reference: "ghcr.io/eliware/debian-gluster:11.2",
-          distribution: "debian",
-          package_candidate: "deb-11.2",
-          provenance: { url: "https://repo/provenance/image.json" },
-          package_provenance: { url: "https://repo/provenance/package.json" },
-          base_image: "debian:12-slim",
-          base: { digest: `sha256:${"b".repeat(64)}`, short: "bbbbbbbb" },
-        },
-      },
-    ],
-  },
+  ...history(),
   checkMetadataDocument: jest.fn(),
   checkValidationRecord: jest.fn(),
   failures: [],
@@ -114,4 +88,49 @@ test("rejects a malformed image digest", () => {
   const values = input({ imageResult: { digest: "sha256:short" } });
   validateImageResult(values);
   expect(values.failures).toContain("deb/debian: missing image digest");
+});
+
+test.each(["centos-stream", "rocky", "alma", "oracle", "debian", "ubuntu"])(
+  "checks historical provenance for %s",
+  (distribution) => {
+    const make = () => input(history(distribution));
+    const valid = make();
+    validateImageResult(valid);
+    expect(valid.failures).toEqual([]);
+    for (const breakIdentity of [
+      (v) => v.catalog.images.push(v.catalog.images[0]),
+      (v) => (v.catalog.images[0].source_commit = "other"),
+      (v) => (v.imageResult.provenance = "wrong"),
+      (v) => (v.proof = undefined),
+      (v) => (v.proof.run_id = "wrong"),
+      (v) => (v.checkpoint = undefined),
+      (v) => (v.imageResult.container_validation.run_id = "old"),
+      (v) => (v.imageResult.package_candidate = "other"),
+      (v) => (v.imageResult.base_image_digest = "other"),
+      (v) => (v.proof.digest = "other"),
+    ]) {
+      const v = make();
+      breakIdentity(v);
+      validateImageResult(v);
+      expect(v.failures).toHaveLength(1);
+    }
+  },
+);
+test("checks the flat source and direct build request", () => {
+  const v = input();
+  const record = v.catalog.images[0];
+  delete record.source;
+  record.source_commit = v.lane.sourceCommit;
+  const r = v.imageResult;
+  r.provenance = v.checkpoint.provenance;
+  r.request_id = "123";
+  r.attempt = 1;
+  r.build = { provider: "buildkit", attempt: 1, request_id: "123", manifest_digest: r.digest };
+  for (const key of ["workflow", "workflow_run_id", "workflow_url"]) delete v.proof[key];
+  v.proof.build = r.build;
+  validateImageResult(v);
+  expect(v.failures).toEqual([]);
+  r.attempt = 2;
+  validateImageResult(v);
+  expect(v.failures).toHaveLength(1);
 });

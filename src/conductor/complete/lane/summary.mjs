@@ -1,3 +1,4 @@
+import lanePassed from "./passed.mjs";
 export default function summarizeLanes({ results, lanes, hasRequiredImageFailure, log }) {
   const failed = results.some(
     (result, index) =>
@@ -11,13 +12,10 @@ export default function summarizeLanes({ results, lanes, hasRequiredImageFailure
       .map((result, index) => {
         const lane = lanes[index];
         if (result.status === "rejected") return `${lane.id}=failed`;
-        return `${lane.id}=${result.value.status === "partial" ? "partial" : "ok"}(${Object.keys(result.value.images || {}).length} images)`;
+        return `${lane.id}=${lanePassed(result) ? "ok" : "partial"}(${Object.keys(result.value.images || {}).length} images)`;
       })
       .join(" "),
   );
-  log(
-    "run completed",
-    `${results.filter((result) => result.status === "fulfilled").length}/${results.length} lanes successful`,
-  );
+  log("run completed", `${results.filter(lanePassed).length}/${results.length} lanes successful`);
   return failed;
 }

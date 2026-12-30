@@ -22,14 +22,20 @@ export default function selectRunLanes({
   if (unknown.length) throw new Error(`unknown conductor lanes: ${unknown.join(",")}`);
   log("lane selection", selectedLaneIds.join(","));
   return lanes.map((lane) => {
-    const pending = previous?.checkpoints[lane.id]?.package_candidate;
+    const checkpoint = previous?.checkpoints[lane.id];
+    const pending = checkpoint?.package_candidate;
+    const saved =
+      checkpoint?.status === "partial" && checkpoint.package?.status === "published"
+        ? checkpoint.package
+        : pending;
+
     if (
       lane.channel !== "preview" ||
-      pending?.status !== "smoke2-passed" ||
-      pending.source_commit !== rollingCommit
+      !["smoke2-passed", "published"].includes(saved?.status) ||
+      saved.source_commit !== rollingCommit
     )
       return lane;
-    const date = pending.build.version.split("-")[0];
+    const date = saved.build.version.split("-")[0];
     if (!/^\d{4}\.\d{2}\.\d{2}$/.test(date)) throw new Error("Invalid saved preview date");
     return buildLanes({ stableTag, sourceCommit, rollingCommit, date }).find(
       (item) => item.id === lane.id,

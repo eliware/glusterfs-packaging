@@ -1,3 +1,4 @@
+import lanePassed from "./lane/passed.mjs";
 export default async function notifyCompletion({
   runId,
   results,
@@ -25,10 +26,10 @@ export default async function notifyCompletion({
       { name: "Run", value: runId },
       {
         name: "Lanes",
-        value: `${results.filter((result) => result.status === "fulfilled").length}/${results.length} lanes completed`,
+        value: `${results.filter(lanePassed).length}/${results.length} lanes completed`,
       },
       {
-        name: "Optional target failures",
+        name: "Image failures",
         value:
           results
             .flatMap((result) =>

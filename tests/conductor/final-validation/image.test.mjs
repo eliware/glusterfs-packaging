@@ -1,12 +1,6 @@
+import history from "../../../test-fixtures/image-history.mjs";
 import { test, expect, jest } from "@jest/globals";
 import validateImages from "../../../src/conductor/final-validation/image.mjs";
-
-const validResult = (_distribution) => ({
-  distribution: _distribution,
-  image: `ghcr.io/eliware/${_distribution}-gluster:11.2`,
-  digest: `sha256:${"a".repeat(64)}`,
-  container_validation: { run_id: "run-1", checks: {}, distributions: [] },
-});
 
 const setup = () => {
   const failures = [];
@@ -26,41 +20,20 @@ const setup = () => {
 test("checks RPM image targets and skips failed image result checks", async () => {
   const input = setup();
   const distributions = ["centos-stream", "rocky", "alma", "oracle"];
+  const cases = distributions.map((name) => history(name, "rpm"));
+  input.checkMetadata.mockImplementation(async (file) => ({
+    record: cases.find((item) => file.includes("/" + item.distribution + "/"))?.proof,
+  }));
   await validateImages({
-    lane: {
-      id: "rpm",
-      version: "11.2",
-      sourceCommit: "source-sha",
-      format: "rpm",
-      distribution: "centos-stream",
-    },
+    lane: { ...cases[0].lane, format: "rpm" },
     value: {
-      images: Object.fromEntries(
-        distributions.map((distribution) => [
-          distribution,
-          { provenance: `${distribution}.json`, result: validResult(distribution) },
-        ]),
-      ),
+      images: Object.fromEntries(cases.map((item) => [item.distribution, item.checkpoint])),
       image_failures: [{ distribution: "rocky", provenance: "rocky-failure.json" }],
-      image_results: [validResult("centos-stream")],
+      image_results: [cases[0].imageResult],
     },
     publicationRoot: "/publication",
-    resolvePublicationFile: input.resolvePublicationFile,
-    checkMetadata: input.checkMetadata,
-    checkMetadataDocument: input.checkMetadataDocument,
-    checkValidationRecord: input.checkValidationRecord,
-    catalog: {
-      images: distributions.map((distribution) => ({
-        source_commit: "source-sha",
-        image: {
-          digest: `sha256:${"a".repeat(64)}`,
-          reference: `ghcr.io/eliware/${distribution}-gluster:11.2`,
-          distribution,
-          package_candidate: "rpm-11.2",
-        },
-      })),
-    },
-    failures: input.failures,
+    ...input,
+    catalog: { images: cases.map((item) => item.catalog.images[0]) },
   });
   expect(input.failures).toEqual([]);
   expect(input.checkMetadata).toHaveBeenCalledTimes(4);

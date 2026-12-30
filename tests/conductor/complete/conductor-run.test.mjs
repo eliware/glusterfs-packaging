@@ -158,3 +158,31 @@ test("marks final manifest failures as unsuccessful", async () => {
   );
   process.exitCode = 0;
 });
+
+test("reports three complete lanes and six image errors after validation fails", async () => {
+  const lanes = Array.from({ length: 6 }, (_, i) => ({ id: String(i) }));
+  const results = lanes.map((_, i) => ({
+    status: "fulfilled",
+    value: {
+      status: i < 3 ? "published" : "partial",
+      image_failures: i < 3 ? [] : [{ distribution: "a" }, { distribution: "b" }],
+    },
+  }));
+  const input = setup({ lanes, results, publicationValidationFailed: true });
+  try {
+    expect(await completeConductorRun(input)).toEqual({
+      successful: false,
+      publicationReady: false,
+    });
+    expect(input.log).toHaveBeenCalledWith("run result", "run=r1 success=false lanes=3/6");
+    expect(input.notifyConductor).toHaveBeenCalledWith(
+      expect.objectContaining({
+        status: "failure",
+        fields: expect.arrayContaining([{ name: "Lanes", value: "3/6 lanes completed" }]),
+      }),
+    );
+    expect(input.finalizePublication).not.toHaveBeenCalled();
+  } finally {
+    process.exitCode = 0;
+  }
+});

@@ -32,7 +32,7 @@ export default async function validateImages({
       continue;
     }
     const image = value.images?.[distribution];
-    await validateImageProvenance({
+    const document = await validateImageProvenance({
       lane,
       distribution,
       provenance: image?.provenance,
@@ -47,6 +47,8 @@ export default async function validateImages({
       lane,
       distribution,
       imageResult,
+      checkpoint: image,
+      proof: document?.record,
       catalog,
       checkMetadataDocument,
       checkValidationRecord,

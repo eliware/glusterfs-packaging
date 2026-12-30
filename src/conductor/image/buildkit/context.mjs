@@ -1,3 +1,5 @@
+import { mkdir as make, cp as copy, rm as remove } from "node:fs/promises";
+import has from "../../../lib/exists.mjs";
 import path from "node:path";
 
 function dockerfileFor({ format, distribution }) {
@@ -14,10 +16,10 @@ export default async function createImageBuildContext({
   distribution,
   packageRepositoryRoot,
   packageSigningKeyRoot,
-  mkdir,
-  cp,
-  rm,
-  exists,
+  mkdir = make,
+  cp = copy,
+  rm = remove,
+  exists = has,
 }) {
   if (!path.isAbsolute(sourceRoot) || !path.isAbsolute(contextRoot))
     throw new Error("image build context paths must be absolute");

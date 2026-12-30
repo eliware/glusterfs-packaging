@@ -1,3 +1,4 @@
+import checkFailedRequest from "./select-lane-image-jobs/failed-request.mjs";
 import recoverPendingImagePublication from "./select-lane-image-jobs/pending-publication.mjs";
 import reuseImageCheckpoint from "./select-lane-image-jobs/checkpoint.mjs";
 
@@ -41,6 +42,7 @@ export default async function selectLaneImageJobs({
       log(`${lane.id}: image publication reconciled`, distribution);
       continue;
     }
+    await checkFailedRequest({ imageCheckpoint, lane, distribution, env, exists, readFile });
     const inputsMatch = await reuseImageCheckpoint({
       imageCheckpoint,
       checkpoint,

@@ -1,6 +1,7 @@
+import lanePassed from "./lane/passed.mjs";
 import notifyCompletion from "./notification.mjs";
 import finalizeCompletion from "./finalize.mjs";
-import summarizeLanes from "./lane-summary.mjs";
+import summarizeLanes from "./lane/summary.mjs";
 
 export default async function completeConductorRun({
   results,
@@ -20,9 +21,7 @@ export default async function completeConductorRun({
 }) {
   const laneFailed = summarizeLanes({ results, lanes, hasRequiredImageFailure, log });
   if (laneFailed || publicationErrors.length) process.exitCode = 1;
-  const partial = results.some(
-    (result) => result.status === "fulfilled" && result.value.status === "partial",
-  );
+  const partial = results.some((result) => result.status === "fulfilled" && !lanePassed(result));
   const completion = await finalizeCompletion({
     runId,
     next,
@@ -49,16 +48,16 @@ export default async function completeConductorRun({
     finalizationFailed: completion.finalizationFailed,
   });
   if (completionFailed) process.exitCode = 1;
-  log(
-    "run result",
-    `run=${runId} lanes=${results.filter((result) => result.status === "fulfilled").length}/${results.length}`,
-  );
   const successful =
     !laneFailed &&
     !partial &&
     !publicationErrors.length &&
     !publicationValidationFailed &&
     !completionFailed;
+  log(
+    "run result",
+    `run=${runId} success=${successful} lanes=${results.filter(lanePassed).length}/${results.length}`,
+  );
   return {
     successful,
     publicationReady: successful,

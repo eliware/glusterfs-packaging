@@ -26,7 +26,7 @@ test("formats optional target failures in the completion payload", async () => {
   await notifyCompletion(input);
   expect(input.notifyConductor).toHaveBeenCalledWith(
     expect.objectContaining({
-      fields: expect.arrayContaining([{ name: "Optional target failures", value: "oracle" }]),
+      fields: expect.arrayContaining([{ name: "Image failures", value: "oracle" }]),
     }),
   );
 });
@@ -63,7 +63,7 @@ test("warns about optional target failures and missing failure details", async (
   expect(input.notifyConductor).toHaveBeenCalledWith(
     expect.objectContaining({
       status: "warning",
-      fields: expect.arrayContaining([{ name: "Optional target failures", value: "None" }]),
+      fields: expect.arrayContaining([{ name: "Image failures", value: "None" }]),
     }),
   );
 });

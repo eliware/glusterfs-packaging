@@ -1,5 +1,5 @@
 import { expect, jest, test } from "@jest/globals";
-import summarizeLanes from "../../../src/conductor/complete/lane-summary.mjs";
+import summarizeLanes from "../../../../src/conductor/complete/lane/summary.mjs";
 
 test("logs lane outcomes and reports rejected or required image failures", () => {
   const log = jest.fn();

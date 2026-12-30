@@ -49,7 +49,7 @@ export default async function runImageSmoke({
     status: "passed",
     digest,
     fields: Object.keys(expectedLabels),
-    values: actualLabels,
+    values: Object.fromEntries(Object.keys(expectedLabels).map((key) => [key, actualLabels[key]])),
   };
   const validationRecord = JSON.parse(await readFile(validationFile, "utf8"));
   validationRecord.checks = { ...validationRecord.checks, image_labels: labelProof };

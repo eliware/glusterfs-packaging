@@ -1,3 +1,5 @@
+import history from "../../test-fixtures/image-history.mjs";
+const stable = history("debian", "debian-stable");
 import { test, expect, jest } from "@jest/globals";
 import validatePublishedArtifacts from "../../src/conductor/final-validation.mjs";
 
@@ -11,20 +13,8 @@ const validation = (invalid = false) => ({
 const dependencies = (overrides = {}) => ({
   exists: jest.fn(async () => true),
   readMetadata: jest.fn(async (file) => {
-    if (file.endsWith("catalog.json"))
-      return {
-        images: [
-          {
-            source_commit: "source-sha",
-            image: {
-              digest: `sha256:${"a".repeat(64)}`,
-              reference: "ghcr.io/eliware/debian-gluster:11.2",
-              distribution: "debian",
-              package_candidate: "debian-stable-11.2",
-            },
-          },
-        ],
-      };
+    if (file.endsWith("catalog.json")) return stable.catalog;
+    if (file.endsWith(stable.checkpoint.provenance)) return { record: stable.proof };
     return { schema: 1, record: { run_id: "run-1" }, files: [], checksums_sha256: {} };
   }),
   assertMetadataDocument: jest.fn((document, label, required) => {
@@ -49,7 +39,7 @@ const imageResult = (digest = `sha256:${"a".repeat(64)}`) => ({
 test("validates published package and image artifacts", async () => {
   const deps = dependencies();
   const lane = {
-    id: "debian-stable",
+    ...stable.lane,
     version: "11.2",
     sourceCommit: "source-sha",
     format: "deb",
@@ -64,7 +54,7 @@ test("validates published package and image artifacts", async () => {
         value: {
           package: { provenance: "debian/provenance.json" },
           smoke: validation(),
-          images: { debian: { provenance: "debian/image-provenance.json", result: imageResult() } },
+          images: { debian: stable.checkpoint },
         },
       },
     ],
@@ -80,19 +70,7 @@ test("validates published package and image artifacts", async () => {
     checkpoints: {
       "debian-stable": expect.objectContaining({ package: expect.any(Object) }),
     },
-    catalog: {
-      images: [
-        {
-          source_commit: "source-sha",
-          image: {
-            digest: `sha256:${"a".repeat(64)}`,
-            reference: "ghcr.io/eliware/debian-gluster:11.2",
-            distribution: "debian",
-            package_candidate: "debian-stable-11.2",
-          },
-        },
-      ],
-    },
+    catalog: stable.catalog,
   });
   expect(log).toHaveBeenCalledWith("final publication validation passed", "1 lanes");
 });

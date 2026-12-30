@@ -1,5 +1,19 @@
 import { expect, jest, test } from "@jest/globals";
-import createImageBuildContext from "../../../../src/conductor/image/buildkit/context.mjs";
+const operations = { mkdir: jest.fn(), cp: jest.fn(), rm: jest.fn(), access: jest.fn() };
+jest.unstable_mockModule("node:fs/promises", () => operations);
+const { default: createImageBuildContext } =
+  await import("../../../../src/conductor/image/buildkit/context.mjs");
+test.each(["rpm", "deb"])("creates a %s context with production defaults", async (format) => {
+  const input = createInput({
+    lane: { format },
+    mkdir: undefined,
+    cp: undefined,
+    rm: undefined,
+    exists: undefined,
+  });
+  await createImageBuildContext(input);
+  for (const effect of Object.values(operations)) expect(effect).toHaveBeenCalled();
+});
 
 const lane = { format: "rpm" };
 const createInput = (overrides = {}) => ({

@@ -29,6 +29,7 @@ export default async function writeCatalogRecord({
     await writeMetadata(path.join(root, "metadata/stable.json"), record);
     return;
   }
+  if (!packageOnly) return;
   const directory = path.join(
     root,
     packagePublicationRelativePath({

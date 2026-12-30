@@ -28,14 +28,17 @@ test("writes stable records and returns for a missing root", async () => {
   expect(writeMetadata).toHaveBeenCalledTimes(2);
 });
 
-test("writes preview metadata under the publication path", async () => {
+test.each([
+  [true, 2],
+  [false, 1],
+])("keeps preview package metadata separate when packageOnly is %s", async (packageOnly, count) => {
   const mkdir = jest.fn(async () => {});
   const writeMetadata = jest.fn(async () => {});
   await writeCatalogRecord({
     root: "/repo",
     channel: "preview",
     candidate: "c1",
-    packageOnly: false,
+    packageOnly,
     packageFormat: "deb",
     distribution: "debian",
     suite: "bookworm",
@@ -43,5 +46,5 @@ test("writes preview metadata under the publication path", async () => {
     mkdir,
     writeMetadata,
   });
-  expect(writeMetadata).toHaveBeenCalledTimes(2);
+  expect(writeMetadata).toHaveBeenCalledTimes(count);
 });

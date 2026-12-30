@@ -13,6 +13,15 @@ For a `smoke2-passed` checkpoint, the conductor locates the candidate by its ini
 The signed proof and saved results must match the source, package version, build request and initial conductor revision.
 If a check fails, preserve the checkpoint and candidate for inspection.
 
+## Image recovery
+
+After an image failure, the conductor keeps the published preview version if the source commit matches.
+A new run uses new image requests. The conductor checks the previous request and stops if a result, export or proof requires inspection.
+
+The conductor checks the signed image provenance before it reuses a checkpoint.
+The catalog can store the commit in `source.commit` or `source_commit`. Both values must match if both fields exist.
+The final summary counts complete lanes separately from the overall run status.
+
 ## Release lanes
 
 The conductor resolves `CONDUCTOR_NODE_RUNTIME_IMAGE` once for each run. Each package lane passes the approved Node.js image to BuildKit by SHA-256 digest.

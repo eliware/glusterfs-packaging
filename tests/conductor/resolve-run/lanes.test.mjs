@@ -59,3 +59,20 @@ test("retains the preview date only for the same source after Smoke-2", () => {
   pending.status = "smoke1-passed";
   expect(selectRunLanes(input)[0].date).toBe("20261201");
 });
+
+test("uses the published package date after a partial preview", () => {
+  const checkpoint = {
+    status: "partial",
+    package: {
+      status: "published",
+      source_commit: "rolling-commit",
+      build: { version: "2026.12.29-abc" },
+    },
+  };
+  const input = setup({
+    env: () => "ubuntu-rolling",
+    buildLanes: ({ date }) => [{ id: "ubuntu-rolling", channel: "preview", date }],
+    previous: { checkpoints: { "ubuntu-rolling": checkpoint } },
+  });
+  expect(selectRunLanes(input)[0].date).toBe("2026.12.29");
+});

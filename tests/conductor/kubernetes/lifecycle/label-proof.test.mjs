@@ -1,22 +1,5 @@
 import { expect, test } from "@jest/globals";
-import createLifecycleLabels from "../../../../src/conductor/kubernetes/lifecycle/labels.mjs";
-
-const { getExpectedImageLabels, recordImageLabelProof } = createLifecycleLabels();
-
-test("reads expected labels only for Smoke-3", () => {
-  expect(getExpectedImageLabels("smoke-2", {})).toEqual({});
-  expect(
-    getExpectedImageLabels("smoke-3", { CONDUCTOR_SMOKE_EXPECTED_LABELS: '{"revision":"a"}' }),
-  ).toEqual({ revision: "a" });
-});
-
-test.each([undefined, "[]"])("rejects invalid Smoke-3 expected labels: %s", (labels) => {
-  const environment = {};
-  if (labels !== undefined) environment.CONDUCTOR_SMOKE_EXPECTED_LABELS = labels;
-  expect(() => getExpectedImageLabels("smoke-3", environment)).toThrow(
-    labels === undefined ? "labels are required" : "must be an object",
-  );
-});
+import recordImageLabelProof from "../../../../src/conductor/kubernetes/lifecycle/label-proof.mjs";
 
 test("records verified image labels for the staged digest", () => {
   const smokeValidation = { checks: {}, smoke_job_result: { checks: {} } };

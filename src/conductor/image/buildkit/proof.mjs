@@ -1,4 +1,4 @@
-import recordBuildLog from "./log.mjs";
+import imageDigests from "./digests.mjs";
 import { createHash } from "node:crypto";
 
 const hash = (value) => createHash("sha256").update(value).digest("hex");
@@ -12,16 +12,6 @@ const canonicalize = (value) =>
             .map(([key, item]) => [key, canonicalize(item)]),
         )
       : value;
-
-async function hashFile(file, openFile) {
-  const digest = createHash("sha256");
-  let size = 0;
-  for await (const chunk of openFile(file)) {
-    size += chunk.length;
-    digest.update(chunk);
-  }
-  return { size, sha256: digest.digest("hex") };
-}
 
 export default async function createImageBuildProof({
   requestId,
@@ -45,8 +35,7 @@ export default async function createImageBuildProof({
     throw new Error("image BuildKit builder must use a verified SHA256 digest");
   if (!/^sha256:[a-f0-9]{64}$/.test(manifestDigest || ""))
     throw new Error("image BuildKit export must have a verified SHA256 manifest digest");
-  const outputFile = await hashFile(output, openFile);
-  const logsDigest = await recordBuildLog({ logFile, read, write });
+  const { outputFile, logsDigest } = await imageDigests({ output, openFile, logFile, read, write });
   const inputs = canonicalize({
     format: lane.format,
     distribution,

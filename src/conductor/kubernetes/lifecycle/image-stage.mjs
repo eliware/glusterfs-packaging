@@ -1,9 +1,11 @@
 import createLifecycleCandidate from "./candidate.mjs";
-import createLifecycleLabels from "./labels.mjs";
+import getExpectedImageLabels from "./expected-labels.mjs";
+import recordImageLabelProof from "./label-proof.mjs";
 
 export default function createLifecycleImageStage(options = {}) {
   return {
     ...createLifecycleCandidate(options),
-    ...createLifecycleLabels(),
+    getExpectedImageLabels,
+    recordImageLabelProof,
   };
 }

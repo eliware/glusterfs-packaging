@@ -1,41 +1,40 @@
+import validateFields from "./validate-fields.mjs";
 import path from "node:path";
 import validateSmokeJobInput from "./input-validation.mjs";
 import validateSmokeEnvironment from "./job/environment.mjs";
-export default function createSmokeJob({
-  name,
-  namespace,
-  requestId,
-  attempt,
-  runId,
-  lane,
-  stage,
-  candidateDigest,
-  identityKey,
-  candidateRelative,
-  resultRelative,
-  workspacePvcSubPath,
-  resultPvcSubPath,
-  pvcName,
-  fuseDeviceName,
-  image,
-  nodeSelector,
-  imagePullSecret,
-  command = ["node", "/usr/local/lib/gluster-packaging/bin/smoke-installed-package.mjs"],
-  args,
-  extraEnv = [],
-}) {
-  validateSmokeEnvironment(extraEnv);
-  validateSmokeJobInput({
+export default function createSmokeJob(input) {
+  const {
+    name,
+    namespace,
     requestId,
     attempt,
+    runId,
+    lane,
+    stage,
+    candidateDigest,
+    identityKey,
     candidateRelative,
     resultRelative,
     workspacePvcSubPath,
     resultPvcSubPath,
-    image,
+    pvcName,
     fuseDeviceName,
+    image,
     nodeSelector,
-  });
+    imagePullSecret,
+    command = ["node", "/usr/local/lib/gluster-packaging/bin/smoke-installed-package.mjs"],
+    args,
+    extraEnv = [],
+  } = input;
+  validateSmokeEnvironment(extraEnv);
+  validateFields(
+    runId,
+    requestId,
+    lane.id,
+    lane.distributionId ?? lane.distribution ?? lane.id,
+    stage,
+  );
+  validateSmokeJobInput(input);
   const candidateSubPath = path.posix.join(workspacePvcSubPath, candidateRelative);
   const resultSubPath = path.posix.join(resultPvcSubPath, resultRelative);
   const job = {

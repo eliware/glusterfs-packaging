@@ -9,12 +9,12 @@ import {
 test("runs an isolated Job, reads its result, and logs output", async () => {
   const input = { ...options, request: successRequest() };
   await expect(runKubernetesSmokeJob(input)).resolves.toMatchObject({
-    run_id: "run-1",
+    run_id: "12345",
     checks: {},
   });
   expect(input.mkdir).toHaveBeenCalledWith(
     expect.stringContaining(
-      "/state/smoke-results/run-1/epel10-stable/1234567890124/2/epel10/smoke-1/",
+      "/state/smoke-results/12345/epel10-stable/1234567890124/2/epel10/smoke-1/",
     ),
     { recursive: true },
   );
@@ -78,7 +78,7 @@ test("resumes a matching Job after an uncertain create and rejects a conflicting
     }),
   };
   await expect(runKubernetesSmokeJob(resumed)).resolves.toMatchObject({
-    run_id: "run-1",
+    run_id: "12345",
     checks: {},
   });
   expect(resumed.request).toHaveBeenCalledWith(
@@ -172,7 +172,7 @@ test("rejects mismatched results", async () => {
     rm: jest.fn().mockRejectedValue(new Error("cleanup denied")),
   };
   await expect(runKubernetesSmokeJob(mismatch)).rejects.toThrow("did not complete");
-  expect(mismatch.rm.mock.calls[0][0]).toContain("/state/smoke-results/run-1/epel10-stable");
+  expect(mismatch.rm.mock.calls[0][0]).toContain("/state/smoke-results/12345/epel10-stable");
   expect(mismatch.rm.mock.calls[0][1]).toEqual({ recursive: true, force: true });
 });
 test("reports cleanup errors and preserves earlier Job failures", async () => {
@@ -212,7 +212,7 @@ test("handles failed conditions, empty logs, and a timed out Job", async () => {
     }),
   };
   await expect(runKubernetesSmokeJob(emptyLogs)).resolves.toMatchObject({
-    run_id: "run-1",
+    run_id: "12345",
     checks: {},
   });
   const timedOut = {
@@ -239,7 +239,7 @@ test("handles failed conditions, empty logs, and a timed out Job", async () => {
       .mockResolvedValueOnce(""),
   };
   await expect(runKubernetesSmokeJob(retrying)).resolves.toMatchObject({
-    run_id: "run-1",
+    run_id: "12345",
     checks: {},
   });
   const noReason = {
@@ -272,7 +272,7 @@ test("handles failed conditions, empty logs, and a timed out Job", async () => {
       return "";
     }),
   };
-  await expect(runKubernetesSmokeJob(deb)).resolves.toMatchObject({ run_id: "run-1", checks: {} });
+  await expect(runKubernetesSmokeJob(deb)).resolves.toMatchObject({ run_id: "12345", checks: {} });
 });
 test("deletes the smoke Job after lease loss and aborts log requests", async () => {
   const controller = new AbortController();

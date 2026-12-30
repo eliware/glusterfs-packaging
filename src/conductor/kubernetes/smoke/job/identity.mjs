@@ -1,12 +1,11 @@
+import validateFields from "../validate-fields.mjs";
 import { createHash } from "node:crypto";
 
 function identityFields({ runId, lane, stage, requestId, attempt, candidateDigest }) {
-  const distribution = lane.distributionId || lane.distribution || lane.id;
+  const distribution = lane?.distributionId ?? lane?.distribution ?? lane?.id;
   if (!runId || !lane?.id || !requestId || !stage || !distribution || !lane.sourceCommit)
     throw new Error("smoke identity fields must be complete");
-  if (![runId, lane.id, stage, distribution].every((value) => /^[a-z0-9._-]+$/i.test(value)))
-    throw new Error("smoke identity path fields must use safe characters");
-  if (!/^\d+$/.test(requestId)) throw new Error("smoke request ID must be a decimal string");
+  validateFields(runId, requestId, lane.id, distribution, stage);
   if (!/^[a-f0-9]{40}$/i.test(lane.sourceCommit))
     throw new Error("smoke source commit must be a full commit SHA");
   if (!Number.isSafeInteger(Number(attempt)) || Number(attempt) < 1)

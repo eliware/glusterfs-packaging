@@ -2,6 +2,10 @@
 
 ## 27.0.15 — 2026-12-30
 
+### Fixed
+
+- Reject invalid run and request IDs and unsafe labels before smoke Jobs use workspace paths.
+
 ### Changed
 
 - Update the package version and conductor image reference to 27.0.15.

@@ -19,11 +19,11 @@ const lane = {
 const options = {
   environment,
   lane,
-  runId: "run-1",
+  runId: "12345",
   requestId: "1234567890124",
   attempt: 2,
   candidateDigest: `sha256:${"b".repeat(64)}`,
-  candidateDir: "/work/run-1/candidate",
+  candidateDir: "/work/12345/candidate",
   workspaceRoot: "/work",
   smokeResultRoot: "/state/results",
   image: `ghcr.io/eliware/builder@sha256:${"c".repeat(64)}`,
@@ -38,10 +38,10 @@ test("prepares a configured smoke Job and result path", async () => {
   const prepared = await prepareSmokeJob(options);
   expect(prepared).toMatchObject({
     namespace: "smoke",
-    name: expect.stringMatching(/^gluster-smoke-run-1-debian-stable-smoke-2-1234-[a-f0-9]{16}$/),
+    name: expect.stringMatching(/^gluster-smoke-12345-debian-stable-smoke-2-1234-[a-f0-9]{16}$/),
     collectionUrl: "/apis/batch/v1/namespaces/smoke/jobs",
     resultFile: expect.stringContaining(
-      "/state/results/run-1/debian-stable/1234567890124/2/debian/smoke-2/",
+      "/state/results/12345/debian-stable/1234567890124/2/debian/smoke-2/",
     ),
   });
   expect(prepared.body.spec.template.spec.containers[0]).toMatchObject({
@@ -50,7 +50,7 @@ test("prepares a configured smoke Job and result path", async () => {
     env: expect.arrayContaining([{ name: "CHECK_MODE", value: "offline" }]),
   });
   expect(options.mkdir).toHaveBeenCalledWith(
-    expect.stringContaining("/state/results/run-1/debian-stable/1234567890124/2/debian/smoke-2/"),
+    expect.stringContaining("/state/results/12345/debian-stable/1234567890124/2/debian/smoke-2/"),
     { recursive: true },
   );
 });

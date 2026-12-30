@@ -5,7 +5,7 @@ test("builds an isolated path from all smoke identity fields", () => {
   expect(
     createSmokeCandidatePath({
       workspaceRoot: "/work",
-      runId: "run-1",
+      runId: "12345",
       identity: {
         laneId: "rpm-stable",
         requestId: "1234",
@@ -14,5 +14,12 @@ test("builds an isolated path from all smoke identity fields", () => {
         stage: "smoke-3",
       },
     }),
-  ).toBe("/work/isolated-smoke/run-1/rpm-stable/1234/2/centos-stream-10/smoke-3");
+  ).toBe("/work/isolated-smoke/12345/rpm-stable/1234/2/centos-stream-10/smoke-3");
+});
+
+test("rejects traversal before the conductor can create or remove a candidate", () => {
+  const identity = { laneId: "..", requestId: "2", target: "debian", stage: "smoke-1" };
+  expect(() => createSmokeCandidatePath({ workspaceRoot: "/work", runId: "1", identity })).toThrow(
+    "safe characters",
+  );
 });

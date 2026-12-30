@@ -9,6 +9,8 @@ The publisher checks the signed proof, package manifest and smoke results before
 It removes signatures from disposable RPM copies to compare the initial hashes. It preserves the signed files for publication.
 The repository excludes build logs, private records and work directories.
 
+Keep smoke run IDs and request IDs as decimal strings. Use valid Kubernetes labels for the lane, target and stage.
+
 For a `smoke2-passed` checkpoint, the conductor locates the candidate by its initial run ID and lane.
 The signed proof and saved results must match the source, package version, build request and initial conductor revision.
 If a check fails, preserve the checkpoint and candidate for inspection.

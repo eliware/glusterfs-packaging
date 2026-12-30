@@ -2,7 +2,7 @@ import { test, expect } from "@jest/globals";
 import createSmokeJobIdentity from "../../../../../src/conductor/kubernetes/smoke/job/identity.mjs";
 
 const input = {
-  runId: "run-1",
+  runId: "12345",
   lane: { id: "epel10-stable", sourceCommit: "a".repeat(40) },
   stage: "smoke-1",
   requestId: "1234567890124",
@@ -12,7 +12,7 @@ const input = {
 
 test("creates a stable job name and matches its complete candidate identity", () => {
   const identity = createSmokeJobIdentity(input);
-  expect(identity.name).toMatch(/^gluster-smoke-run-1-epel10-stable-smoke-1-1234-[a-f0-9]{16}$/);
+  expect(identity.name).toMatch(/^gluster-smoke-12345-epel10-stable-smoke-1-1234-[a-f0-9]{16}$/);
   expect(identity.name.length).toBeLessThanOrEqual(63);
   expect(createSmokeJobIdentity(input).name).toBe(identity.name);
   expect(
@@ -44,13 +44,13 @@ test("creates a stable job name and matches its complete candidate identity", ()
 test("keeps distinct requests unique when long names need truncation", () => {
   const first = createSmokeJobIdentity({
     ...input,
-    runId: "r".repeat(80),
+    runId: "7".repeat(80),
     requestId: "1234567890124",
     attempt: 1,
   });
   const second = createSmokeJobIdentity({
     ...input,
-    runId: "r".repeat(80),
+    runId: "7".repeat(80),
     requestId: "1234567890125",
     attempt: 1,
   });
@@ -87,6 +87,7 @@ test("rejects jobs with mismatched candidate metadata", () => {
 
 test.each([
   [{ runId: undefined }, "complete"],
+  [{ runId: "run-1" }, "decimal string"],
   [{ lane: { sourceCommit: "a".repeat(40) } }, "complete"],
   [{ requestId: undefined }, "complete"],
   [{ stage: undefined }, "complete"],
@@ -94,7 +95,7 @@ test.each([
   [{ attempt: 0 }, "positive integer"],
   [{ candidateDigest: undefined }, "SHA256"],
   [{ candidateDigest: "sha256:invalid" }, "SHA256"],
-  [{ runId: "../escape" }, "safe characters"],
+  [{ runId: "../escape" }, "decimal string"],
   [{ requestId: "bad" }, "decimal string"],
   [{ requestId: "12345678-1234-1234-1234-123456789abc" }, "decimal string"],
   [{ lane: { ...input.lane, sourceCommit: "short" } }, "full commit SHA"],

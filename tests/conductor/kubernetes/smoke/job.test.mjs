@@ -7,7 +7,7 @@ const input = () => ({
   requestId: "1234567890124",
   attempt: 2,
   identityKey: "identity-key",
-  runId: "run-1",
+  runId: "12345",
   lane: {
     id: "epel10-stable",
     format: "rpm",
@@ -16,8 +16,8 @@ const input = () => ({
   },
   stage: "smoke-1",
   candidateDigest: `sha256:${"b".repeat(64)}`,
-  candidateRelative: "run-1/candidate",
-  resultRelative: "run-1/epel10/1234567890124/2/epel10/smoke-1/identity-key",
+  candidateRelative: "12345/candidate",
+  resultRelative: "12345/epel10/1234567890124/2/epel10/smoke-1/identity-key",
   workspacePvcSubPath: "staging/workspaces",
   resultPvcSubPath: "staging/results",
   pvcName: "packaging",
@@ -52,12 +52,12 @@ test("creates a restricted isolated smoke Job with read-only candidate data", ()
         name: "candidate",
         mountPath: "/candidate",
         readOnly: true,
-        subPath: "staging/workspaces/run-1/candidate",
+        subPath: "staging/workspaces/12345/candidate",
       },
       {
         name: "result",
         mountPath: "/result",
-        subPath: "staging/results/run-1/epel10/1234567890124/2/epel10/smoke-1/identity-key",
+        subPath: "staging/results/12345/epel10/1234567890124/2/epel10/smoke-1/identity-key",
       },
     ]),
   });
@@ -98,20 +98,20 @@ test("rejects extra environment variables that override protected paths", () => 
 test.each([
   {
     workspacePvcSubPath: "staging/shared",
-    candidateRelative: "run-1/candidate",
-    resultPvcSubPath: "staging/shared/run-1/candidate",
+    candidateRelative: "12345/candidate",
+    resultPvcSubPath: "staging/shared/12345/candidate",
   },
   {
-    workspacePvcSubPath: "staging/shared/run-1/epel10/smoke-1",
+    workspacePvcSubPath: "staging/shared/12345/epel10/smoke-1",
     candidateRelative: "candidate",
     resultPvcSubPath: "staging/shared",
-    resultRelative: "run-1/epel10/smoke-1/candidate",
+    resultRelative: "12345/epel10/smoke-1/candidate",
   },
   {
     workspacePvcSubPath: "staging/shared",
-    candidateRelative: "run-1",
+    candidateRelative: "12345",
     resultPvcSubPath: "staging/shared",
-    resultRelative: "run-1",
+    resultRelative: "12345",
   },
 ])("rejects overlapping smoke PVC subpaths", (changes) => {
   expect(() => createSmokeJob({ ...input(), ...changes })).toThrow("must not overlap");

@@ -12,7 +12,7 @@ jest.unstable_mockModule("node:fs/promises", () => ({
 }));
 const { default: lifecycle } = await import("../../../src/conductor/kubernetes/lifecycle.mjs");
 test("requires the original smoke identity through the lifecycle coordinator", async () => {
-  await expect(lifecycle({ runId: "one", target: "test" })).rejects.toThrow(
+  await expect(lifecycle({ runId: "12345", target: "test" })).rejects.toThrow(
     "complete smoke identity environment with a decimal request ID is required",
   );
 });
@@ -53,7 +53,7 @@ test.each(["/packages", undefined])("isolates the smoke workspace for %s", async
     },
     client: jest.fn(),
   };
-  const input = { repoDir, script: "check", image: "example", runId: "one", target: "test" };
+  const input = { repoDir, script: "check", image: "example", runId: "12345", target: "test" };
   const lifecycleResult = await lifecycle(input, options);
   expect(lifecycleResult).toMatchObject({ stdout: "checked", code: 0 });
   const job = submit.mock.calls[0][0];

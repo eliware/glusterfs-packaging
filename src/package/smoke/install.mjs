@@ -1,6 +1,6 @@
 import runLifecycle from "../../conductor/kubernetes/lifecycle.mjs";
 import createSmokePaths from "./paths.mjs";
-import createRpmSmokeValidation from "./install/validation.mjs";
+import aggregateSmoke from "./install/aggregate.mjs";
 
 export default async function runRpmSmoke(
   { repoDir, runtime, conductorRunId, targets, resultFile, unsignedCandidate },
@@ -77,16 +77,5 @@ export default async function runRpmSmoke(
       };
     }
   };
-  const results = await Promise.all(targets.map(runTarget));
-  await writeValidation({
-    resultFile,
-    record: createRpmSmokeValidation({ conductorRunId, results }),
-  });
-  const baseline = results.find((result) => result.id === "centos-stream-10");
-  const coreFailures = results.filter((result) => result.package_core?.status !== "passed");
-  if (coreFailures.length > 0 || (targets.length > 1 && !baseline))
-    throw new Error("one or more EL10 package core smoke tests failed");
-  log(
-    `${results.length} EL10 distribution package smoke tests completed; ${coreFailures.length} core failure(s)`,
-  );
+  return aggregateSmoke({ targets, runTarget, writeValidation, resultFile, conductorRunId, log });
 }

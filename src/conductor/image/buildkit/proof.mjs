@@ -1,6 +1,5 @@
-import { redactText } from "@eliware/common/redact";
+import recordBuildLog from "./log.mjs";
 import { createHash } from "node:crypto";
-import sanitizeBuildLog from "../../../lib/sanitize-log.mjs";
 
 const hash = (value) => createHash("sha256").update(value).digest("hex");
 const canonicalize = (value) =>
@@ -47,8 +46,7 @@ export default async function createImageBuildProof({
   if (!/^sha256:[a-f0-9]{64}$/.test(manifestDigest || ""))
     throw new Error("image BuildKit export must have a verified SHA256 manifest digest");
   const outputFile = await hashFile(output, openFile);
-  const safeLog = redactText(sanitizeBuildLog(await read(logFile)));
-  await write(logFile, safeLog);
+  const logsDigest = await recordBuildLog({ logFile, read, write });
   const inputs = canonicalize({
     format: lane.format,
     distribution,
@@ -76,6 +74,6 @@ export default async function createImageBuildProof({
     inputs_sha256: hash(Buffer.from(JSON.stringify(inputs), "utf8")),
     outputs: [{ path: "image.oci.tar", ...outputFile }],
     manifest_digest: manifestDigest,
-    logs_sha256: hash(safeLog),
+    logs_sha256: logsDigest,
   };
 }

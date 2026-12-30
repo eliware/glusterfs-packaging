@@ -1,5 +1,12 @@
 # Release Notes
 
+## 27.0.14 — 2026-12-30
+
+### Changed
+
+- Update the package version and conductor image reference to 27.0.14.
+- Check the new package version in the migration test for unsupported metadata.
+
 ## 27.0.13 — 2026-12-30
 
 ### Breaking changes

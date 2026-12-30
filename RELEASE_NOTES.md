@@ -2,26 +2,38 @@
 
 ## 27.0.13 — 2026-12-30
 
-### Changed
+### Breaking changes
 
-- Update the package version and container reference to 27.0.13.
-- Update the migration test to check for version 27.0.13 in the error message for newer metadata.
-- Move scheduled RPM and DEB builds to [Kubernetes Jobs](docs/PIPELINE.md#package-jobs). Keep BuildKit for container images.
-- Restore six separate checkouts and compiler caches into RAM. Save verified changes together and keep the previous generation for recovery.
-- Link each package request to one Job and Pod. Check the export before signing and preserve historical BuildKit proofs.
-
-### Fixed
-
-- Make `npm run verify:provenance` check the supplied directory and report failures. The command previously returned success without checking the record.
-- Correct the package Job references and offline diagnostics in the operator guides.
-
-### Migration
-
-- Prepare the dedicated namespace, permissions, storage and lane markers before rollout. Follow the [rollback guide](docs/PIPELINE.md#verification-and-rollback).
+- Scheduled RPM and DEB builds require [Kubernetes Jobs](docs/PIPELINE.md#package-jobs). BuildKit workers continue to build container images.
+- Version `27.0.12` cannot use Kubernetes package proofs. Keep compatible checkpoints for rollback.
 
 ### Added
 
-- Add offline checks for compiler cache hits and interrupted workspace updates.
+- Each of the six lanes keeps a separate checkout and compiler cache on Gluster. Builders compile in RAM and use hard links for unchanged files across generations.
+- The conductor runs at most three concurrent package Jobs. Each lane uses a separate Lease that blocks retries while the writer may remain active.
+- The conductor image includes `tar` for package contexts. Offline checks cover launcher imports, cache hits and interrupted workspace updates.
+
+### Changed
+
+- The package and conductor image reference use `27.0.13`. The migration test checks the version in the diagnostic for newer metadata.
+- The refactor separates worker settings, smoke checks, artifact hashes, signed provenance and checkpoint identity.
+- Internal changes separate catalog selection, report revisions, archive checks, quota parsing and notification settings. The command names remain the same.
+
+### Fixed
+
+- `npm run verify:provenance` checks the supplied directory and reports failures. The command previously returned success without checking the record.
+- The operator guides describe the package paths, offline diagnostics and recovery checks.
+
+### Security
+
+- Builders check Gluster mounts, lane identity and the context hash before compilation. The conductor authorizes one Pod for each request.
+- Signed proofs link the run, Job, Pod and context hash. The conductor checks package files and hashes before signing.
+
+### Migration
+
+- Before rollout, configure the [namespace, permissions, volumes and lane markers](docs/PIPELINE.md#gitops-prerequisites).
+- Preserve [compatible BuildKit records](docs/METADATA.md#package-checkpoint-compatibility). For pending candidates, verify the conductor revision before using the files again.
+- Before rollback, stop all writers. Reconcile incomplete publication. Follow the [rollback guide](docs/PIPELINE.md#verification-and-rollback).
 
 ## 27.0.12 — 2026-12-30
 

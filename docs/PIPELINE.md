@@ -106,9 +106,18 @@ Confirm termination on the node before removing any lock. Match the Job and Pod 
 For operator recovery, include the exact checkpoint `job` object in the [recovery record](#package-recovery).
 If a generation fails verification, restore the previous verified pointer only after all writers stop.
 
-Before rollback, reconcile incomplete publication. Complete or quarantine Kubernetes requests.
-Keep the new proofs with their candidates. Older conductors cannot use Kubernetes proofs.
-Restore the previous conductor and compatible checkpoints through GitOps only after approval.
+For a rollback to `v27.0.12`, keep the schedule suspended.
+
+1. Stop new requests. Confirm that no package Job, smoke Job or image build can write.
+2. Reconcile any [incomplete publication](recovery.md) before reverting the conductor.
+3. Preserve the current checkpoints, signed proofs, files in `exchange/` and both generations of each lane.
+4. Check that the previous BuildKit workers can build packages and images.
+5. After approval, have GitOps restore the recorded image digest for `v27.0.12` with compatible settings.
+6. Use only checkpoints that match the restored conductor and the verified publication state.
+
+Version `27.0.12` expects BuildKit package proofs. Do not rename the provider or edit a signed record.
+If no compatible checkpoint exists, keep the lane stopped for reconciliation.
+A conductor rollback does not change remote Git or registry state.
 
 ## Required runtime
 
@@ -332,7 +341,11 @@ The conductor records failed requests in `package_failures` after the worker sto
 A new build uses a new request ID and the current conductor revision.
 The `--force` option cannot resolve an uncertain request.
 
-For a failed lane with a pending build, inspect the Job, Pod, lane Lease and build logs.
+Use this procedure only for a failed lane with a pending build and no accepted package checkpoint.
+If the request contains a build or validation, preserve the candidate for separate inspection.
+If any package or image publication remains pending, follow the [publication recovery guide](recovery.md).
+
+Inspect the Job, Pod, lane Lease and build logs.
 Verify that the build stopped and that publication did not start.
 Check the candidate directory, staging history and live history.
 If records conflict or remain incomplete, keep the request pending.
@@ -347,7 +360,10 @@ The conductor blocks recovery while `$CONDUCTOR_WORKSPACE_ROOT/<candidate_run_id
 
 After verification, create `$CONDUCTOR_STATE_ROOT/recovery/<request_id>-<attempt>.json` in the protected state directory.
 Copy `lane_id`, `request_id`, `attempt`, `candidate_run_id`, `source_commit` and `conductor_revision` from the pending request.
+If the pending request contains `job`, copy the full object without changes.
+If the request lacks `job`, omit it from the recovery record.
 Keep the same JSON types.
+
 Set `status` to `"failed"`, `worker_terminated` to `true` and `publication_started` to `false`.
 The conductor checks the record before it archives the failed request.
 

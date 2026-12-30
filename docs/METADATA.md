@@ -21,6 +21,21 @@ Application releases without a metadata shape change do not require a migration.
 
 The conductor coordinates metadata writers and validators. Do not let HTTP handlers or build lanes update shared release metadata.
 
+## Package checkpoint compatibility
+
+Version `27.0.13` accepts existing signed BuildKit package proofs that pass the candidate checks.
+For a pending candidate, the packaging commit must match the current conductor revision.
+New scheduled package builds use `provider: kubernetes`. Image builds continue to use BuildKit.
+The provider identifies the build process. It does not change the metadata version.
+
+The conductor saves the pending request before it submits the Job.
+Before the builder can write, the conductor records the Job and Pod identifiers in `package_candidate.job`.
+The signed proof includes `inputs.job.run_id`, `job_uid`, `pod_uid` and `bundle_sha256` in the same object.
+The hash identifies the packaging context. The run ID must match the candidate run.
+
+If a request lacks proof of termination, follow [package recovery](PIPELINE.md#package-recovery).
+Keep the initial proof with each candidate. See [rollback](PIPELINE.md#verification-and-rollback) before restoring an older conductor.
+
 ## Image checkpoint inputs
 
 Each `checkpoint.images[distribution]` entry describes one published image. It records the image's own source commit, package candidate, moving base tag, resolved tag digest, OS identifier, provenance path, published reference, and immutable digest.

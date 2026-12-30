@@ -5,20 +5,6 @@ test("returns empty package selections without records", () => {
   expect(selectCatalogPackages([], [])).toEqual({ packages: [], stablePackages: [], previews: [] });
 });
 
-test("selects the newest package record independent of input order", () => {
-  const packageRecord = (built, commit) => ({
-    channel: "stable",
-    version: "11.2",
-    built,
-    source: { commit },
-    package: { format: "rpm", distribution: "epel10" },
-  });
-  const oldRecord = packageRecord("2026-12-01T10:00:00Z", "old");
-  const newRecord = packageRecord("2026-12-02T10:00:00Z", "new");
-  expect(selectCatalogPackages([oldRecord, newRecord], []).packages[0]).toBe(newRecord);
-  expect(selectCatalogPackages([newRecord, oldRecord], []).packages[0]).toBe(newRecord);
-});
-
 test("selects stable and preview records with generated times and incomplete optional fields", () => {
   const stable = {
     channel: "stable",

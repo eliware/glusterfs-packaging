@@ -60,3 +60,13 @@ test("applies publication validation failures without lane failures", () => {
     }),
   ).toMatchObject({ failed: true, reportStatus: "attention" });
 });
+
+test("marks a partial release without reporting a validation failure", () => {
+  expect(summarizePlatformResults([{ status: "partial" }], { packages, images })).toMatchObject({
+    failed: false,
+    partial: 1,
+    status: "⚠ PARTIAL SUCCESS",
+    statusColor: "#f5c451",
+    reportStatus: "partial_success",
+  });
+});

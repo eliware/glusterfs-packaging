@@ -1,5 +1,5 @@
 import { expect, test } from "@jest/globals";
-import sanitizeBuildLog from "../../../../../src/conductor/run/package/buildkit/sanitize-log.mjs";
+import sanitizeBuildLog from "../../src/lib/sanitize-log.mjs";
 
 test("redacts credentials and private keys from build logs", () => {
   const input = [
@@ -14,4 +14,13 @@ test("redacts credentials and private keys from build logs", () => {
   expect(output).not.toContain("another-secret");
   expect(output).not.toContain("private-data");
   expect(output).toContain("[REDACTED PRIVATE KEY]");
+});
+
+test("keeps the diagnostic and removes secrets from a binary log", () => {
+  const output = sanitizeBuildLog(
+    Buffer.from("export failed https://example.invalid/?access_token=hidden&key=private"),
+  );
+  expect(output).toBe(
+    "export failed https://example.invalid/?access_token=[REDACTED]&key=[REDACTED]",
+  );
 });

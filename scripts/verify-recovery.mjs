@@ -94,6 +94,7 @@ try {
     ]);
   } else {
     await run("skopeo", ["--version"]);
+    await run(process.execPath, ["scripts/verify-contexts.mjs"]);
     const expected = (await read("/fixtures/index.json")).manifests[0].digest;
     await assert.rejects(
       inspect({ image: "oci-archive:/fixtures/multi.tar", run }),

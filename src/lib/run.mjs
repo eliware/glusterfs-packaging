@@ -1,6 +1,6 @@
 import { once } from "node:events";
 import { finished } from "node:stream/promises";
-import sanitizeBuildLog from "../conductor/run/package/buildkit/sanitize-log.mjs";
+import sanitizeBuildLog from "./sanitize-log.mjs";
 import { spawn } from "node:child_process";
 import { createWriteStream } from "node:fs";
 import { execFileAsync } from "./values.mjs";

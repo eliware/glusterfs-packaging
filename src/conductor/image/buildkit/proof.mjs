@@ -1,6 +1,6 @@
 import { redactText } from "@eliware/common/redact";
 import { createHash } from "node:crypto";
-import sanitizeBuildLog from "../../run/package/buildkit/sanitize-log.mjs";
+import sanitizeBuildLog from "../../../lib/sanitize-log.mjs";
 
 const hash = (value) => createHash("sha256").update(value).digest("hex");
 const canonicalize = (value) =>

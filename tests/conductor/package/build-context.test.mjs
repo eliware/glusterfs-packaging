@@ -103,3 +103,19 @@ test("rejects unsafe paths, unsupported lanes, and missing inputs before copying
   );
   expect(missing.cp).not.toHaveBeenCalled();
 });
+
+test.each([
+  { format: "rpm" },
+  { format: "deb", distribution: "debian", suite: "bookworm" },
+  { format: "deb", distribution: "ubuntu", suite: "noble" },
+])("rejects a missing shared runner directory for $format $distribution", async (lane) => {
+  const input = createInput({
+    lane,
+    exists: async (file) => file !== path.join(sourceRoot, "src/lib"),
+  });
+  await expect(createPackageBuildContext(input)).rejects.toThrow(
+    "package build context input is missing: src/lib",
+  );
+  expect(input.cp).not.toHaveBeenCalled();
+  expect(input.rm).not.toHaveBeenCalled();
+});

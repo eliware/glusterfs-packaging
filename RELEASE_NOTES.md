@@ -1,5 +1,12 @@
 # Release Notes
 
+## 27.0.11 — 2026-12-30
+
+### Fixed
+
+- Include the log sanitizer in new DEB and RPM contexts so Node.js can start package builds.
+- Check new package and image contexts during offline recovery validation.
+
 ## 27.0.10 — 2026-12-30
 
 ### Changed

@@ -5,7 +5,7 @@ import createPackageBuildProof from "./proof.mjs";
 import createPackageBuildResult from "../../../workflow/result.mjs";
 import listCandidateFiles from "../../../workflow/candidate-files.mjs";
 import verifyPackageBuildOutput from "./verify/output.mjs";
-import sanitizeBuildLog from "./sanitize-log.mjs";
+import sanitizeBuildLog from "../../../../lib/sanitize-log.mjs";
 
 const hash = (value) => createHash("sha256").update(value).digest("hex");
 

@@ -73,3 +73,16 @@ The entrypoint stops its child process. That process stops the current conductor
 The conductor cancels active work through its abort controller and runs cleanup.
 Repeated signals share one shutdown request.
 If the runtime forces termination, check the Lease and export state before a retry.
+
+## Check new build contexts
+
+Run `npm run verify:contexts` with Node.js 26 from the repository root.
+The check creates new package and image directories for all six targets without checkpoints.
+Each package launcher loads its configuration and stops at the expected missing `SOURCE_COMMIT` check.
+The check loads the build modules before it removes the sanitizer from each temporary copy.
+Each launcher must then report `ERR_MODULE_NOT_FOUND` for that dependency.
+
+The image check verifies local Dockerfile inputs and runs the bootstrap command with Node.js.
+The DEB Dockerfile copies the brand asset. Only the RPM images start the bootstrap command.
+The checks do not compile packages or access a registry.
+The offline recovery command also runs these checks inside the local conductor image.

@@ -1,3 +1,5 @@
+import recordDebSmokeOutput from "../../../../../src/package/smoke/container/launch/deb.mjs";
+import validateImageSmoke from "../../../../../src/conductor/run/image/buildkit/validation.mjs";
 import { expect, jest, test } from "@jest/globals";
 import runImageSmoke from "../../../../../src/conductor/run/image/buildkit/smoke.mjs";
 import recordContainerSmokeResult from "../../../../../src/package/smoke/container/record.mjs";
@@ -155,3 +157,55 @@ test.each(targets)(
     ).resolves.toMatchObject({ checks: { image_labels: { status: "passed" } } });
   },
 );
+
+test.each([
+  ["debian", "debian-bookworm"],
+  ["ubuntu", "ubuntu-noble"],
+])("records and validates DEB launcher labels for %s", async (distribution, id) => {
+  const digest = `sha256:${"a".repeat(64)}`;
+  const runId = "1234567890123";
+  const requestId = "1234567890124";
+  const laneId = "deb-stable";
+  const sourceCommit = "b".repeat(40);
+  const labels = { "org.eliware.gluster.distribution": distribution };
+  const actualLabels = validateImageLabels({ ...labels }, labels);
+  const validation = {
+    run_id: runId,
+    lane: laneId,
+    request_id: requestId,
+    attempt: 2,
+    distribution,
+    stage: "smoke-3",
+    source_commit: sourceCommit,
+    candidate_digest: digest,
+    checks: {
+      image_labels: {
+        status: "passed",
+        digest,
+        fields: Object.keys(actualLabels),
+        values: actualLabels,
+      },
+    },
+  };
+  const record = await recordDebSmokeOutput({
+    output: { code: 0, stdout: "passed", stderr: "", validation },
+    runId,
+    resultFile: "/result.json",
+    distribution,
+    write: jest.fn(),
+    log: jest.fn(),
+    setExitCode: jest.fn(),
+  });
+  expect(record.checks.image_labels.digest).toBe(digest);
+  expect(
+    validateImageSmoke({
+      validation: record,
+      runId,
+      lane: { id: laneId },
+      distribution,
+      expectedLabels: labels,
+      identity: { ...validation, lane: laneId },
+    }).checks.image_labels.digest,
+  ).toBe(digest);
+  expect(record.distributions[0].id).toBe(id);
+});

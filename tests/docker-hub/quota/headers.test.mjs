@@ -7,15 +7,11 @@ const response = (status, headers = {}) => ({
   headers: { get: (name) => headers[name] || headers[name.toLowerCase()] || "" },
 });
 
-test("parses quota values and the window length", () => {
+test("accepts the minimum remaining quota", () => {
   expect(
-    parseQuotaHeaders(
-      response(200, { "ratelimit-limit": "100;w=900", "ratelimit-remaining": "80" }),
-      24,
-    ),
-  ).toEqual({ checked: true, limit: 100, remaining: 80, windowSeconds: 900 });
+    parseQuotaHeaders(response(200, { "ratelimit-limit": "10", "ratelimit-remaining": "2" }), 2),
+  ).toEqual({ checked: true, limit: 10, remaining: 2, windowSeconds: 3600 });
 });
-
 test("classifies throttled and unavailable responses", () => {
   expect(() => parseQuotaHeaders(response(429, { "retry-after": "45" }), 1)).toThrow(
     expect.objectContaining({ code: "DOCKER_HUB_RATE_LIMIT", retryAfterSeconds: 45 }),

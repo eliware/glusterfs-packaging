@@ -2,15 +2,12 @@ import { isDeepStrictEqual } from "node:util";
 import path from "node:path";
 import publicationFile from "../../publication/paths/file.mjs";
 import verifyBuildProof from "../../verify/build-proof.mjs";
-import validateImageSmoke from "../run/image/buildkit/validation.mjs";
-import validateImageBuildRecord from "../image/buildkit/validate-build-record.mjs";
-import expectedImageLabels from "../image/expected-labels.mjs";
-
+import verifyIdentity from "./identity.mjs";
 export default async function checkpointProof({
   imageCheckpoint,
   lane,
-  runId,
-  packagingCommit,
+  runId: currentRun,
+  packagingCommit: currentCommit,
   distribution,
   expectedImage,
   env,
@@ -24,51 +21,15 @@ export default async function checkpointProof({
     ? publicationFile(env("PUBLISH_ROOT", "/var/eliware/glusterfs-repository"), provenance)
     : undefined;
   const provenanceFileExists = provenancePath ? await exists(provenancePath) : false;
-  let identityValid = true;
   const result = imageCheckpoint?.result;
-  const publishedBuild =
-    imageCheckpoint?.status === "published" && result?.build?.provider === "buildkit";
-  if (result?.build?.provider === "buildkit") {
-    if (publishedBuild) {
-      if (
-        provenance !== `/metadata/runs/${result.run_id}/${lane.id}/${distribution}/provenance.json`
-      )
-        return { identityValid: false, provenanceValid: false };
-      runId = result.run_id;
-      packagingCommit = result.packaging_commit;
-    }
-    try {
-      validateImageSmoke({
-        validation: result.container_validation,
-        runId,
-        lane,
-        distribution,
-        identity: {
-          run_id: runId,
-          lane: lane.id,
-          request_id: result.request_id,
-          attempt: result.attempt,
-          distribution,
-          stage: "smoke-3",
-          source_commit: lane.sourceCommit,
-          candidate_digest: result.digest,
-        },
-        expectedLabels: expectedImageLabels({ lane, distribution, fields: result }),
-        requireStoredIdentity: true,
-      });
-      validateImageBuildRecord({
-        build: result.build,
-        lane,
-        distribution,
-        result,
-        packagingCommit,
-      });
-    } catch {
-      identityValid = false;
-    }
-  } else if (result?.build && result.build.provider !== "actions") {
-    identityValid = false;
-  }
+  const { identityValid, publishedBuild, runId, packagingCommit } = verifyIdentity({
+    imageCheckpoint,
+    lane,
+    runId: currentRun,
+    packagingCommit: currentCommit,
+    distribution,
+    provenance,
+  });
   let provenanceValid = false;
   if (identityValid && provenanceFileExists && run && readFile && repoRoot) {
     try {

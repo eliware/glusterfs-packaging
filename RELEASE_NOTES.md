@@ -1,5 +1,11 @@
 # Release Notes
 
+## 27.0.10 — 2026-12-30
+
+### Changed
+
+- Update the package version and container reference to 27.0.10. Runtime behavior matches 27.0.9.
+
 ## 27.0.9 — 2026-12-30
 
 ### Fixed

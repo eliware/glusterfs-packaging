@@ -4,7 +4,13 @@
 
 ### Changed
 
-- Update the package version and container reference to 27.0.10. Runtime behavior matches 27.0.9.
+- Update the package version and container reference to 27.0.10.
+- Pass shutdown signals from the container to the active conductor.
+- Document the recovery settings and offline image checks.
+
+### Security
+
+- Apply shared redaction to package and image logs before the conductor creates build proofs.
 
 ## 27.0.9 — 2026-12-30
 

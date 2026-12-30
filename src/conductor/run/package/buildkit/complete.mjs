@@ -1,3 +1,4 @@
+import { redactText } from "@eliware/common/redact";
 import path from "node:path";
 import { createHash } from "node:crypto";
 import createPackageBuildProof from "./proof.mjs";
@@ -34,7 +35,10 @@ export default async function completePackageBuild({
   env,
   run,
 }) {
-  const buildLog = Buffer.from(sanitizeBuildLog(await readFile(`${output}.log`)), "utf8");
+  const buildLog = Buffer.from(
+    redactText(sanitizeBuildLog(await readFile(`${output}.log`))),
+    "utf8",
+  );
   await writeFile(path.join(output, "build.log"), buildLog);
   const build = createPackageBuildProof({
     requestId,

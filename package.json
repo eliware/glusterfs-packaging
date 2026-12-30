@@ -43,8 +43,7 @@
     "puppeteer": "^26.3.0"
   },
   "devDependencies": {
-    "@eliware/test": "^27.0.0",
-    "prettier": "^3.10.3"
+    "@eliware/test": "^27.0.0"
   },
   "jest": {
     "testEnvironment": "node",

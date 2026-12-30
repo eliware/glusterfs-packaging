@@ -10,6 +10,6 @@ export default async function startConductorContainer(overrides = {}) {
   await execute(
     environment.NODE || process.execPath,
     [path.join(repoRoot, "bin/conductor/service.mjs")],
-    { stream: true, env: environment },
+    { stream: true, signal: overrides.shutdown?.signal, env: environment },
   );
 }

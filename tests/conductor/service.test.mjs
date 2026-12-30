@@ -142,3 +142,18 @@ test("reports a wet-run failure and honors the service conductor setting", async
   expect(JSON.stringify(input.notifyConductor.mock.calls)).not.toContain("private");
   expect(input.process.exitCode).toBe(1);
 });
+
+test("forwards cancellation and skips the wet run after interruption", async () => {
+  const shutdown = new AbortController();
+  const input = setup({
+    shutdown,
+    run: jest.fn(async (_cmd, _args, { signal }) => {
+      shutdown.abort(new Error("stop"));
+      signal.throwIfAborted();
+    }),
+  });
+  await runConductorService(input);
+  expect(input.run).toHaveBeenCalledTimes(1);
+  expect(input.run.mock.calls[0][2].signal).toBe(shutdown.signal);
+  expect(input.process.exitCode).toBe(1);
+});

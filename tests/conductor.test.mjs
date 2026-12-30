@@ -285,3 +285,10 @@ test("skips an absent report", async () => {
     createDependencies({ cleanupConductorRun: async ({ announce }) => announce() }),
   );
 });
+
+test("uses the launcher controller to stop the active run", async () => {
+  const shutdown = new AbortController();
+  const deps = createDependencies({ shutdown });
+  await runConductor(deps);
+  expect(deps.executeRunWorkflow.mock.calls[0][0].runtime.signal).toBe(shutdown.signal);
+});

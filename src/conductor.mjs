@@ -20,7 +20,7 @@ export default async function runConductor(overrides) {
   let announcement;
   let publicationReady = false;
   const { log, notifyFailure, NoOpRun, retryUpstream } = runtime;
-  const leaseController = new AbortController();
+  const leaseController = dependencies.shutdown ?? new AbortController();
   let kubernetesLease;
   if (dryRun && dependencies.processObject.env)
     dependencies.processObject.env.CONDUCTOR_TRACE_LOG = "";

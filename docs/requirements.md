@@ -35,3 +35,41 @@ Install RPM repository tools only when a local command requires them.
 Install Google Chrome for release cards. Set `CHROME_BIN` when its path differs from `/usr/bin/google-chrome`.
 Use Docker Engine for local image builds and package or image smoke checks.
 Keep local smoke credentials and inputs separate from scheduled release credentials.
+
+## Conductor image
+
+The public image `ghcr.io/eliware/glusterfs-packaging` runs the conductor as UID 10001.
+The release workflow builds the root Dockerfile on a Linux x86-64 runner for `linux/amd64`.
+The build uses the repository root, the npm lockfile and the CentOS Stream 10 Node.js 26 base.
+The Dockerfile copies Docker and Buildx from the pinned Docker image and Buildctl from BuildKit v0.35.2.
+The optional `CONDUCTOR_SOURCE_REVISION` build argument supplies the Git commit.
+Without that argument, the build reads the checkout `HEAD` and accepts only a full commit hash.
+
+The workflow publishes only `vMAJOR.MINOR.PATCH` tags and checks the registry digest.
+Public readers can pull the image. Only the publication job needs package write access.
+Publication does not deploy. Record the immutable digest before rollout.
+
+## Offline checks
+
+Use Docker Engine with Buildx and OCI export support. Install Node.js 26 and tar.
+Run these commands from the repository root after `npm ci`.
+
+```sh
+docker build --builder default -t local/conductor:check .
+npm run verify:recovery -- local/conductor:check
+docker run --rm --network none local/conductor:check
+```
+
+The recovery check uses a local archive and two temporary directories.
+Both copies must match the archive digest.
+The final command starts the container entrypoint and `bin/conductor/service.mjs` without worker settings.
+The dry run must report `CONDUCTOR_BUILD_WORKERS_CONFIG_FILE is required` and exit with code 1.
+The launcher must skip the wet run.
+
+## Shutdown
+
+Send SIGTERM to the container to request shutdown.
+The entrypoint stops its child process. That process stops the current conductor child.
+The conductor cancels active work through its abort controller and runs cleanup.
+Repeated signals share one shutdown request.
+If the runtime forces termination, check the Lease and export state before a retry.

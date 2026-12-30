@@ -56,3 +56,9 @@ test("keeps an explicit Kubernetes CA path", async () => {
   await startConductorContainer({ environment, run: jest.fn(async () => {}) });
   expect(environment.NODE_EXTRA_CA_CERTS).toBe("/custom/cluster-ca.crt");
 });
+
+test("forwards cancellation to the child process", async () => {
+  const shutdown = new AbortController();
+  await startConductorContainer({ shutdown, environment: {}, run: defaultRun });
+  expect(defaultRun.mock.calls[0][2].signal).toBe(shutdown.signal);
+});

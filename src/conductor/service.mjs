@@ -15,6 +15,7 @@ export default async function runConductorService(overrides = {}) {
   });
   const childOptions = {
     stream: true,
+    signal: overrides.shutdown?.signal,
     env: { ...processContext.env, CONDUCTOR_SERVICE_CHILD: "1" },
   };
   let phase = "dry-run";

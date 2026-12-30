@@ -46,6 +46,7 @@ export default async function runConductor(overrides) {
     const verifyAuthority = async () => {
       if (signal.aborted) throw signal.reason;
       await kubernetesLease?.verify?.();
+      if (!dryRun) dependencies.verifyStorage(options.config);
     };
     await verifyAuthority();
     const { runContext, resolvedInputs } = await dependencies.resolveRunContext({

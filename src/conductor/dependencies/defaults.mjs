@@ -1,3 +1,4 @@
+import verifyStorage from "../package/jobs/exchange.mjs";
 import path from "node:path";
 import {
   appendFile,
@@ -119,6 +120,7 @@ export default function createConductorDefaults() {
     validatePublicationStages,
     createConductorRuntime,
     readConductorOptions,
+    verifyStorage,
     validateConductorRoots,
     createKubernetesClient,
     acquireKubernetesLease,

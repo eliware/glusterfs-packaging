@@ -14,6 +14,7 @@ const lane = {
   suite: "bookworm",
 };
 const setup = (overrides = {}) => ({
+  verifyStorage: jest.fn(),
   lane,
   previousCheckpoint: {},
   stageCheckpoint: undefined,

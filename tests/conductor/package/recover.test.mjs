@@ -21,6 +21,7 @@ const evidence = {
 };
 const checkpoint = { status: "failed", package_candidate: pending };
 const options = {
+  verifyStorage: jest.fn(),
   lane,
   workspaceRoot: "/work",
   stateRoot: "/state",

@@ -8,6 +8,17 @@
 - Check that the migration error reports version 27.0.16 for unsupported metadata.
 - Update the indirect development dependency `electron-to-chromium` to 1.5.517.
 
+### Fixed
+
+- Check the Gluster source and directory for both conductor paths and all three builder paths before writes.
+- Reject incorrect lane, writer and request markers. Repeat checks before export, workspace updates and package publication.
+- Use `npm run verify:gluster` to test incorrect storage in isolation.
+
+### Migration
+
+- Set `GLUSTER_EXPECTED_SOURCE` on the conductor. Update [builder admission](docs/PIPELINE.md#gluster-source-checks) before rollout.
+- Verify the configured source and directory on every worker before retries.
+
 ## 27.0.15 — 2026-12-30
 
 ### Changed

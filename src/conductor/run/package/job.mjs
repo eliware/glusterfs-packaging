@@ -1,3 +1,4 @@
+import exchange from "../../package/jobs/exchange.mjs";
 import path from "node:path";
 import listCandidateFiles from "../../workflow/candidate-files.mjs";
 import resolvePackageBuilder from "../../package/builder.mjs";
@@ -5,40 +6,39 @@ import completePackageBuild from "./buildkit/complete.mjs";
 import verifyPackageFiles from "./buildkit/verify/files.mjs";
 import verifyPackageMetadata from "./buildkit/verify/package/metadata.mjs";
 
-export default async function runPackageJob({
-  lane,
-  fields,
-  sourceRoot = "/app",
-  nodeRuntimeImage,
-  nodeRuntimeDigest,
-  env,
-  createRequestId,
-  pendingBuild,
-  request,
-  signal,
-  verifyAuthority,
-  schedule,
-  dispatch,
-  inspect,
-  createBuildContext,
-
-  run,
-  mkdir,
-  exists,
-  readdir,
-  stat,
-  readFile,
-  rm,
-  writeFile,
-  rename,
-  runSmokePackage,
-  signBuildProof,
-  verifyBuildProof,
-  refreshCandidateManifest,
-  recordFailedBuild,
-  recordPendingBuild = async () => {},
-  recordSmokePassed = async () => {},
-}) {
+export default async function runPackageJob(options) {
+  const {
+    lane,
+    fields,
+    sourceRoot = "/app",
+    nodeRuntimeImage,
+    nodeRuntimeDigest,
+    env,
+    createRequestId,
+    pendingBuild,
+    verifyAuthority,
+    verifyStorage = exchange,
+    schedule,
+    dispatch,
+    createBuildContext,
+    run,
+    mkdir,
+    exists,
+    readdir,
+    stat,
+    readFile,
+    rm,
+    writeFile,
+    rename,
+    runSmokePackage,
+    signBuildProof,
+    verifyBuildProof,
+    refreshCandidateManifest,
+    recordFailedBuild,
+    recordPendingBuild = async () => {},
+    recordSmokePassed = async () => {},
+  } = options;
+  verifyStorage();
   const conductorRevision = env("CONDUCTOR_SOURCE_REVISION", "");
   if (!/^[a-f0-9]{40}$/.test(conductorRevision))
     throw new Error("CONDUCTOR_SOURCE_REVISION must be a full commit SHA");
@@ -71,6 +71,7 @@ export default async function runPackageJob({
   const buildContext = await createBuildContext({ sourceRoot, contextRoot, lane });
   if (await exists(output))
     throw new Error(`${lane.id} build output already exists and needs recovery`);
+  verifyStorage();
   await mkdir(path.dirname(output), { recursive: true });
   const pending = { requestId, attempt, builderImage, conductorRevision, lane, fields };
   await recordPendingBuild(pending);
@@ -82,21 +83,13 @@ export default async function runPackageJob({
   try {
     job = await schedule(() =>
       dispatch({
+        ...options,
         ...pending,
-        request,
-        signal,
+        verifyStorage,
         verifyAuthority,
         context: buildContext.context,
         output,
-        run,
         buildArgs,
-        readFile,
-        writeFile,
-        rename,
-        rm,
-        mkdir,
-        inspect,
-        readdir,
         record: async (identity) => {
           pending.job = identity;
           await recordPendingBuild(pending);
@@ -111,13 +104,16 @@ export default async function runPackageJob({
     await verifyAuthority();
   } catch (error) {
     if (stopped || error.remoteBuildMayBeRunning === false) {
+      verifyStorage();
       await rm(output, { recursive: true, force: true });
       await retire();
     }
     throw error;
   } finally {
+    verifyStorage();
     await rm(contextRoot, { recursive: true, force: true });
   }
+  verifyStorage();
   return completePackageBuild({
     ...pending,
     job,

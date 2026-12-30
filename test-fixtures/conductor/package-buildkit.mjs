@@ -106,6 +106,7 @@ export const createInput = (overrides = {}) => {
     createRequestId: jest.fn(() => "123"),
     pendingBuild: undefined,
     schedule: (task) => task(),
+    verifyStorage: jest.fn(() => "fixture:/volume"),
     verifyAuthority: jest.fn(),
     dispatch: jest.fn(async ({ record }) => {
       const identity = {

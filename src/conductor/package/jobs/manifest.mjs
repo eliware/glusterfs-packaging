@@ -1,17 +1,8 @@
+import guard from "./guard.mjs";
 import assert from "node:assert/strict";
 
 const bootstrap = `set -euo pipefail
-for dir in /lane /input /exchange; do
-  awk -v dir="$dir" '$5 == dir && / - fuse[.]glusterfs / {ok=1} END {exit !ok}' /proc/self/mountinfo || {
-    echo "Gluster required at $dir" >&2
-    exit 1
-  }
-done
-test "$(cat /lane/.lane)" = "$LANE"
-test "$(stat -f -c %T /workspace)" = tmpfs
-until test -f /input/writer; do sleep 1; done
-test "$(cat /input/writer)" = "$JOB_UID:$POD_UID"
-test "$(cat /exchange/request)" = "$IDENTITY"
+${guard().script}
 cd /workspace
 mkdir tools
 cp /input/context.tar context.tar
@@ -23,6 +14,7 @@ exec bash tools/containers/package-job.sh`;
 export default function manifest({
   lane,
   builderImage,
+  expectedSource,
   requestId,
   attempt,
   fields,
@@ -30,6 +22,7 @@ export default function manifest({
   identity,
   bundle,
 }) {
+  assert.match(expectedSource, /^[a-zA-Z0-9._-]+:\/[a-zA-Z0-9_-]+$/);
   const run = fields.conductor_run_id;
   assert.match(lane.id, /^(epel10|debian|ubuntu)-(stable|rolling)$/);
   assert.equal(lane.id, lane.distribution + "-" + fields.channel);
@@ -55,6 +48,8 @@ export default function manifest({
   const pvc = (name, claimName) => ({ name, persistentVolumeClaim: { claimName } });
   const env = Object.entries({
     ...variables,
+    GLUSTER_EXPECTED_SOURCE: expectedSource,
+    GLUSTER_RUN_ID: run,
     LANE: lane.id,
     BUNDLE: bundle,
     IDENTITY: identity,

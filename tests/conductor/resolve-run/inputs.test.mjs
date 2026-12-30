@@ -1,3 +1,4 @@
+import { fixture as gluster } from "../../../test-fixtures/gluster.mjs";
 import createLaneExecution from "../../../src/conductor/create-lane/execution.mjs";
 import { createInput } from "../../../test-fixtures/conductor/package-buildkit.mjs";
 import { test, expect, jest } from "@jest/globals";
@@ -175,6 +176,12 @@ test("passes the resolved Node runtime by digest to the Debian Job without reser
         "ghcr.io/eliware/centos10-node26@" + packageNodeRuntimeDigest,
       );
       expect(body.spec.template.spec.containers[0].image).toBe(settings.DEBIAN_BUILDER_IMAGE);
+      expect(body.spec.template.spec.containers[0].env).toEqual(
+        expect.arrayContaining([
+          { name: "GLUSTER_EXPECTED_SOURCE", value: "fixture:/volume" },
+          { name: "GLUSTER_RUN_ID", value: "555" },
+        ]),
+      );
       throw new Error("intercepted package Job");
     }
     return { metadata: { uid: "lease" }, spec: { holderIdentity: "package-123-1" } };
@@ -187,6 +194,7 @@ test("passes the resolved Node runtime by digest to the Debian Job without reser
     dependencies: {
       env,
       buildWorkerRequest: request,
+      verifyStorage: gluster().verifyStorage,
       readFile: fixture.readFile,
       writeFile: fixture.writeFile,
       run,

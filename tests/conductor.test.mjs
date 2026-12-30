@@ -28,6 +28,7 @@ const createDependencies = (overrides = {}) => {
   return {
     processObject: { argv: ["node", "bin/conductor.mjs"], pid: 10, kill: jest.fn(), env: {} },
     consoleObject: { log: jest.fn() },
+    verifyStorage: jest.fn(),
     readConductorOptions: jest.fn(() => options),
     createConductorRuntime: jest.fn(() => runtime),
     mkdir: jest.fn(async () => {}),

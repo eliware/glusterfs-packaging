@@ -32,6 +32,7 @@
     "format:check": "eliware-test --format-check",
     "verify:provenance": "node scripts/verify-provenance.mjs",
     "verify:contexts": "node scripts/verify-contexts.mjs",
+    "verify:gluster": "node scripts/verify-gluster.mjs",
     "verify:recovery": "node scripts/verify-recovery.mjs",
     "conductor": "node bin/conductor.mjs"
   },

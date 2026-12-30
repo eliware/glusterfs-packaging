@@ -2,6 +2,7 @@ import assert from "node:assert/strict";
 import path from "node:path";
 import { createHash } from "node:crypto";
 import { setTimeout as sleep } from "node:timers/promises";
+import exchangeStorage from "./exchange.mjs";
 import manifest from "./manifest.mjs";
 import monitor from "./monitor.mjs";
 import list from "../../workflow/candidate-files.mjs";
@@ -27,6 +28,8 @@ export default async function execute(options) {
     record,
     rm,
   } = options;
+  const verify = options.verifyStorage ?? exchangeStorage;
+  const expectedSource = verify();
   const root = path.join(
     path.dirname(fields.candidate_dir),
     "package-" + requestId + "-" + attempt,
@@ -38,6 +41,7 @@ export default async function execute(options) {
   await mkdir(root);
   await mkdir(input);
   await mkdir(exchange);
+  verify();
   await run("tar", ["-cf", archive, "-C", context, "."]);
   const bundle = hash(await readFile(archive));
   const identity = hash(
@@ -51,19 +55,28 @@ export default async function execute(options) {
       bundle,
     ]),
   );
-  const job = manifest({ ...options, identity, bundle });
+  const job = manifest({ ...options, expectedSource, identity, bundle });
+  verify();
   await writeFile(exchange + "/request", identity, { flag: "wx" });
   const ids = await monitor({
     ...options,
     job,
     sleep,
-    record: (ids) => record({ ...ids, bundle_sha256: bundle, run_id: fields.conductor_run_id }),
+    record: (ids) => {
+      verify();
+      return record({ ...ids, bundle_sha256: bundle, run_id: fields.conductor_run_id });
+    },
     authorize: async (writer) => {
+      verify();
       await writeFile(input + "/permit", writer, { flag: "wx" });
       await rename(input + "/permit", input + "/writer");
     },
-    saveLog: (log) => writeFile(output + ".log", log, { flag: "wx" }),
+    saveLog: (log) => {
+      verify();
+      return writeFile(output + ".log", log, { flag: "wx" });
+    },
   });
+  verify();
   const regular = async (file) => {
     const info = await inspect(file);
     assert(info.isFile() && info.nlink === 1, "invalid file in package exchange");
@@ -96,7 +109,9 @@ export default async function execute(options) {
   const observed = (await read(exchange + "/hashes")).trimEnd().split("\n").sort();
   assert.deepEqual(observed, expected, "package export hashes differ");
   await options.verifyAuthority();
+  verify();
   await rename(source, output);
+  verify();
   await rm(root, { recursive: true, force: true });
   return { ...ids, bundle_sha256: bundle, run_id: fields.conductor_run_id };
 }

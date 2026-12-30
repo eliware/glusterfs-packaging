@@ -23,6 +23,7 @@ Give the conductor write access to private GHCR staging and give smoke Jobs pull
 Provide publication credentials only to the conductor when a run requires publication.
 Keep credentials, private paths, server addresses, and runtime state outside Git.
 
+Set `GLUSTER_EXPECTED_SOURCE` from the [approved storage configuration](PIPELINE.md#gluster-source-checks) before scheduled runs.
 Set `CONDUCTOR_BUILD_WORKERS_CONFIG_FILE` to worker endpoints, Lease names, retry limits, and TLS paths.
 Set `CONDUCTOR_SMOKE_REGISTRY_REPOSITORY` to a separate private GHCR package.
 Set `CONDUCTOR_SMOKE_FUSE_DEVICE` to the configured `domain/resource` device name.

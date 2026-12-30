@@ -17,7 +17,7 @@ test("mounts a single lane and fresh attempt on tmpfs for all six lanes", () => 
       const [builder] = spec.containers;
       expect(builder.volumeMounts[0].subPath).toBe(id);
       expect(builder.volumeMounts[2].subPath).toBe("workspaces/456/package-123-1/output");
-      expect(builder.command[2]).toContain("fuse[.]glusterfs");
+      expect(builder.command[2]).toContain("fuse.glusterfs");
       expect(builder.command[2]).toContain("sha256sum --check");
     }
   for (const lane of [{ id: "../private" }, { id: "ubuntu-stable", distribution: "debian" }])

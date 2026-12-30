@@ -59,3 +59,30 @@ test("rejects late markers, links and altered packages", async () => {
     expect(o.rename).toHaveBeenCalledTimes(1);
   }
 });
+
+test("blocks exchange creation and rejects a changed mount before export", async () => {
+  const rejected = () => {
+    throw new Error("Gluster mount identity mismatch");
+  };
+  const early = input({ verifyStorage: rejected });
+  await expect(execute(early)).rejects.toThrow("Gluster mount");
+  for (const fn of [
+    early.mkdir,
+    early.writeFile,
+    early.rename,
+    early.run,
+    early.request,
+    early.record,
+    early.rm,
+  ])
+    expect(fn).not.toHaveBeenCalled();
+  const late = input();
+  const check = jest.fn(() => {
+    if (late.readdir.mock.calls.length) rejected();
+    return "fixture:/volume";
+  });
+  late.verifyStorage = check;
+  await expect(execute(late)).rejects.toThrow("Gluster mount");
+  expect(late.rename).toHaveBeenCalledTimes(1);
+  expect(late.rm).not.toHaveBeenCalled();
+});

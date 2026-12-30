@@ -1,5 +1,6 @@
 #!/bin/bash
 set -Eeuo pipefail
+verify_storage
 old=$1
 next="gen-$REQUEST_ID-$ATTEMPT"
 mkdir "/lane/$next"
@@ -12,6 +13,7 @@ for tree in checkout ccache; do
 done
 printf '%s\n' "$BUILDER_IMAGE" > "/lane/$next/builder"
 printf '%s\n' "$old" > "/lane/$next/previous"
+verify_storage
 ln -s "$next" "/lane/.$next"
 mv -Tf "/lane/.$next" /lane/current
 if [[ -n "$old" ]]; then

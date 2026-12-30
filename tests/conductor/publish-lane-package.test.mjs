@@ -4,6 +4,7 @@ import publishLanePackage from "../../src/conductor/publish-lane-package.mjs";
 jest.useFakeTimers();
 jest.setSystemTime(new Date("2026-01-01T00:00:00.000Z"));
 const base = (overrides = {}) => ({
+  verifyStorage: jest.fn(),
   lane: { id: "lane1", channel: "stable", version: "1", format: "deb", sourceCommit: "abc" },
   candidate: "/candidate",
   dryRun: false,
@@ -120,4 +121,24 @@ test("reads direct RPM metadata from the signed root", async () => {
   expect(input.run).toHaveBeenCalledWith("sha256sum", ["/candidate/repodata/repomd.xml"], {
     capture: true,
   });
+});
+
+test("checks storage inside the publication queue before opening logs", async () => {
+  const input = base({ verifyStorage: undefined, mkdir: jest.fn(), runInteractive: jest.fn() });
+  const previous = process.env;
+  try {
+    process.env = {};
+    await expect(publishLanePackage(input)).rejects.toThrow("GLUSTER_EXPECTED_SOURCE");
+    expect(input.mkdir).not.toHaveBeenCalled();
+    expect(input.runInteractive).not.toHaveBeenCalled();
+    expect(input.saveStageCheckpoint).not.toHaveBeenCalled();
+  } finally {
+    process.env = previous;
+  }
+});
+
+test("does not require a storage probe for a dry run without publication", async () => {
+  const input = base({ dryRun: true });
+  await publishLanePackage(input);
+  expect(input.verifyStorage).not.toHaveBeenCalled();
 });

@@ -2,7 +2,7 @@
 # Run only inside a disposable builder with isolated memory mounts.
 set -euo pipefail
 if bash -c "$GUARD" 2>/tmp/rejection; then exit 1; fi
-grep -Fx "Gluster required at /lane" /tmp/rejection
+grep -F "Gluster mount identity mismatch at /lane" /tmp/rejection
 for dir in /workspace /exchange /lane; do
   test "$(stat -f -c %T "$dir")" = tmpfs
   test -z "$(ls -A "$dir")"
@@ -44,7 +44,8 @@ SPEC
     dpkg-deb --root-owner-group --build deb output/glusterfs_1.0_amd64.deb
   fi
 }
-export -f node
+verify_storage() { test "$(stat -f -c %T /lane)" = tmpfs && test "$(stat -f -c %T /exchange)" = tmpfs; }
+export -f node verify_storage
 cd /workspace
 for REQUEST_ID in 1 2; do
   export REQUEST_ID

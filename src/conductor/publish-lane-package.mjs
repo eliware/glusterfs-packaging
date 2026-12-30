@@ -1,8 +1,10 @@
+import exchange from "./package/jobs/exchange.mjs";
 import { hash } from "node:crypto";
 import path from "node:path";
 
 export default async function publishLanePackage({
   lane,
+  verifyStorage = exchange,
   candidate,
   dryRun,
   skipPublication,
@@ -21,6 +23,7 @@ export default async function publishLanePackage({
 }) {
   if (candidate && !dryRun && !skipPublication) {
     await enqueuePublication(lane.id, async () => {
+      verifyStorage();
       const publicationLog = path.join(candidate, "logs", "publication.log");
       await mkdir(path.dirname(publicationLog), { recursive: true });
       try {
@@ -52,6 +55,7 @@ export default async function publishLanePackage({
           },
         );
       } catch (error) {
+        verifyStorage();
         await appendFile(
           publicationLog,
           `[conductor] ${new Date().toISOString()} publication failed exit=${error.code ?? "unknown"} signal=${error.signal ?? "none"}\n` +
@@ -81,6 +85,7 @@ export default async function publishLanePackage({
   if (!packageRecord) return checkpoint;
   const publishedCheckpoint = { ...checkpoint, package: packageRecord };
   delete publishedCheckpoint.package_candidate;
+  if (!dryRun) verifyStorage();
   await saveStageCheckpoint(lane, publishedCheckpoint);
   await notifyConductor({
     title: `${lane.id} package checkpoint passed`,

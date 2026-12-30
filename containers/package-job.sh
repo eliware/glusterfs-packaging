@@ -52,12 +52,15 @@ test "$(git -C checkout rev-parse HEAD)" = "$SOURCE_COMMIT"
 test -z "$(git -C checkout status --porcelain)"
 test -z "$(find output ! -type f ! -type d -print -quit)"
 (cd output && find . -type f -print0 | sort -z | xargs -0 sha256sum > ../hashes)
+verify_storage
 mkdir /exchange/packages
 rsync -a --stats output/ /exchange/packages/
 (cd /exchange/packages && sha256sum --check --quiet /workspace/hashes)
+verify_storage
 bash tools/containers/save-workspace.sh "$old"
 df -B1 /workspace
 cat /sys/fs/cgroup/memory.peak || true
+verify_storage
 cp hashes /exchange/hashes
 printf '%s\n' "$JOB_UID" "$POD_UID" "$IDENTITY" > /exchange/complete.tmp
 mv /exchange/complete.tmp /exchange/complete

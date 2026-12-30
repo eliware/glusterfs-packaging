@@ -5,6 +5,8 @@ import manifest from "../src/conductor/package/jobs/manifest.mjs";
 export const args = {
   lane,
   builderImage,
+  expectedSource: "fixture:/volume",
+  verifyStorage: () => "fixture:/volume",
   requestId: "123",
   attempt: 1,
   fields: { conductor_run_id: "456", candidate_dir: "/work/456/epel10-stable", channel: "stable" },

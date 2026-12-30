@@ -3,6 +3,7 @@ import initializeConductor from "../../src/conductor/initialize.mjs";
 
 const setup = (dryRun) => {
   const dependencies = {
+    verifyStorage: jest.fn(),
     validateConductorRoots: jest.fn(async () => {}),
     createConductorRuntime: jest.fn(() => ({ log: jest.fn() })),
     mkdir: jest.fn(async () => {}),

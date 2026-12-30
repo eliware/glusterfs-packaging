@@ -1,3 +1,6 @@
+import runLanePackage from "../../../src/conductor/run/lane/package.mjs";
+import publishLanePackage from "../../../src/conductor/publish-lane-package.mjs";
+import { fixture as mounts, source } from "../../../test-fixtures/gluster.mjs";
 import { test, expect, jest, afterEach } from "@jest/globals";
 import path from "node:path";
 import fixture from "../../../test-fixtures/publication.mjs";
@@ -49,8 +52,10 @@ for (const distribution of ["debian", "epel10"]) {
     const input = await setup(distribution);
     const { pending, lane, run } = input;
     const writeFile = jest.fn();
+    const { rows, verifyStorage } = mounts();
     const options = {
       workspaceRoot,
+      verifyStorage,
       lane,
       previousCheckpoint: { package_candidate: pending },
       run,
@@ -61,7 +66,43 @@ for (const distribution of ["debian", "epel10"]) {
       log: jest.fn(),
       noRebuild: true,
     };
-    const state = await prepare(options);
+    const [signing, provenance, checkpoint, registry, git, live] = Array.from({ length: 6 }, () =>
+      jest.fn(),
+    );
+    const effects = [signing, provenance, checkpoint, registry, git, live];
+    const resume = () =>
+      runLanePackage(lane, {
+        ...options,
+        previous: { checkpoints: {} },
+        stageCheckpoints: new Map(),
+        repoRoot: "/repo",
+        prepareLanePackage: () => prepare(options),
+        completeLanePackage: async ({ result }) => {
+          signing(result);
+          provenance(result);
+          return { packageRecord: pending, checkpoint: {} };
+        },
+        publishLanePackage: (input) => publishLanePackage({ ...input, verifyStorage }),
+        mkdir: jest.fn(),
+        enqueuePublication: (_name, task) => task(),
+        runInteractive: async () => {
+          registry();
+          git();
+          live();
+        },
+        saveStageCheckpoint: checkpoint,
+        notifyConductor: jest.fn(),
+      });
+    for (const i of [0, 1]) {
+      const correct = rows[i];
+      rows[i] = correct.replace(source, "wrong:/other");
+      await expect(resume()).rejects.toThrow("Gluster mount");
+      expect(writeFile).not.toHaveBeenCalled();
+      for (const effect of effects) expect(effect).not.toHaveBeenCalled();
+      rows[i] = correct;
+    }
+    const state = await resume();
+    for (const effect of effects) expect(effect).toHaveBeenCalledTimes(1);
     expect(state.result).toEqual(pending.build);
     expect(writeFile).not.toHaveBeenCalled();
     pending.build.source_ref = "wrong";

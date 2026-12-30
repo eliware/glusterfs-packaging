@@ -91,12 +91,41 @@ Complete [GitOps #189](https://github.com/eliware/gitops-k8s/issues/189) before 
 - Confirm support for `podReplacementPolicy: Failed` and hard links in a lane.
 
 The builder mounts its lane at `/lane`. The Job mounts only its own input and output directories from `exchange/`.
-The builder checks both filesystems and verifies the bundle hash before it runs the packaging scripts.
+The builder checks all three paths and verifies the bundle hash before it runs the packaging scripts.
 The conductor has no access to the six saved checkouts.
 
 One 2 GiB memory volume serves `/workspace`, `/tmp` and `/var/tmp`. The cache target is 512 MiB.
 Each builder requests two CPUs and 2 GiB of memory. The limits are four CPUs and 4 GiB.
 The Job deadline is one hour. Kubernetes retries are disabled.
+
+### Gluster source checks
+
+Set `GLUSTER_EXPECTED_SOURCE` on the conductor to the approved literal source, such as `storage.example.invalid:/volume`.
+The conductor requires this variable and has no default. Use the GitOps inventory. Do not copy the source from a checkpoint or the current filesystem.
+The conductor passes the source and the decimal run ID as `GLUSTER_EXPECTED_SOURCE` and `GLUSTER_RUN_ID` to each builder.
+
+Require one literal value for each variable in the admission policy.
+Reject missing, duplicate or indirect values. Reject `valueFrom` and `envFrom` for these variables.
+
+Compare the source with the approved value. Match the run ID to the input path.
+Match `LANE` to the lane path. Match `REQUEST_ID` and `ATTEMPT` to the Job name.
+
+Check these roots under `/glusterfs-packaging` in `/proc/self/mountinfo`.
+Require one exact `fuse.glusterfs` record for each path with the approved source and no other filesystem inside that path.
+
+- The conductor uses `exchange/workspaces` at `CONDUCTOR_WORKSPACE_ROOT` and `exchange/results` at `CONDUCTOR_SMOKE_RESULT_ROOT`.
+- The builder uses `builds/<lane>` at `/lane`.
+- The builder reads `exchange/workspaces/<run>/<job>/input` at `/input`.
+- The builder writes to `exchange/workspaces/<run>/<job>/output` at `/exchange`.
+
+Write only the lane ID to `/lane/.lane` without a newline.
+The builder checks the request hash in `/exchange/request` and the exact Job and Pod UIDs in `/input/writer`.
+The builder checks storage again before it exports files, saves a generation or writes the final marker.
+
+If a check fails, stop retries. Preserve the checkpoints, Leases, generations and files in `exchange/`.
+Verify each worker and the admission policy before [recovery](recovery.md#kubernetes-recovery).
+A saved success record cannot replace a storage check.
+Keep forced builds paused until GitOps verifies the guard. Do not use the former VM.
 
 ### Debian and Ubuntu builders
 
@@ -118,6 +147,10 @@ Verify both pins before rollout. The conductor workflow does not publish the bui
 Run `bash scripts/verify-package-jobs.sh 27.0.6` with the three matching local builder images.
 The offline fixture compiles a small C file and creates RPM and DEB packages.
 It checks cache hits, unchanged files and interruptions on both sides of the generation change.
+On Linux, run `npm run verify:gluster` as UID 10001 with Node.js 26, Bash and writable `/dev/shm`.
+With `strace`, use `npm run verify:gluster -- --trace` to check for file writes in all six lanes.
+The checks use temporary files and synthetic storage records.
+
 Use `npm run verify:contexts` to check real launchers and missing imports without compilation.
 
 After rollout approval, run three concurrent cold builds on distinct nodes.

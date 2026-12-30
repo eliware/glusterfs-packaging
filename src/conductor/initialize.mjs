@@ -1,6 +1,8 @@
 export default async function initializeConductor({ dependencies, options }) {
   const { dryRun, config } = options;
   const { lockDir, stateRoot } = config;
+  if (!dryRun || dependencies.processObject.env?.KUBERNETES_SERVICE_HOST)
+    dependencies.verifyStorage(config);
   await dependencies.validateConductorRoots({
     workspace: config.workspaceRoot,
     state: config.stateRoot,

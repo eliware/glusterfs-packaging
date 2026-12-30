@@ -1,3 +1,4 @@
+import exchange from "../package/jobs/exchange.mjs";
 import readCandidate from "../package/read-candidate.mjs";
 import recoverPending from "../package/recover.mjs";
 import path from "node:path";
@@ -22,11 +23,16 @@ export default async function prepareLanePackage(options) {
     dryRun,
     assertValidationRecord,
   } = options;
+  const verify = options.verifyStorage ?? exchange;
+  if (!dryRun) verify(options);
   let checkpoint = stageCheckpoint || previousCheckpoint;
   const packageCheckpoint = await publishedPackage(lane, checkpoint);
   if (checkpoint.package_candidate?.status === "package-build-pending") {
     checkpoint = await recoverPending({ ...options, checkpoint, packageCheckpoint });
-    if (!dryRun) await saveStageCheckpoint(lane, checkpoint);
+    if (!dryRun) {
+      verify(options);
+      await saveStageCheckpoint(lane, checkpoint);
+    }
   }
   const pendingPackage = checkpoint.package_candidate;
   const pendingCandidate = /^[A-Za-z0-9_-]+$/.test(pendingPackage?.candidate_run_id || "")

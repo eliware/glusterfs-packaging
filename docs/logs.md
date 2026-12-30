@@ -52,7 +52,7 @@ Before a package checkpoint can be reused, verify its candidate, Smoke-1, Smoke-
 The conductor changes catalogs, indexes, manifests, and checkpoints through one publication queue. A failed lane keeps its last passed checkpoint. Other lanes can complete their work on their own.
 
 Published checkpoints store a candidate run identifier for pending work. The conductor combines the workspace root and run identifier to find the candidate.
-The conductor omits local paths and error details from published state. Read the systemd journal for failure details.
+The conductor omits local paths and error details from published state. Check the conductor Pod logs and retained private logs for failure details.
 
 ## Retention and seed restore
 

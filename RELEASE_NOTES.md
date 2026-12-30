@@ -2,14 +2,20 @@
 
 ## 27.0.15 — 2026-12-30
 
-### Fixed
-
-- Reject invalid run and request IDs and unsafe labels before smoke Jobs use workspace paths.
-
 ### Changed
 
 - Update the package version and conductor image reference to 27.0.15.
 - Check that the migration error reports version 27.0.15 for unsupported metadata.
+- Document [Kubernetes recovery](docs/recovery.md#kubernetes-recovery) with pinned images and retained volumes after removal of the packaging VM.
+
+### Fixed
+
+- Reject invalid run IDs, request IDs and labels before smoke Jobs use workspace paths.
+
+### Migration
+
+- Supply run and request IDs as decimal strings. Follow the [label limits](docs/PIPELINE.md#package-publication-and-recovery) for lanes, targets and stages.
+- If a retry fails validation, correct the input source. Preserve the initial checkpoint and signed proof.
 
 ## 27.0.14 — 2026-12-30
 

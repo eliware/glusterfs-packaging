@@ -9,7 +9,14 @@ The publisher checks the signed proof, package manifest and smoke results before
 It removes signatures from disposable RPM copies to compare the initial hashes. It preserves the signed files for publication.
 The repository excludes build logs, private records and work directories.
 
-Keep smoke run IDs and request IDs as decimal strings. Use valid Kubernetes labels for the lane, target and stage.
+Keep smoke run IDs and request IDs as decimal strings.
+Use 1 to 63 ASCII characters for each lane, target and stage.
+Start and end each value with a letter or digit.
+Use only letters, digits, periods, underscores and hyphens between those characters.
+
+The conductor rejects invalid fields before it constructs the candidate path or submits a smoke Job.
+If validation fails, compare the inputs with the initial request and checkpoint.
+Correct the input source. Do not rewrite saved identities or signed proof.
 
 For a `smoke2-passed` checkpoint, the conductor locates the candidate by its initial run ID and lane.
 The signed proof and saved results must match the source, package version, build request and initial conductor revision.
@@ -123,6 +130,12 @@ Confirm termination on the node before removing any lock. Match the Job and Pod 
 For operator recovery, include the exact checkpoint `job` object in the [recovery record](#package-recovery).
 If a generation fails verification, restore the previous verified pointer only after all writers stop.
 
+For a rollback from 27.0.15 to 27.0.14, follow [Kubernetes recovery](recovery.md#kubernetes-recovery).
+Keep the Kubernetes package Jobs and both DEB builders from 27.0.14.
+
+### Historical BuildKit rollback
+
+These steps apply only to the earlier migration from `v27.0.12`.
 For a rollback to `v27.0.12`, keep the schedule suspended.
 
 1. Stop new requests. Confirm that no package Job, smoke Job or image build can write.
@@ -138,9 +151,9 @@ A conductor rollback does not change remote Git or registry state.
 
 ## Required runtime
 
-Run `bin/conductor/service.mjs` from an unprivileged Kubernetes CronJob for scheduled work.
-The systemd unit and timer remain for existing packaging VM operation.
-This repository does not deploy or change the Kubernetes CronJob or systemd runtime.
+The Kubernetes CronJob runs `bin/conductor/container-entrypoint.mjs` as UID 10001.
+The entrypoint starts `bin/conductor/service.mjs`. GitOps controls the CronJob and its schedule.
+The former packaging VM no longer exists. Recovery uses Kubernetes and retained volumes.
 
 Build the conductor image from the repository Dockerfile on `ghcr.io/eliware/centos10-node26:latest`.
 The Dockerfile includes the pinned BuildKit v0.35.2 `buildctl` client.
@@ -317,7 +330,7 @@ No Kubernetes development environment exists, so local tests cannot prove Kubern
 
 The rollout checklist must verify all six package lanes, private registry access, and the full image matrix.
 The rollout checklist must also verify connected Smoke-2 and Smoke-3.
-Do not retire the packaging VM until the remaining stages and external runner configuration pass checks.
+Verify the [recovery pins and volumes](recovery.md#kubernetes-recovery) before rollout.
 
 ## State and recovery
 
@@ -400,11 +413,11 @@ Run local tests with `npm test`.
 Use disposable Git remotes and checkouts for push and pull tests.
 Use disposable registries for image tests.
 Use local scratch and disposable workers for FUSE tests.
-Do not use production credentials, live settings, the live cluster, GitOps, or the packaging VM.
+Do not use production credentials, live settings, the live cluster or GitOps.
 
 ## Scope boundaries
 
 This repository maintains package builds, signed repositories, runtime images, and release records.
-It does not manage infrastructure, credentials, schedules, deployments, cutover, backups, rollback, or VM retirement.
-Keep GitOps, ARC, cluster, and VM changes in their owning repositories or systems.
+It does not manage infrastructure, credentials, schedules, deployments, cutover, backups, or rollback.
+Keep GitOps, ARC and cluster changes in their owning repositories or systems.
 Publication does not deploy an image.

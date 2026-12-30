@@ -94,7 +94,7 @@ Run a local dry run to check current inputs and planned work:
 node bin/conductor.mjs --dry-run
 ```
 
-Do not use the packaging VM for Kubernetes migration validation.
+For rollout checks, follow the [Kubernetes recovery guide](recovery.md#kubernetes-recovery).
 Do not start a second conductor while the first run remains active.
 
 Read the [pipeline guide](PIPELINE.md) for checkpoint and recovery behavior.

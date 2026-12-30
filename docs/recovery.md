@@ -1,8 +1,27 @@
 # Publication recovery
 
 Use this guide when a package, image or Git operation may have succeeded before a later failure.
-Keep the schedule suspended. Preserve the VM, checkpoints, candidate files, build proofs and both checkouts.
+Before a manual retry or rollback, ask GitOps to confirm that the schedule is suspended.
+Preserve checkpoints, candidate files, build proofs and both checkouts.
 Do not start a second conductor during recovery.
+
+## Kubernetes recovery
+
+Use the approved GitOps revision for the last run that passed. Do not rely on a VM or a local timer.
+For 27.0.14, compare the resources under `apps/glusterfs-packaging/base/` with the release record.
+
+1. In `cronjob.yaml`, verify that `configure-workers` and `conductor` use the same conductor digest.
+2. Compare `RPM_BUILDER_IMAGE`, `DEBIAN_BUILDER_IMAGE` and `UBUNTU_BUILDER_IMAGE` with the allowed images in `build-policy.yaml`.
+3. In `storage.yaml`, check that all seven `PersistentVolume` resources specify `Retain`.
+4. Verify each claim, `mountPath` and `subPath` before any writer starts.
+
+The conductor uses `glusterfs-packaging-private` for state and logs and `glusterfs-packaging-exchange` for workspaces and results.
+The claims `glusterfs-packaging-staging` and `glusterfs-packaging-live` hold separate Git checkouts.
+Build and smoke Jobs use `glusterfs-build-exchange` and `glusterfs-smoke-exchange` for shared files.
+The claim `glusterfs-builds` holds the build workspaces.
+
+If a `mountPath` or digest differs, stop. Do not replace a claim or initialize an empty workspace.
+The retention policy does not verify the data.
 
 ## Identify the last completed step
 
@@ -114,6 +133,13 @@ For the default branch and remote, run only this command.
 git -C "${GLUSTER_LIVE_REPOSITORY_ROOT:?}" pull --ff-only origin main
 ```
 
+## Restore the previous conductor
+
+If rollback requires 27.0.14, reconcile incomplete publication before GitOps restores both conductor pins.
+Keep the matching builder digests and admission rules together.
+Keep other GitOps changes and published artifacts.
+If a checkpoint conflicts with the initial request, stop that lane for inspection.
+
 ## Verify the result
 
 1. Repeat the Git checks. Require clean status and the same approved commit in staging, remote and live.
@@ -123,7 +149,7 @@ git -C "${GLUSTER_LIVE_REPOSITORY_ROOT:?}" pull --ff-only origin main
 
 A manual retry does not prove an ordinary release.
 For rollout verification, GitOps must check all six lanes in one ordinary run without manual intervention.
-Keep schedule changes and VM retirement separate from this check.
+GitOps manages schedule changes separately.
 
 ## Recovery changes since 27.0.2
 

@@ -9,7 +9,7 @@ The release conductor coordinates those steps and publishes release records.
 ## Outside scope
 
 This repository does not manage GlusterFS clusters, shared storage, or host
-deployment. Operators manage infrastructure, credentials, systemd settings,
+deployment. Operators manage infrastructure, credentials, runtime settings,
 and backup destinations outside Git.
 
 The project does not publish application data or manage application storage.

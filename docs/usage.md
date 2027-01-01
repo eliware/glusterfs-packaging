@@ -46,3 +46,7 @@ Add `--tree-root PATH` when the package tree differs from that directory. If ver
 The conductor queries only the selected sources. If one source fails, the container preflight checks the available lane.
 If all selected sources fail, the preflight stops. The wet run checks the selected sources again.
 A failed source blocks its lane and marks the run as failed. The other lane can continue while shared checks pass.
+
+The signing command `node bin/sign-repository.mjs VERSION_DIR STABLE_DIR` requires the signing configuration and RPMs.
+Both paths default to `artifacts/el10/x86_64/stable` under the application root.
+When the paths match, the command signs the RPMs and skips the repository copy.

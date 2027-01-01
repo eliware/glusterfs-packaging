@@ -4,6 +4,8 @@
 
 ### Fixed
 
+- Preserve signed RPMs when both signing paths name the same directory.
+
 - Reject invalid Lease timing. Check ownership again after a conflict. Reject late compiler results.
 
 - Query only selected upstream sources. Keep the other lane available after a source lookup fails.

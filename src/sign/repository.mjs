@@ -1,4 +1,3 @@
-import path from "node:path";
 import { cp, mkdir, readdir, rm, writeFile } from "node:fs/promises";
 import { default as env } from "../lib/env.mjs";
 import { repoRoot } from "../lib/values.mjs";
@@ -8,11 +7,7 @@ import publishSignedRepository from "./repository/publication.mjs";
 import signRpmRepositoryArtifacts from "./repository/artifacts.mjs";
 import createRepositorySigningEnvironment from "./repository/environment.mjs";
 
-export default async function signRepository(
-  versionDir = process.argv[2] || path.join(repoRoot, "artifacts/el10/x86_64/stable"),
-  stableDir = process.argv[3] || path.join(repoRoot, "artifacts/el10/x86_64/stable"),
-  dependencies = {},
-) {
+export default async function signRepository(versionDir, stableDir, dependencies = {}) {
   const {
     readEnv = env,
     list = readdir,

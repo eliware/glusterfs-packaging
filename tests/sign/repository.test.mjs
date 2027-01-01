@@ -138,19 +138,15 @@ test("rejects an RPM whose signature does not verify", async () => {
   );
 });
 
-test("uses the default repository paths and module dependencies", async () => {
-  const args = [process.argv[2], process.argv[3]];
-  process.argv[2] = undefined;
-  process.argv[3] = undefined;
+test("signs in place without removing the signed packages", async () => {
   const output = jest.spyOn(console, "log").mockImplementation(() => {});
   try {
-    await signRepository();
+    await signRepository("/stable", "/stable");
+    expect(list).toHaveBeenCalledWith("/stable");
+    expect(removePath).not.toHaveBeenCalled();
+    expect(copy).not.toHaveBeenCalled();
+    expect(write).toHaveBeenCalledWith("/stable/SHA256SUMS", "checksums\n");
   } finally {
-    process.argv[2] = args[0];
-    process.argv[3] = args[1];
     output.mockRestore();
   }
-  const defaultRoot = path.join("/repo", "artifacts/el10/x86_64/stable");
-  expect(list).toHaveBeenCalledWith(defaultRoot);
-  expect(removePath).toHaveBeenCalledWith(defaultRoot, { recursive: true, force: true });
 });

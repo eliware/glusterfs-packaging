@@ -4,6 +4,8 @@ directives:
   - id: E-7001.0
     dos:
       - Publish only signed GlusterFS RPMs and YUM repositories for CentOS Stream 10 x86_64.
+      - Write only the new RPM format and schema from `eliware/glusterfs-repository#7`.
+      - Do not read or convert legacy trees, metadata or checkpoints.
       - Use one pinned CentOS Stream 10 builder for both lanes. Keep the conductor for
         orchestration.
       - Give the conductor sole control of checkpoints, shared metadata and the publication queue.

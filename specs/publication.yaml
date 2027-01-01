@@ -1,5 +1,5 @@
 version: "27.0"
-description: Defines signed YUM publication and repository compatibility.
+description: Defines signed YUM publication and the RPM layout.
 directives:
   - id: E-7001.14
     dos:
@@ -8,7 +8,7 @@ directives:
       - Keep `https://glusterfs.eliware.org/el10/x86_64/stable/` as the default YUM base.
       - Keep versioned releases under `/el10/x86_64/<version>/` and rolling under
         `/el10/x86_64/previews/<version>/`.
-      - Preserve package and metadata paths for clients with cached indexes until expiry.
+      - Keep cached paths valid across publications of the new schema until index expiry.
       - Keep the prior verified lane if its replacement fails.
     donts:
       - Do not change the signing key or disable any signature check.
@@ -21,11 +21,11 @@ directives:
       - Use the configured publisher to push the verified generation and confirm the remote SHA.
       - Update `GLUSTER_LIVE_REPOSITORY_ROOT` atomically from the verified remote commit.
       - Verify the served generation and signed paths. Preserve the prior tree for recovery.
-      - Support a clean RPM repository without earlier Git history or legacy checkpoints.
-      - Resolve stable, versioned and preview aliases separately. Copy only verified RPM content.
+      - Publish to an empty tree or a verified generation of the new schema only.
+      - Create stable, versioned and preview aliases for verified RPMs.
       - Exclude legacy assets, logs, reports, image records, DEB trees and internal state.
       - Keep migration, cutover and rollback with GitOps on the release checklist.
-      - Keep RPMs available during cutover. Test the compatible reader before promotion.
+      - Verify the new reader and publisher together on the new tree before cutover.
     donts:
       - Do not replace Git history during scheduled runs or copy complete legacy generations.
       - Do not expose incomplete work, overwrite immutable files or rewrite unchanged metadata.

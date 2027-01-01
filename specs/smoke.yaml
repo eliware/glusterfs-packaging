@@ -23,6 +23,7 @@ directives:
   - id: E-7001.11
     dos:
       - Before checklist submission, prove both lanes from source through isolated YUM installation.
+      - Test first publication to an empty tree and later updates under the new schema.
       - Verify an unchanged rerun, a rolling failure and recovery without duplicate publication.
       - Verify that an incorrect volume stops writes. Test recovery after interrupted publication.
       - Record developer proof on the checklist. Keep live migration checks on the release

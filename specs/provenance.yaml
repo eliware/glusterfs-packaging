@@ -13,7 +13,7 @@ directives:
       - Do not require image tags, registry digests or image records to validate RPMs.
   - id: E-7001.13
     dos:
-      - Preserve metadata version `0.1.0` and required fields for the HTTP reader.
+      - Use the new RPM schema version from `eliware/glusterfs-repository#7` for all records.
       - Write RPM entries only in `metadata/catalog.json` and `metadata/repository-index.json`.
       - Match `metadata/active-generation.json` to `.generations/<id>/generation.json`.
       - Index only verified RPM content. Keep the stable and rolling targets separate.

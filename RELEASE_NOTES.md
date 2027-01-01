@@ -29,6 +29,8 @@
 
 ### Fixed
 
+- Correct project names in the scope and release history. Update the index to describe the E-7001 guide.
+
 - Include patch versions in stable release selection. Query only selected sources. If one lookup fails, let the other lane continue and report the failure.
 - Reject invalid Lease timing and duplicate active holders. Check ownership after a conflict and stop renewal at expiry.
 - Reject late compiler results and invalid readiness timeouts. Preserve signed RPMs when both signing paths name the same directory.
@@ -292,7 +294,7 @@
 - Add platform keywords for CentOS Stream, Debian, and Ubuntu.
 - Include Alma, Oracle, and Rocky in the supported platform keywords.
 - Document environment variable names, defaults, and required status in `.env.example`.
-- Send Knit push and version tag events without deployment targets.
+- Send knit push and version tag events without deployment targets.
 - Add a conductor container based on the shared CentOS Stream 10 Node.js 26 image.
 - Set the conductor container Chrome path to the installed Chromium executable.
 - Publish a versioned conductor image from the GHCR release workflow.
@@ -379,7 +381,7 @@
 - Add platform keywords for CentOS Stream, Debian, and Ubuntu.
 - Include Alma, Oracle, and Rocky in the supported platform keywords.
 - Document environment variable names, defaults, and required status in `.env.example`.
-- Send Knit push and version tag events without deployment targets.
+- Send knit push and version tag events without deployment targets.
 - Add a conductor container based on the shared CentOS Stream 10 Node.js 26 image.
 - Set the conductor container Chrome path to the installed Chromium executable.
 - Publish a versioned conductor image from the GHCR release workflow.

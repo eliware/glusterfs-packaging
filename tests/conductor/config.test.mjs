@@ -45,8 +45,8 @@ test("uses default paths and disables optional publication steps", () => {
 
 test("applies CLI paths, environment values, and boolean overrides", () => {
   const cliArgs = new Map([
-    ["candidate", "/candidate"],
-    ["repo", "/repository"],
+    ["candidate-path", "/candidate"],
+    ["repo-path", "/repository"],
   ]);
   process.env.CONDUCTOR_STATE_ROOT = "/state";
   process.env.CONDUCTOR_REPOSITORY_COMMIT_SCRIPT = "/repo/commit.mjs";
@@ -65,7 +65,7 @@ test("applies CLI paths, environment values, and boolean overrides", () => {
   expect(process.env.PUBLISH_ROOT).toBe("/repository");
 });
 
-test("honors explicit CLI flags and candidate path aliases", () => {
+test("honors explicit CLI flags and candidate path options", () => {
   const config = createConductorConfig({
     cliArgs: new Map([
       ["candidate-path", "/candidate-path"],

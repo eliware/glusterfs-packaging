@@ -19,18 +19,10 @@ test("parses dry-run flags and valued options", () => {
   expect(result.noRebuild).toBe(true);
   expect(result.cliArgs.get("repo-path")).toBe("/repo");
 });
-test("accepts legacy candidate and repository aliases", () => {
-  const result = parseConductorCliArgs([
-    "node",
-    "conductor.mjs",
-    "--dry-run",
-    "--candidate",
-    "/workspace",
-    "--repo",
-    "/publication",
-  ]);
-  expect(result.cliArgs.get("candidate")).toBe("/workspace");
-  expect(result.cliArgs.get("repo")).toBe("/publication");
+test.each(["--candidate", "--repo"])("rejects retired option %s", (option) => {
+  expect(() =>
+    parseConductorCliArgs(["node", "conductor.mjs", "--dry-run", option, "/path"]),
+  ).toThrow("unknown conductor option");
 });
 test("parses wet-run mode and exposes stable help text", () => {
   const result = parseConductorCliArgs(["node", "conductor.mjs", "--wet-run"]);

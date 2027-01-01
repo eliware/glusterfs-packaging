@@ -2,11 +2,11 @@
 
 ## Project
 
-Maintain @eliware/glusterfs-packaging package builds, signed repositories, runtime images, and release records.
+Maintain @eliware/glusterfs-packaging RPM builds, signed repositories, the conductor image and release records.
 
 ## Scope and boundaries
 
-Keep package and image release behavior in this repository.
+Keep RPM publication and conductor releases in this repository. GitOps manages deployment.
 Keep publication credentials and runtime state outside Git.
 
 ## Layout

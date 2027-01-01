@@ -1,5 +1,5 @@
 const flagOptions = new Set(["dry-run", "force", "help", "no-publish", "no-rebuild", "wet-run"]);
-const valueOptions = new Set(["candidate-path", "candidate", "repo-path", "repo"]);
+const valueOptions = new Set(["candidate-path", "repo-path"]);
 export const CONDUCTOR_HELP = `Usage: node bin/conductor.mjs MODE [OPTIONS]
 
 Modes:
@@ -15,8 +15,6 @@ Options:
   --no-rebuild              Fail if a required package checkpoint is missing.
   --candidate-path PATH     Override the conductor workspace root.
   --repo-path PATH          Override the publication root.
-  --candidate PATH           Legacy alias for --candidate-path.
-  --repo PATH                Legacy alias for --repo-path.
 
 Running without arguments shows this help and performs no work.`;
 export default function parseConductorCliArgs(argv) {

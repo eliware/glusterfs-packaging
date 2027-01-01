@@ -30,7 +30,7 @@ Use Node.js 26 or later and npm. Use Docker Engine only for local image builds a
 
 ## Setup
 
-Follow the [local host setup](docs/usage.md#prepare-a-local-host) to install production dependencies and prepare the conductor.
+Follow the [local host setup](docs/usage.md#prepare-a-local-host) to install dependencies and prepare the conductor.
 
 ## Usage
 
@@ -50,13 +50,13 @@ Read the [troubleshooting guide](docs/troubleshooting.md) when a build or releas
 
 ## Security
 
-Keep signing keys, webhook secrets, builder credentials, and deployment settings outside Git. Follow the [local host guide](docs/usage.md#prepare-a-local-host).
+Keep signing keys, webhook secrets, Git credentials, and deployment settings outside Git. Follow the [local host guide](docs/usage.md#prepare-a-local-host).
 
 ## Configuration
 
 Use the [environment reference](.env.example) for command-specific options. The conductor reads its process environment and does not load `.env` automatically.
 
-Read the [local host guide](docs/usage.md#prepare-a-local-host) for settings and the [recovery guide](docs/recovery.md) for Git permissions and retries.
+Read the [container guide](docs/CLUSTER-BOUNDARIES.md) for settings and the [recovery guide](docs/recovery.md) for Git permissions and retries.
 
 ## Support
 

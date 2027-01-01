@@ -1,11 +1,9 @@
 import path from "node:path";
 import { default as env } from "../lib/env.mjs";
 export default function createConductorConfig({ cliArgs, cliNoRebuild, cliSkipPublication }) {
-  if (cliArgs.get("candidate-path") || cliArgs.get("candidate"))
-    process.env.CONDUCTOR_WORKSPACE_ROOT =
-      cliArgs.get("candidate-path") || cliArgs.get("candidate");
-  if (cliArgs.get("repo-path") || cliArgs.get("repo"))
-    process.env.PUBLISH_ROOT = cliArgs.get("repo-path") || cliArgs.get("repo");
+  if (cliArgs.get("candidate-path"))
+    process.env.CONDUCTOR_WORKSPACE_ROOT = cliArgs.get("candidate-path");
+  if (cliArgs.get("repo-path")) process.env.PUBLISH_ROOT = cliArgs.get("repo-path");
   const stateRoot = env("CONDUCTOR_STATE_ROOT", "/var/lib/gluster-packaging/conductor");
   const workspaceRoot = env("CONDUCTOR_WORKSPACE_ROOT", "/var/lib/gluster-packaging/workspaces");
   const logRoot = env("CONDUCTOR_LOG_ROOT", "/var/log/gluster-packaging");

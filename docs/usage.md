@@ -23,3 +23,20 @@ The conductor runs the dry check before its wet run. A wet run can build, sign a
 Use `--no-publish` to withhold publication. Use `--no-rebuild` to require existing verified checkpoints.
 Reserve `--force` for approved rebuilds. Preserve existing records before any retry.
 Publish only signed conductor candidates. The publisher rejects older RPM directories without verified build proof.
+
+## Commands and shutdown
+
+Run `npm run conductor -- --help` to see the CLI options. Without arguments, the CLI also prints help.
+Select one mode with `--dry-run` or `--wet-run`. Only the container entrypoint starts both phases in sequence.
+
+Use `--candidate-path PATH` to override the workspace root. Use `--repo-path PATH` to override the publication root.
+Match the staging path to the Git settings in the [environment reference](../.env.example).
+
+The image starts `bin/conductor/container-entrypoint.mjs`. It prepares signing in Kubernetes and starts `bin/conductor/service.mjs`.
+The parent process sets `CONDUCTOR_SERVICE_CHILD=1` to prevent duplicate failure notices. The CLI uses `bin/conductor.mjs`.
+
+A shutdown signal requests cancellation and sets exit code 1.
+If configuration fails, restore the previous settings before a retry. Preserve [recovery records](recovery.md).
+
+With a signed provenance directory and the corresponding public key, run `npm run verify:provenance -- DIRECTORY`.
+Add `--tree-root PATH` when the package tree differs from that directory. If verification passes, the command exits with code 0.

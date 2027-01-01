@@ -2,10 +2,22 @@
 
 ## 27.0.17 — 2027-01-01
 
+### Breaking changes
+
+- Remove the conductor options `--candidate` and `--repo`.
+
+### Migration
+
+- Use `--candidate-path` and `--repo-path` for workspace and publication overrides.
+- Start with an empty RPM repository and new checkpoints.
+
+### Security
+
+- Require a verified conductor snapshot for publication. Reject unsigned legacy RPM directories.
+
 ### Changed
 
 - Remove the retired VM tools, worker launchers, archive readers and separate build-context check.
-- Require a verified conductor snapshot for publication. Reject unsigned legacy RPM directories.
 - Use the root Dockerfile for one conductor image. Build stable before rolling without child Jobs or BuildKit.
 - Keep separate checkouts and compiler caches. Compile each lane on a 2 GiB RAM disk.
 - Import the mounted signing key into memory and verify its fingerprint. Control compiler access with Landlock.
@@ -13,7 +25,7 @@
 - Define two signed CentOS Stream 10 RPM lanes in the specifications. Require clean YUM repositories.
 - Preserve the existing stable, versioned and preview YUM paths. Keep separate RPM generations and signed source records.
 - Run one local `smoke-test` for package identity, hashes and headers. Remove the signed installation stage. Keep build logs and checkpoints private.
-- Remove DEB builds, runtime image publication, registry repair and release cards. Start with an empty RPM repository and new checkpoints.
+- Remove DEB builds, runtime image publication, registry repair and release cards.
 - Align the package description and keywords with RPM builds. Remove the obsolete workflow exemption.
 
 ## 27.0.16 — 2026-12-30

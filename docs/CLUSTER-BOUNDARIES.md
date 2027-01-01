@@ -46,3 +46,26 @@ It checks the fingerprint and uses that key for RPMs, build records, provenance 
 The temporary RPM key database stays under `/run/signing/rpmdb`. Keep Git credentials under a separate protected path.
 
 Before rollout, verify the mounts, permissions and memory limits with GitOps. Keep the prior schedule unchanged until approval.
+
+## Image publication and offline checks
+
+The public image at `ghcr.io/eliware/glusterfs-packaging` contains the RPM conductor. Anyone can pull a published version.
+The [publication workflow](../.github/workflows/ghcr.yaml) validates version tags and grants package writes only to the publication job.
+
+It builds the repository root on the Linux AMD64 runner. The EL10 toolchain targets x86_64.
+The [Dockerfile](../Dockerfile) uses the CentOS Stream 10 Node.js 26 base and installs production dependencies from the lockfile.
+It includes the package tools, EL10 configuration, patches, templates, assets and guides.
+The workflow publishes only `vMAJOR.MINOR.PATCH` and verifies the registry digest. Publication does not deploy.
+
+From a clean checkout, run these commands with Docker Engine and access to build dependencies.
+The build argument supplies the revision when Git uses a branch reference.
+
+```sh
+docker build --build-arg CONDUCTOR_SOURCE_REVISION="$(git rev-parse HEAD)" -t conductor-local .
+docker run --rm --network none --entrypoint node conductor-local bin/conductor.mjs --help
+docker run --rm --network none conductor-local
+```
+
+The help command prints the available modes and exits with code 0.
+Without cluster settings or network access, the default command starts the dry run.
+The process reports `getaddrinfo ENOTFOUND api.github.com` and exit code 1. GitOps verifies connected operation separately.

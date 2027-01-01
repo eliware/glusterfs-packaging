@@ -3,7 +3,7 @@
 ## Select the source
 
 One conductor container runs both lanes in order. It resolves the latest stable upstream tag and the current devel commit.
-Stable uses the upstream version. Rolling includes the date and the first 12 commit characters.
+Stable accepts release tags that match `vMAJOR.MINOR` or `vMAJOR.MINOR.PATCH`. It skips drafts and prereleases. Rolling includes the date and the first 12 commit characters.
 
 The conductor checks the source, image digest, smoke-test proof and published provenance.
 It skips unchanged packages. An unchanged run can retry an incomplete Git push.
@@ -20,6 +20,7 @@ It skips unchanged packages. An unchanged run can retry an incomplete Git push.
 8. Run one local `smoke-test` to check bundle identity, hashes, required packages and RPM headers.
 9. Sign and verify the RPMs. Create YUM metadata and sign the checksums and metadata.
 
+The root Dockerfile builds the only image. Both lanes run without BuildKit or a separate Kubernetes Job.
 The conductor runs the compiler with restricted filesystem access and a separate environment.
 It does not install the candidate packages or run a second test after signing.
 

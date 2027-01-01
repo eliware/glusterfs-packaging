@@ -21,6 +21,16 @@ Verify the signed manifest, active generation, aliases and package checksums bef
 For rollback, GitOps restores the prior verified tree and matching conductor configuration under suspension.
 Keep previous checkouts separate. Do not point the RPM publisher at a mixed repository.
 
+## Check a pending build
+
+If the lane failed without build proof, check `<CONDUCTOR_STATE_ROOT>/recovery/<request_id>-<attempt>.json`.
+The record must match the pending `lane_id`, `request_id`, `attempt`, `candidate_run_id`, `source_commit`, `conductor_revision` and `job`.
+It must report `status: "failed"`, `worker_terminated: true` and `publication_started: false`.
+
+If the candidate directory, validation, package checkpoint or pending publication exists, stop.
+Do not delete files or create a record to force a retry.
+If proof is missing or conflicts, ask GitOps to check the run before you continue.
+
 ## Maintain both Git checkouts
 
 Set `PUBLISH_ROOT` and `GLUSTER_REPOSITORY_ROOT` to the same staging checkout.
@@ -63,7 +73,6 @@ done
 ```
 
 Check the Git directories for write access because Git creates temporary locks.
-The previous repair left both `.git/FETCH_HEAD` files at `10001:10001` with mode `0644`.
 If access fails, ask GitOps to correct the affected paths before you retry.
 For a fetch test, use disposable copies of both Git directories with the same permissions.
 Run `git fetch origin main` two times in each copy as UID 10001.

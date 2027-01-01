@@ -18,7 +18,7 @@ Run `npm run verify:gluster` for isolated storage checks. See [the configuration
 ## Run modes
 
 The dry run queries upstream sources. Use `node bin/conductor.mjs --dry-run` only when upstream access is available.
-The conductor runs the dry check before its wet run. A wet run can build, sign and publish packages.
+A wet run can build, sign and publish packages.
 
 Use `--no-publish` to withhold publication. Use `--no-rebuild` to require existing verified checkpoints.
 Reserve `--force` for approved rebuilds. Preserve existing records before any retry.
@@ -46,6 +46,8 @@ Add `--tree-root PATH` when the package tree differs from that directory. If ver
 The conductor queries only the selected sources. If one source fails, the container preflight checks the available lane.
 If all selected sources fail, the preflight stops. The wet run checks the selected sources again.
 A failed source blocks its lane and marks the run as failed. The other lane can continue while shared checks pass.
+
+## Sign a local repository
 
 The signing command `node bin/sign-repository.mjs VERSION_DIR STABLE_DIR` requires the signing configuration and RPMs.
 Both paths default to `artifacts/el10/x86_64/stable` under the application root.

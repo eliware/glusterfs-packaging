@@ -2,6 +2,7 @@
 
 Use these guides to operate the release conductor and inspect its output.
 
+- [RPM installation](install.md) covers the public key and the stable repository.
 - [Usage](usage.md) explains conductor modes and options.
 - [Support and project links](support.md) lists help channels and repository resources.
 - [Pipeline](PIPELINE.md) describes RPM release stages.

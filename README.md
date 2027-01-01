@@ -34,7 +34,7 @@ Follow the [local host setup](docs/usage.md#prepare-a-local-host) to install dep
 
 ## Usage
 
-Read the [conductor usage guide](docs/usage.md) for release checks, operation, and supported options. Browse published packages and release records at [glusterfs.eliware.org](https://glusterfs.eliware.org/). Read the [release notes](RELEASE_NOTES.md) for release history.
+Read the [conductor usage guide](docs/usage.md) for release checks, operation, and supported options. See [RPM installation](docs/install.md) for package access. Read the [release notes](RELEASE_NOTES.md) for release history.
 
 ## Development
 
@@ -50,7 +50,7 @@ Read the [troubleshooting guide](docs/troubleshooting.md) when a build or releas
 
 ## Security
 
-Keep signing keys, webhook secrets, Git credentials, and deployment settings outside Git. Follow the [local host guide](docs/usage.md#prepare-a-local-host).
+Keep signing keys, webhook secrets, Git credentials, and deployment settings outside Git.
 
 ## Configuration
 

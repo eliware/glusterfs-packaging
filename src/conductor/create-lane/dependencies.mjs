@@ -1,7 +1,5 @@
 export default function createLaneDependencies({ dependencies, conductorLease }) {
   return {
-    acquireKubernetesLease: dependencies.acquireKubernetesLease,
-    createReservationId: dependencies.createReservationId,
     createRequestId: dependencies.createRequestId,
     conductorLease,
     atomicWrite: dependencies.atomicWrite,
@@ -11,7 +9,6 @@ export default function createLaneDependencies({ dependencies, conductorLease })
     readdir: dependencies.readdir,
     rename: dependencies.rename,
     stat: dependencies.stat,
-    cp: dependencies.cp,
     repoRoot: dependencies.repoRoot,
     run: dependencies.run,
     writeFile: dependencies.writeFile,

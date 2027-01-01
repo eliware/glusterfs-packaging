@@ -7,17 +7,6 @@ const readEnv = jest.fn((name, fallback = "") => settings[name] ?? fallback);
 const has = jest.fn(async (file) => present.has(file));
 const append = jest.fn(async () => {});
 const read = jest.fn(async (file) => {
-  if (file.endsWith("result.json"))
-    return JSON.stringify({
-      package_format: "rpm",
-      version: "11.2",
-      distribution: "epel10",
-      suite: "stable",
-      validation: { status: "passed" },
-      build_log: "/build.log",
-      source_ref: "v11.2",
-      source_commit: "source",
-    });
   if (file.endsWith("validation.json")) return JSON.stringify({ checks: {}, distributions: [] });
   if (file.endsWith(".provenance-record.json")) return JSON.stringify({ candidate: "candidate-1" });
   throw new Error(`unexpected file: ${file}`);
@@ -31,49 +20,30 @@ jest.unstable_mockModule("node:fs/promises", () => ({
   readFile: read,
   writeFile: write,
 }));
-jest.unstable_mockModule("../../src/lib/values.mjs", () => ({
-  repoRoot: (() => ({
-    env: readEnv,
-    exists: has,
-    repoRoot: "/repo",
-    runInteractive: executeInteractive,
-  }))()["repoRoot"],
-}));
-jest.unstable_mockModule("../../src/lib/env.mjs", () => ({
-  default: (() => ({
-    env: readEnv,
-    exists: has,
-    repoRoot: "/repo",
-    runInteractive: executeInteractive,
-  }))()["env"],
-}));
-jest.unstable_mockModule("../../src/lib/exists.mjs", () => ({
-  default: (() => ({
-    env: readEnv,
-    exists: has,
-    repoRoot: "/repo",
-    runInteractive: executeInteractive,
-  }))()["exists"],
-}));
+jest.unstable_mockModule("../../src/lib/values.mjs", () => ({ repoRoot: "/repo" }));
+jest.unstable_mockModule("../../src/lib/env.mjs", () => ({ default: readEnv }));
+jest.unstable_mockModule("../../src/lib/exists.mjs", () => ({ default: has }));
 jest.unstable_mockModule("../../src/lib/run-interactive.mjs", () => ({
-  default: (() => ({
-    env: readEnv,
-    exists: has,
-    repoRoot: "/repo",
-    runInteractive: executeInteractive,
-  }))()["runInteractive"],
+  default: executeInteractive,
 }));
+jest.unstable_mockModule("../../src/lib/run.mjs", () => ({ default: jest.fn() }));
 jest.unstable_mockModule("../../src/validation-schema/assert-record.mjs", () => ({
-  default: (() => ({
-    assertValidationRecord: assertRecord,
-    markPublicationVerified: markVerified,
-  }))()["assertValidationRecord"],
+  default: assertRecord,
 }));
 jest.unstable_mockModule("../../src/validation-schema/publication-status.mjs", () => ({
-  default: (() => ({
-    assertValidationRecord: assertRecord,
-    markPublicationVerified: markVerified,
-  }))()["markPublicationVerified"],
+  default: markVerified,
+}));
+const snapshot = jest.fn(({ publish }) =>
+  publish("/candidate", {
+    distribution: "epel10",
+    source_commit: "source",
+    source_ref: "v11.2",
+    version: "11.2",
+    build_log: "/build.log",
+  }),
+);
+jest.unstable_mockModule("../../src/publish/package-candidate/snapshot.mjs", () => ({
+  default: snapshot,
 }));
 const { default: publishCandidate } = await import("../../src/publish/package-candidate.mjs");
 
@@ -92,24 +62,6 @@ const reset = () => {
     markVerified,
   ])
     method.mockClear();
-  has.mockImplementation(async (file) => present.has(file));
-  read.mockImplementation(async (file) => {
-    if (file.endsWith("result.json"))
-      return JSON.stringify({
-        package_format: "rpm",
-        version: "11.2",
-        distribution: "epel10",
-        suite: "stable",
-        validation: { status: "passed" },
-        build_log: "/build.log",
-        source_ref: "v11.2",
-        source_commit: "source",
-      });
-    if (file.endsWith("validation.json")) return JSON.stringify({ checks: {}, distributions: [] });
-    if (file.endsWith(".provenance-record.json"))
-      return JSON.stringify({ candidate: "candidate-1" });
-    throw new Error(`unexpected file: ${file}`);
-  });
   write.mockResolvedValue(undefined);
   executeInteractive.mockResolvedValue(undefined);
   assertRecord.mockReturnValue(undefined);
@@ -118,7 +70,7 @@ const reset = () => {
 reset();
 afterEach(reset);
 
-test("signs, verifies, and publishes an RPM candidate with diagnostics", async () => {
+test("verifies provenance and publishes an RPM candidate with diagnostics", async () => {
   settings.PUBLICATION_DEBUG_LOG = "/logs/publication.log";
   for (const file of [path.join(root, "rpm"), path.join(root, "validation.json"), "/build.log"])
     present.add(file);
@@ -130,7 +82,7 @@ test("signs, verifies, and publishes an RPM candidate with diagnostics", async (
     append,
     log,
   });
-  expect(append).toHaveBeenCalledTimes(8);
+  expect(append).toHaveBeenCalledTimes(6);
   expect(assertRecord).toHaveBeenCalledWith(
     { checks: {}, distributions: [] },
     { coreField: "package_core", label: "rpm package" },
@@ -143,9 +95,9 @@ test("signs, verifies, and publishes an RPM candidate with diagnostics", async (
     path.join(root, ".provenance-record.json"),
     expect.stringContaining('"candidate": "candidate-1"'),
   );
-  expect(executeInteractive).toHaveBeenCalledTimes(4);
-  expect(executeInteractive.mock.calls[1][1]).not.toContain("--asset");
-  expect(executeInteractive.mock.calls[3][2].env).toMatchObject({
+  expect(executeInteractive).toHaveBeenCalledTimes(3);
+  expect(executeInteractive.mock.calls[0][1]).not.toContain("--asset");
+  expect(executeInteractive.mock.calls[2][2].env).toMatchObject({
     PACKAGE_FORMAT: "rpm",
     PACKAGE_ONLY: "1",
 
@@ -155,23 +107,25 @@ test("signs, verifies, and publishes an RPM candidate with diagnostics", async (
   expect(log).toHaveBeenCalledWith("Published preview package candidate candidate-1");
 });
 
-test("rejects missing command arguments and candidates without packages", async () => {
+test("rejects incomplete commands and unsigned directories before any writes", async () => {
   await expect(publishCandidate("", "candidate", root)).rejects.toThrow("usage:");
+  present.add(path.join(root, "rpm"));
+  snapshot.mockRejectedValueOnce(new Error("missing build proof"));
   await expect(publishCandidate("stable", "candidate", root)).rejects.toThrow(
-    "candidate has no packages",
+    "missing build proof",
   );
+  expect(write).not.toHaveBeenCalled();
+  expect(executeInteractive).not.toHaveBeenCalled();
 });
 
-test("uses default module dependencies when validation is absent", async () => {
-  present.add(path.join(root, "rpm"));
-  read.mockRejectedValueOnce(new Error("missing result"));
+test("publishes a verified stable snapshot with the default environment", async () => {
+  present.add(path.join(root, "validation.json"));
   const output = jest.spyOn(console, "log").mockImplementation(() => {});
-  await publishCandidate("stable", "candidate-3", root);
-  expect(output).toHaveBeenCalledWith("Published stable package candidate candidate-3");
-  expect(executeInteractive.mock.calls[3][2].env).toMatchObject({
-    PACKAGE_DISTRIBUTION: "epel10",
-    SOURCE_REF: "unknown",
-    SOURCE_COMMIT: "unknown",
-  });
-  output.mockRestore();
+  try {
+    await publishCandidate("stable", "candidate-3", root);
+    expect(output).toHaveBeenCalledWith("Published stable package candidate candidate-3");
+    expect(executeInteractive).toHaveBeenCalledTimes(3);
+  } finally {
+    output.mockRestore();
+  }
 });

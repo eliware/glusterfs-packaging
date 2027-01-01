@@ -7,7 +7,6 @@ export default async function stageSnapshot({
   scratch,
   files,
 
-  result,
   publicFiles,
   packages,
   rpm,
@@ -18,7 +17,6 @@ export default async function stageSnapshot({
   for (const name of [
     "build-proof.json",
     "build-proof.json.asc",
-    ".packages-signed",
     "validation.json",
     ".provenance-record.json",
   ])
@@ -44,5 +42,4 @@ export default async function stageSnapshot({
     assert.equal(hash("sha256", bytes), output.sha256);
     assert.equal(bytes.length, output.size);
   }
-  await writeFile(path.join(scratch, "result.json"), JSON.stringify({ ...result, build_log: "" }));
 }

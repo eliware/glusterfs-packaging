@@ -63,12 +63,7 @@ export default async function publishLanePackage({
     });
     log(`${lane.id}: packages published`);
     if (lane.format === "rpm" && packageRecord) {
-      const metadata = path.join(
-        candidate,
-        packageRecord.build?.build?.provider === "conductor"
-          ? "repodata/repomd.xml"
-          : "rpm/repodata/repomd.xml",
-      );
+      const metadata = path.join(candidate, "repodata/repomd.xml");
       packageRecord = {
         ...packageRecord,
         rpm_metadata_sha256: (await run("sha256sum", [metadata], { capture: true })).stdout.split(

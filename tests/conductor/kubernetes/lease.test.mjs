@@ -81,25 +81,10 @@ test("creates its Lease and starts renewal", async () => {
   await expect(lease.verify()).resolves.toBe(fake.current());
 });
 
-test("abandons an uncertain operation and leaves the Lease until expiry", async () => {
+test("preserves an existing exclusion during release", async () => {
   const fake = base();
   const lease = await acquireKubernetesLease(input(fake));
-  lease.abandon();
-  expect(fake.clearIntervalObject).toHaveBeenCalledWith(1);
-  expect(fake.current().spec.holderIdentity).toBe("pod-a");
-  expect(fake.request).not.toHaveBeenCalledWith(
-    expect.any(String),
-    expect.objectContaining({ method: "DELETE" }),
-  );
-});
-
-test("excludes a worker after uncertain termination and preserves its Lease", async () => {
-  const fake = base();
-  const lease = await acquireKubernetesLease(input(fake));
-  await expect(lease.exclude("BuildKit termination is uncertain")).resolves.toContain("excluded");
-  expect(fake.current().metadata.annotations["eliware.io/build-worker-exclusion"]).toContain(
-    "BuildKit termination is uncertain",
-  );
+  fake.current().metadata.annotations = { "eliware.io/build-worker-exclusion": "held" };
   await lease.release();
   expect(fake.current()).not.toBeNull();
   expect(fake.request).not.toHaveBeenCalledWith(

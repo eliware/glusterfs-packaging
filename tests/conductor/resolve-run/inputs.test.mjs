@@ -111,7 +111,6 @@ test("runs the local compiler without a Job client", async () => {
   );
   const fixture = createInput();
   const run = jest.fn();
-  const request = jest.fn();
   const build = jest.fn(async () => {
     throw new Error("local compile");
   });
@@ -122,7 +121,6 @@ test("runs the local compiler without a Job client", async () => {
     runtime: { log: jest.fn(), signal: new AbortController().signal, verifyAuthority: jest.fn() },
     dependencies: {
       env,
-      buildWorkerRequest: request,
       build,
       cache: async () => jest.fn(),
       verifyStorage: gluster().verifyStorage,
@@ -133,8 +131,6 @@ test("runs the local compiler without a Job client", async () => {
       rm: fixture.rm,
       exists: fixture.exists,
       createRequestId: fixture.createRequestId,
-      createPackageBuildContext: fixture.createBuildContext,
-      reserveBuildWorker: fixture.reserveBuildWorker,
       createStageCheckpoints: () => ({
         stageCheckpoints: new Map(),
         saveStageCheckpoint: jest.fn(),
@@ -144,6 +140,4 @@ test("runs the local compiler without a Job client", async () => {
   await expect(
     laneContext.buildLocalPackage(resolvedInputs.lanes[0], fixture.fields),
   ).rejects.toThrow("local compile");
-  expect(request).not.toHaveBeenCalled();
-  expect(fixture.reserveBuildWorker).not.toHaveBeenCalled();
 });

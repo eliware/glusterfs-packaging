@@ -12,7 +12,7 @@ The default selects both. See [the environment example](../.env.example) for the
 
 ## Check the project
 
-Run `npm test` for aggregate validation. Run `npm run verify:contexts` to verify both build contexts.
+Run `npm test` for aggregate validation.
 Run `npm run verify:gluster` for isolated storage checks. See [the configuration guide](CLUSTER-BOUNDARIES.md) for the local compiler and signing mounts.
 
 ## Run modes
@@ -22,3 +22,4 @@ The conductor runs the dry check before its wet run. A wet run can build, sign a
 
 Use `--no-publish` to withhold publication. Use `--no-rebuild` to require existing verified checkpoints.
 Reserve `--force` for approved rebuilds. Preserve existing records before any retry.
+Publish only signed conductor candidates. The publisher rejects older RPM directories without verified build proof.

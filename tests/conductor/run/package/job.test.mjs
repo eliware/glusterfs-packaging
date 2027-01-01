@@ -14,8 +14,6 @@ test("builds a direct package candidate with a complete conductor proof", async 
   expect(input.recordPendingBuild).toHaveBeenCalledWith(
     expect.objectContaining({ requestId: "123", attempt: 1, builderImage, fields: input.fields }),
   );
-  expect(input.reserveBuildWorker).not.toHaveBeenCalled();
-  expect(input.runBuildctl).not.toHaveBeenCalled();
   expect(input.dispatch).toHaveBeenCalledWith(
     expect.objectContaining({ output: "/tmp/candidate.build-123-1" }),
   );
@@ -44,7 +42,6 @@ test("blocks retries of unresolved requests", async () => {
     pendingBuild: { status: "package-build-pending", request_id: "999", attempt: 3 },
   });
   await expect(runPackageJob(input)).rejects.toThrow("requires recovery");
-  expect(input.reserveBuildWorker).not.toHaveBeenCalled();
 });
 
 test("uses the image source root and no-op checkpoint callbacks by default", async () => {
@@ -77,7 +74,6 @@ test("rejects invalid source, request, output, and package metadata before promo
     exists: jest.fn(async (file) => file.endsWith("build-123-1")),
   });
   await expect(runPackageJob(existingOutput)).rejects.toThrow("build output already exists");
-  expect(existingOutput.reserveBuildWorker).not.toHaveBeenCalled();
 
   const missingRpm = createInput({
     readdir: jest.fn(async (directory) =>
@@ -85,8 +81,6 @@ test("rejects invalid source, request, output, and package metadata before promo
     ),
   });
   await expect(runPackageJob(missingRpm)).rejects.toThrow("has no .rpm package");
-  expect(missingRpm.reserveBuildWorker).not.toHaveBeenCalled();
-  expect(missingRpm.reservation.exclude).not.toHaveBeenCalled();
   expect(missingRpm.rm).toHaveBeenCalledWith("/tmp/candidate.build-123-1", {
     recursive: true,
     force: true,
@@ -107,7 +101,6 @@ test("stops before signing after a local failure", async () => {
     },
   });
   await expect(runPackageJob(input)).rejects.toThrow("build interrupted");
-  expect(input.reserveBuildWorker).not.toHaveBeenCalled();
   expect(input.signBuildProof).not.toHaveBeenCalled();
 });
 test("rejects a foreign release before candidate promotion", async () => {
@@ -141,3 +134,19 @@ test.each([true, false])(
     expect(recordFailedBuild).toHaveBeenCalledTimes(terminalSmokeFailure ? 1 : 0);
   },
 );
+
+test("preserves pending output when the conductor loses its Lease during compilation", async () => {
+  const controller = new AbortController();
+  const input = createInput({
+    signal: controller.signal,
+    dispatch: async () => {
+      controller.abort();
+      throw new Error("Lease lost");
+    },
+    recordFailedBuild: jest.fn(),
+  });
+  await expect(runPackageJob(input)).rejects.toThrow("Lease lost");
+  expect(input.rm).not.toHaveBeenCalled();
+  expect(input.recordFailedBuild).not.toHaveBeenCalled();
+  expect(input.signBuildProof).not.toHaveBeenCalled();
+});

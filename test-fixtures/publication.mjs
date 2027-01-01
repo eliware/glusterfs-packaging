@@ -1,17 +1,16 @@
 import { hash } from "node:crypto";
-import { gzipSync, zstdCompressSync } from "node:zlib";
+import { zstdCompressSync } from "node:zlib";
 import build from "../src/conductor/run/package/local/proof.mjs";
 import paths from "../src/conductor/package/paths.mjs";
 import { PACKAGE_CHECKS } from "../src/validation-schema/checks.mjs";
 
 export default function fixture(
-  distribution = "debian",
+  distribution = "epel10",
   mode = "stable",
   job = { job_uid: "job", pod_uid: "pod", run_id: "1234", bundle_sha256: "a".repeat(64) },
 ) {
-  const rpm = distribution === "epel10";
-  const format = rpm ? "rpm" : "deb";
-  const suite = { debian: "bookworm", ubuntu: "noble", epel10: "" }[distribution];
+  const format = "rpm";
+  const suite = "";
   const id = distribution + "-" + (mode === "stable" ? "stable" : "rolling");
   const lane = {
     id,
@@ -32,42 +31,26 @@ export default function fixture(
     );
     files.set(name, { name, data, sha256: sha(data) });
   };
-  const pkg = rpm ? "glusterfs.rpm" : "pool/main/glusterfs.deb";
+  const pkg = "glusterfs.rpm";
   add(pkg);
-  if (rpm) {
-    const locations = ["primary", "other", "filelists"].map((type) => {
-      const content =
-        type === "primary"
-          ? zstdCompressSync(
-              '<package type="rpm"><checksum type="sha256" pkgid="YES">' +
-                sha("test") +
-                '</checksum><location href="' +
-                pkg +
-                '"/></package>',
-            )
-          : type;
-      const name = "repodata/" + sha(content) + "-" + type + ".xml.zst";
-      add(name, content);
-      return 'href="' + name + '"';
-    });
-    add("repodata/repomd.xml", locations.join(" "));
-    add("SHA256SUMS", sha("test") + "  " + pkg);
-  } else {
-    const index = "dists/stable/main/binary-amd64/Packages";
-    add(index);
-    add(index + ".xz");
-    add(
-      index + ".gz",
-      gzipSync(
-        "Package: glusterfs\nVersion: 11.2\nArchitecture: amd64\nFilename: " +
-          pkg +
-          "\nSize: 4\nSHA256: " +
-          sha("test") +
-          "\n",
-      ),
-    );
-    add("dists/stable/Release");
-  }
+
+  const locations = ["primary", "other", "filelists"].map((type) => {
+    const content =
+      type === "primary"
+        ? zstdCompressSync(
+            '<package type="rpm"><checksum type="sha256" pkgid="YES">' +
+              sha("test") +
+              '</checksum><location href="' +
+              pkg +
+              '"/></package>',
+          )
+        : type;
+    const name = "repodata/" + sha(content) + "-" + type + ".xml.zst";
+    add(name, content);
+    return 'href="' + name + '"';
+  });
+  add("repodata/repomd.xml", locations.join(" "));
+  add("SHA256SUMS", sha("test") + "  " + pkg);
   const builder_image = "builder@sha256:" + "b".repeat(64);
   const common = { request_id: "123", attempt: 1 };
   const revision = "e".repeat(40);
@@ -146,9 +129,9 @@ export default function fixture(
   add("result.json", result);
   add("build.log");
   add("build-proof.json.asc");
-  add("RPM-GPG-KEY-ELIWARE-GLUSTER" + (rpm ? "" : ".asc"));
-  add(rpm ? "SHA256SUMS.asc" : "dists/stable/InRelease");
-  add(rpm ? "repodata/repomd.xml.asc" : "dists/stable/Release.gpg");
+  add("RPM-GPG-KEY-ELIWARE-GLUSTER");
+  add("SHA256SUMS.asc");
+  add("repodata/repomd.xml.asc");
   add("validation.json", validation);
   const list = [...files.values()].map(({ name, data, sha256 }) => ({
     path: name,

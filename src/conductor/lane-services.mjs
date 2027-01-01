@@ -1,4 +1,3 @@
-import { createReadStream } from "node:fs";
 import { default as attachPublishedPackageCheckpoint } from "../package/validation/attach-checkpoint.mjs";
 import findPublishedPackage from "./published-package.mjs";
 import writePackageProvenance from "./write/package-provenance.mjs";
@@ -38,6 +37,5 @@ export default function createLaneServices() {
     writeCandidateManifest,
     signBuildProof,
     verifyBuildProof,
-    openFile: createReadStream,
   };
 }

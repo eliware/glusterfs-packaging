@@ -2,7 +2,6 @@ import startKubernetesLeaseRenewal from "./renewal.mjs";
 import releaseKubernetesLease from "./release.mjs";
 import acquireLeaseResource from "./lease/acquire.mjs";
 import createKubernetesLeasePolicy from "./lease/policy.mjs";
-import excludeKubernetesLease from "./lease/exclude.mjs";
 
 export default async function acquireKubernetesLease({
   request,
@@ -86,16 +85,5 @@ export default async function acquireKubernetesLease({
         name,
         timestamp,
       }),
-    exclude: (reason) =>
-      excludeKubernetesLease({
-        request,
-        endpoint,
-        name,
-        identity,
-        reason,
-        stopRenewal,
-        now,
-      }),
-    abandon: () => stopRenewal(),
   };
 }

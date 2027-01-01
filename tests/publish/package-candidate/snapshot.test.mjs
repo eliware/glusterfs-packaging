@@ -121,10 +121,7 @@ for (const distribution of ["epel10"]) {
     await snapshot({
       ...input,
       publish: async (folder) => {
-        const tree = path.join(
-          folder,
-          distribution === "debian" ? "deb/debian/bookworm/amd64/11.2" : "rpm",
-        );
+        const tree = path.join(folder, "rpm");
         expect((await readdir(tree)).map((entry) => entry.name)).not.toContain("build.log");
         expect(await readFile(path.join(tree, input.pkg), "utf8")).toBe("test");
       },

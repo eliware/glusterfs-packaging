@@ -40,7 +40,6 @@ test("builds lane services and invokes local package and lane stages", async () 
     rm: jest.fn(),
     atomicWrite: jest.fn(),
     createActionsClient: jest.fn(() => actionsClient),
-    reserveBuildWorker: jest.fn(async (input) => input),
     createKubernetesClient: jest.fn(() => jest.fn()),
     runKubernetesSmokeJob: jest.fn(async () => ({ smoke: true })),
     runPackageJob: jest.fn(async (input) => {
@@ -86,7 +85,6 @@ test("builds lane services and invokes local package and lane stages", async () 
   });
 
   await expect(execution.laneContext.publishedPackage("lane", {})).resolves.toBe("package");
-  expect(services.reserveBuildWorker).not.toHaveBeenCalled();
   const packageFields = {
     channel: "stable",
     candidate_id: "debian-stable-1",

@@ -1,5 +1,3 @@
-import pythonPatchAction from "../python-patch.mjs";
-
 export default async function applyPatch({
   sourceDir,
   patchFile,
@@ -8,7 +6,7 @@ export default async function applyPatch({
   read,
   execute,
   executeInteractive,
-  actionFor = pythonPatchAction,
+  actionFor,
 }) {
   const sourceText = (await has(pythonMacroFile)) ? await read(pythonMacroFile, "utf8") : null;
   const action = actionFor(sourceText);

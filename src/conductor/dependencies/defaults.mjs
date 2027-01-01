@@ -2,7 +2,6 @@ import verifyStorage from "../package/jobs/exchange.mjs";
 import path from "node:path";
 import {
   appendFile,
-  cp,
   lstat,
   mkdir,
   readFile,
@@ -56,7 +55,6 @@ export default function createConductorDefaults() {
     consoleObject: console,
     path,
     appendFile,
-    cp,
     mkdir,
     readFile,
     writeFile,

@@ -4,6 +4,8 @@
 
 ### Changed
 
+- Remove the retired VM tools, worker launchers, archive readers and separate build-context check.
+- Require a verified conductor snapshot for publication. Reject unsigned legacy RPM directories.
 - Use the root Dockerfile for one conductor image. Build stable before rolling without child Jobs or BuildKit.
 - Keep separate checkouts and compiler caches. Compile each lane on a 2 GiB RAM disk.
 - Import the mounted signing key into memory and verify its fingerprint. Control compiler access with Landlock.

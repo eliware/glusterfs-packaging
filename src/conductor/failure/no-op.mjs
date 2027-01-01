@@ -1,5 +1,5 @@
 export default async function handleNoOpRun({ error, log, notifyConductor }) {
-  log("NOOP", "all package and image checkpoints are current; repository left unchanged");
+  log("NOOP", "all package checkpoints are current; repository left unchanged");
   await notifyConductor({
     title: "Conductor no-op completed",
     description: "No upstream or build inputs changed; no artifacts were rebuilt.",

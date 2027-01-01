@@ -54,9 +54,6 @@ const createDependencies = (overrides = {}) => {
     })),
     handleRunFailure: jest.fn(async () => ({ completedNoOp: false })),
     cleanupConductorRun: jest.fn(async () => {}),
-    loadBuildWorkers: jest.fn(async () => []),
-    createBuildWorkerRequest: jest.fn(async () => jest.fn()),
-    reserveBuildWorker: jest.fn(async () => {}),
     ...dependencyOverrides,
   };
 };
@@ -163,21 +160,16 @@ test("holds and releases a Kubernetes Lease during a cluster run", async () => {
 test("runs without a build client", async () => {
   const dependencies = createDependencies();
   await runConductor(dependencies);
-  expect(dependencies.loadBuildWorkers).not.toHaveBeenCalled();
-  expect(dependencies.reserveBuildWorker).not.toHaveBeenCalled();
-  expect(dependencies.createBuildWorkerRequest).not.toHaveBeenCalled();
 });
 test("does not create a Job client during dry runs", async () => {
   const dependencies = createDependencies({ options: { dryRun: true } });
   await runConductor(dependencies);
-  expect(dependencies.createBuildWorkerRequest).not.toHaveBeenCalled();
 });
 test("handles missing environment variables", async () => {
   const dependencies = createDependencies({
     processObject: { argv: [], pid: 10, kill: jest.fn() },
   });
   await runConductor(dependencies);
-  expect(dependencies.createBuildWorkerRequest).not.toHaveBeenCalled();
 });
 test("stops before lane work when the conductor Lease is already lost", async () => {
   const dependencies = createDependencies({

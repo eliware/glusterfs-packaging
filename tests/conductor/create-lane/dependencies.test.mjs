@@ -1,11 +1,8 @@
 import { expect, jest, test } from "@jest/globals";
 import createLaneDependencies from "../../../src/conductor/create-lane/dependencies.mjs";
 
-test("passes worker Lease services and conductor dependencies to lane execution", () => {
+test("passes the conductor Lease services and conductor dependencies to lane execution", () => {
   const dependencies = {
-    acquireKubernetesLease: jest.fn(),
-    createReservationId: jest.fn(),
-
     atomicWrite: jest.fn(),
     env: jest.fn(),
     exists: jest.fn(),
@@ -23,12 +20,8 @@ test("passes worker Lease services and conductor dependencies to lane execution"
     assertValidationRecord: jest.fn(),
     markPublicationVerified: jest.fn(),
   };
-  const buildWorkers = [{ id: "worker-a" }];
-  const buildWorkerRequest = jest.fn();
   const conductorLease = { verify: jest.fn() };
-  expect(
-    createLaneDependencies({ dependencies, buildWorkers, buildWorkerRequest, conductorLease }),
-  ).toEqual({
+  expect(createLaneDependencies({ dependencies, conductorLease })).toEqual({
     ...dependencies,
     conductorLease,
   });

@@ -27,7 +27,7 @@ export default async function withSnapshot({ root, mode, candidate, pending, run
   const { publicFiles, packages, rpm } = checkLayout({ files, json, lane, outputs });
   const scratch = await mkdtemp(path.join(tmpdir(), "package-"));
   try {
-    await stageSnapshot({ scratch, files, lane, result, publicFiles, packages, rpm, run });
+    await stageSnapshot({ scratch, files, publicFiles, packages, rpm, run });
     return await publish(scratch, result);
   } finally {
     await rm(scratch, { recursive: true, force: true });

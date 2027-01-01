@@ -1,9 +1,9 @@
 import path from "node:path";
 import publicationEnvironment from "./package-candidate/environment.mjs";
 import preparePackageCandidate from "./package-candidate/validation.mjs";
-import signPackageCandidateRepositories from "./package-candidate/signing.mjs";
+import snapshot from "./package-candidate/snapshot.mjs";
 import createPublicationDiagnostics from "./package-candidate/diagnostics.mjs";
-import loadPackageCandidateInputs from "./package-candidate/inputs.mjs";
+import run from "../lib/run.mjs";
 import { default as exists } from "../lib/exists.mjs";
 import { default as env } from "../lib/env.mjs";
 import { repoRoot } from "../lib/values.mjs";
@@ -17,6 +17,19 @@ export default async function publishPackageCandidate(
   candidateRoot,
   dependencies = {},
 ) {
+  if (!mode || !candidate || !candidateRoot)
+    throw new Error("usage: publish-package-candidate.mjs stable|preview ID CANDIDATE_DIR");
+  return snapshot({
+    root: candidateRoot,
+    mode,
+    candidate,
+    run: dependencies.run || run,
+    publish: (folder, result) =>
+      publishVerified(mode, candidate, folder, { ...result, build_log: "" }, dependencies),
+  });
+}
+
+async function publishVerified(mode, candidate, candidateRoot, result, dependencies) {
   const {
     has = exists,
     readEnv = env,
@@ -30,41 +43,10 @@ export default async function publishPackageCandidate(
     environment = process.env,
   } = dependencies;
   const diagnostic = createPublicationDiagnostics({ readEnv, append: dependencies.append });
-  const inputs = await loadPackageCandidateInputs({
-    mode,
-    candidate,
-    candidateRoot,
-    has,
-    read,
-    prepared: dependencies.prepared,
-  });
-  if (inputs.direct) {
-    const { default: snapshot } = await import("./package-candidate/snapshot.mjs");
-    const { default: run } = await import("../lib/run.mjs");
-    return snapshot({
-      root: candidateRoot,
-      mode,
-      candidate,
-      run: dependencies.run || run,
-      publish: (folder) =>
-        publishPackageCandidate(mode, candidate, folder, { ...dependencies, prepared: true }),
-    });
-  }
-  const { rpmDir, result, packageFormat } = inputs;
+  const rpmDir = path.join(candidateRoot, "rpm");
+  const packageFormat = "rpm";
   await diagnostic(`start mode=${mode} candidate=${candidate} root=${candidateRoot}`);
   await diagnostic(`inputs rpm=${rpmDir}`);
-  const signed = await has(path.join(candidateRoot, ".packages-signed"));
-  await signPackageCandidateRepositories({
-    candidateRoot,
-    rpmDir,
-    signed,
-    result,
-    root,
-    environment,
-    readEnv,
-    executeInteractive,
-    diagnostic,
-  });
   const packageRoot = rpmDir;
   const { validationFile, provenanceArgs } = await preparePackageCandidate({
     candidateRoot,

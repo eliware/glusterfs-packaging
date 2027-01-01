@@ -2,18 +2,17 @@ import { test, expect, jest } from "@jest/globals";
 import writePackageProvenance from "../../../src/conductor/write/package-provenance.mjs";
 
 const lane = {
-  id: "debian-stable",
+  id: "epel10-stable",
   channel: "stable",
   version: "1",
   packageVersion: "1-1",
   sourceRef: "main",
   sourceCommit: "abc",
-  workflow: "build.yml",
 };
 const base = (overrides = {}) => ({
   lane,
   candidate: "/candidate",
-  result: { run_id: 7 },
+  result: { build: { provider: "conductor" } },
   validationFile: "/candidate/validation.json",
   runId: "run1",
   repoRoot: "/repo",
@@ -25,7 +24,7 @@ const base = (overrides = {}) => ({
   ...overrides,
 });
 
-test("writes package provenance with validation and workflow links", async () => {
+test("writes package provenance with validation and conductor proof", async () => {
   const input = base();
   await writePackageProvenance(input);
   expect(input.writeFile).toHaveBeenCalledWith(
@@ -41,7 +40,6 @@ test("records missing validation and preview repository", async () => {
     readFile: jest.fn(async () => {
       throw new Error("missing");
     }),
-    result: {},
   });
   await writePackageProvenance(input);
   expect(input.readFile).toHaveBeenCalledWith("/candidate/validation.json", "utf8");

@@ -62,3 +62,14 @@ test.each([undefined, "install"])("rejects an invalid stage %s", (stage) => {
     ),
   ).toThrow("smoke-test");
 });
+test("requires the package header check", () => {
+  const record = recordFor("package_core", PACKAGE_CHECKS);
+  delete record.checks.package_headers;
+  expect(() => method(record, { coreField: "package_core", label: "package" })).toThrow(
+    /package_headers/,
+  );
+});
+test("accepts complete package validation", () => {
+  const record = recordFor("package_core", PACKAGE_CHECKS);
+  expect(method(record, { coreField: "package_core", label: "package" })).toBe(record);
+});

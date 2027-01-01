@@ -1,7 +1,7 @@
 import { test, expect } from "@jest/globals";
 import method from "../../src/serialization/parse-json.mjs";
 test("parses JSON values", () => {
-  expect(method('{"name":"GlusterFS"}')).toEqual({ name: "GlusterFS" });
+  expect(method('{"name":"GlusterFS"}\n')).toEqual({ name: "GlusterFS" });
 });
 
 test("adds the document label to parse errors", () => {

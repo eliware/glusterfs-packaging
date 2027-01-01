@@ -1,3 +1,4 @@
+import buildCommand from "./command.mjs";
 import { spawn } from "node:child_process";
 import { open } from "node:fs/promises";
 
@@ -6,16 +7,7 @@ export default async function compile({ root, env, signal, logFile }) {
   try {
     signal?.throwIfAborted();
     await new Promise((resolve, reject) => {
-      const child = spawn(
-        "bash",
-        ["/app/containers/restrict.sh", "bash", "/app/containers/build.sh"],
-        {
-          cwd: root,
-          env,
-          detached: true,
-          stdio: ["ignore", log.fd, log.fd],
-        },
-      );
+      const child = spawn(...buildCommand(root, env, log.fd));
       const stop = () => {
         if (!child.pid) return;
         try {

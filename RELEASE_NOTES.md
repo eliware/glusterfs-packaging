@@ -1,5 +1,12 @@
 # Release Notes
 
+## 27.0.17 — 2027-01-01
+
+### Changed
+
+- Update the package version and conductor reference to 27.0.17. Refresh indirect dependencies.
+- Define two signed CentOS Stream 10 RPM lanes in the specifications. Require clean YUM repositories and isolated DNF tests.
+
 ## 27.0.16 — 2026-12-30
 
 ### Changed

@@ -1,15 +1,9 @@
-import smokeEnvironment from "./package-smoke/environment.mjs";
-import path from "node:path";
+import executeSmoke from "./package-smoke/execute.mjs";
 export default function createPackageSmokeRunner({ services, runtime }) {
   return async (input) => {
-    const file = path.join(input.candidateDir, "validation.json");
     await runtime.verifyAuthority();
     try {
-      await services.run(process.execPath, [path.join(services.repoRoot, "bin/smoke-test.mjs")], {
-        signal: runtime.signal,
-        timeout: 120000,
-        env: smokeEnvironment(input, file),
-      });
+      const file = await executeSmoke(services, input, runtime.signal);
       await runtime.verifyAuthority();
       return JSON.parse(await services.readFile(file, "utf8"));
     } catch (error) {

@@ -1,3 +1,4 @@
+import completionResult from "./result.mjs";
 import lanePassed from "./lane/passed.mjs";
 import notifyCompletion from "./notification.mjs";
 import finalizeCompletion from "./finalize.mjs";
@@ -18,7 +19,7 @@ export default async function completeConductorRun({
   finalizePublication,
 }) {
   const laneFailed = summarizeLanes({ results, lanes, log });
-  if (laneFailed || publicationErrors.length) process.exitCode = 1;
+  const failed = publicationValidationFailed || publicationErrors.length > 0 || laneFailed;
   const partial = results.some((result) => result.status === "fulfilled" && !lanePassed(result));
   const completion = await finalizeCompletion({
     runId,
@@ -29,34 +30,24 @@ export default async function completeConductorRun({
     log,
     publicationValidationFailed,
     finalizePublication,
-    failed: publicationValidationFailed || publicationErrors.length > 0 || laneFailed,
+    failed,
     partial,
   });
-  const completionFailed = completion.failed;
+  const result = completionResult({ failed, partial, finalizationFailed: completion.failed });
   await notifyCompletion({
     runId,
     results,
     dryRun,
     notifyConductor,
     report: completion.report,
-    failed: publicationValidationFailed || publicationErrors.length > 0 || laneFailed,
+    failed,
     partial,
     reportFailed: completion.reportFailed,
     finalizationFailed: completion.finalizationFailed,
   });
-  if (completionFailed) process.exitCode = 1;
-  const successful =
-    !laneFailed &&
-    !partial &&
-    !publicationErrors.length &&
-    !publicationValidationFailed &&
-    !completionFailed;
   log(
     "run result",
-    `run=${runId} success=${successful} lanes=${results.filter(lanePassed).length}/${results.length}`,
+    `run=${runId} success=${result.successful} lanes=${results.filter(lanePassed).length}/${results.length}`,
   );
-  return {
-    successful,
-    publicationReady: successful,
-  };
+  return result;
 }

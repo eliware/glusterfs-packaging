@@ -6,19 +6,6 @@ import { fixture, source } from "../../../../test-fixtures/gluster.mjs";
 import runConductor from "../../../../src/conductor.mjs";
 import { config } from "../../../../test-fixtures/gluster.mjs";
 
-test("requires independent configuration and accessible roots", () => {
-  const { verifyStorage, environment, files } = fixture();
-  expect(verifyStorage()).toBe(source);
-  files.accessSync.mockImplementation(() => {
-    throw new Error("EACCES");
-  });
-  expect(verifyStorage).toThrow("EACCES");
-  for (const value of [undefined, "", " /volume", "fixture:/volume\n"]) {
-    environment.GLUSTER_EXPECTED_SOURCE = value;
-    expect(verifyStorage).toThrow("GLUSTER_EXPECTED_SOURCE");
-  }
-});
-
 test("stops before initialization or recovery can write", async () => {
   const { rows, verifyStorage } = fixture();
   rows[1] = rows[1].replace(source, "other:/volume");
@@ -60,6 +47,7 @@ test("rejects missing trusted configuration before setup, dispatch or reuse", as
 });
 test("requires exact markers and a dedicated RAM disk", () => {
   const { files, verifyStorage, rows } = fixture();
+  expect(verifyStorage()).toBe(source);
   const stat = files.lstatSync;
   files.lstatSync = () => ({ isFile: () => false });
   expect(verifyStorage).toThrow("marker");

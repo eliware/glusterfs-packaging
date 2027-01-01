@@ -2,22 +2,15 @@
   "name": "@eliware/glusterfs-packaging",
   "version": "27.0.17",
   "type": "module",
-  "description": "Builds and validates GlusterFS packages and images, then records signed repository releases and provenance.",
+  "description": "Builds, validates and signs stable and rolling GlusterFS RPMs for CentOS Stream 10.",
   "keywords": [
-    "alma",
     "build-pipeline",
     "centos-stream",
-    "container-images",
-    "deb",
-    "debian",
     "glusterfs",
-    "oracle",
     "packaging",
-    "rocky",
     "provenance",
     "repository-signing",
-    "rpm",
-    "ubuntu"
+    "rpm"
   ],
   "private": true,
   "main": "./bin/conductor.mjs",
@@ -98,19 +91,7 @@
       "application",
       "ghcr-published"
     ],
-    "exempt": [
-      {
-        "ruleId": "E-0.1.0.1.7",
-        "reason": "Issue #15 requires RPM and DEB workflow_dispatch files for protected ARC package builds.",
-        "approver": "Eli",
-        "approvalTimestamp": "2026-12-25T03:04:00Z",
-        "expiry": null,
-        "paths": [
-          ".github/workflows/deb-package-build.yml",
-          ".github/workflows/rpm-package-build.yml"
-        ]
-      }
-    ]
+    "exempt": []
   },
   "exports": {
     ".": "./bin/conductor.mjs"

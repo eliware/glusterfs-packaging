@@ -9,6 +9,7 @@
 - Preserve the existing stable, versioned and preview YUM paths. Keep separate RPM generations and signed source records.
 - Verify RPM headers and signed installations with the pinned builder. Keep build logs and checkpoints private.
 - Remove DEB builds, runtime image publication, registry repair and release cards. Start with an empty RPM repository and new checkpoints.
+- Align the package description and keywords with RPM builds. Remove the obsolete workflow exemption.
 
 ## 27.0.16 — 2026-12-30
 

@@ -2,7 +2,7 @@
 
 ## @eliware/glusterfs-packaging [![License](https://img.shields.io/github/license/eliware/glusterfs-packaging)](https://github.com/eliware/glusterfs-packaging/blob/main/LICENSE) [![CI](https://github.com/eliware/glusterfs-packaging/actions/workflows/ci.yaml/badge.svg)](https://github.com/eliware/glusterfs-packaging/actions/workflows/ci.yaml)
 
-Builds and validates GlusterFS packages and images, then records signed repository releases and provenance.
+Builds, validates and signs stable and rolling GlusterFS RPMs for CentOS Stream 10.
 
 ## Table of Contents
 

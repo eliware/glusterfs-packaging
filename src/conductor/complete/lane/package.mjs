@@ -20,16 +20,20 @@ export default async function completeLanePackage({
   skipPublication,
   writeProvenance,
   packageRepositoryUrl,
+  readEnv = env,
   wait = waitForCandidate,
   sign = signPackageCandidate,
 }) {
   if (dryRun || packageCheckpoint) return { checkpoint, smoke, validationFile };
   verifySmoke(lane, result, smoke);
   if (checkpoint.package_candidate?.status !== "publication-ready") {
+    const timeoutMs = Number(readEnv("CONDUCTOR_CANDIDATE_READY_TIMEOUT_MS", "120000"));
+    if (!Number.isSafeInteger(timeoutMs) || timeoutMs <= 0)
+      throw new Error("CONDUCTOR_CANDIDATE_READY_TIMEOUT_MS must be a positive integer");
     await wait({
       candidateDir: candidate,
       packageDir: candidate,
-      timeoutMs: Number(env("CONDUCTOR_CANDIDATE_READY_TIMEOUT_MS", "120000")),
+      timeoutMs,
     });
     await sign({ candidateRoot: candidate, packageDir: candidate, format: lane.format });
     if (!skipPublication) {

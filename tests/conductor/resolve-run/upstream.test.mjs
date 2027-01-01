@@ -136,3 +136,11 @@ test("orders v11.10 after v11.9 by numeric minor version", async () => {
   });
   await expect(resolveUpstreamInputs(input)).resolves.toMatchObject({ stableTag: "v11.10" });
 });
+test("orders patch releases numerically and excludes draft and prerelease tags", async () => {
+  const items = ["v12.0.10", "v12.0", "v12.0.2"].map((tag_name) => ({ tag_name }));
+  items.push({ tag_name: "v13.0.1", draft: true }, { tag_name: "v14.1", prerelease: true });
+  const input = setup({
+    run: async (_, args) => ({ stdout: args[0] === "--fail" ? JSON.stringify(items) : commit }),
+  });
+  await expect(resolveUpstreamInputs(input)).resolves.toMatchObject({ stableTag: "v12.0.10" });
+});

@@ -7,6 +7,8 @@ import loadCatalogValidations from "./validation.mjs";
 
 export default async function createCatalogRecord({ args, required, settings, read, validate }) {
   const { channel, candidate } = settings;
+  const commit = args.get("source-commit");
+  if (!/^[0-9a-f]{40}$/i.test(commit)) throw new Error("source-commit must be a full commit SHA");
   const distribution = required("distribution");
   const packageFormat = required("package-format");
   const repositoryLinks = catalogRepositoryLinks({
@@ -32,7 +34,7 @@ export default async function createCatalogRecord({ args, required, settings, re
     candidate,
     source: {
       ref: args.get("source-ref") || "release",
-      commit: args.get("source-commit") || "unknown",
+      commit,
     },
     ...(validation ? { validation } : {}),
     ...(validation?.repository_integrity

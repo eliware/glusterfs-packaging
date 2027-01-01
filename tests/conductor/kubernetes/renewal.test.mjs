@@ -6,7 +6,12 @@ const setup = (overrides = {}) => {
   const controller = new AbortController();
   const request = jest.fn(async () => ({
     metadata: { resourceVersion: "7" },
-    spec: { holderIdentity: "pod-a", acquireTime: "created", leaseTransitions: 2 },
+    spec: {
+      holderIdentity: "pod-a",
+      acquireTime: "2026-12-27T08:29:30Z",
+      leaseDurationSeconds: 90,
+      leaseTransitions: 2,
+    },
   }));
   const setIntervalObject = jest.fn((run) => {
     callback = run;
@@ -38,7 +43,8 @@ test("renews the Lease and stops its timer", async () => {
       metadata: { resourceVersion: "7" },
       spec: {
         holderIdentity: "pod-a",
-        acquireTime: "created",
+        acquireTime: "2026-12-27T08:29:30Z",
+        leaseDurationSeconds: 90,
         leaseTransitions: 2,
         renewTime: "2026-12-27T08:30:00Z",
       },
@@ -76,7 +82,14 @@ test("skips a concurrent renewal and an already aborted Lease", async () => {
         resumeRequest = resolve;
       });
     }
-    return { metadata: { resourceVersion: "7" }, spec: { holderIdentity: "pod-a" } };
+    return {
+      metadata: { resourceVersion: "7" },
+      spec: {
+        holderIdentity: "pod-a",
+        acquireTime: "2026-12-27T08:29:30Z",
+        leaseDurationSeconds: 90,
+      },
+    };
   });
   const input = setup({ request });
   const first = input.callback();
@@ -88,4 +101,11 @@ test("skips a concurrent renewal and an already aborted Lease", async () => {
   input.controller.abort();
   await input.callback();
   expect(request).toHaveBeenCalledTimes(2);
+});
+test("aborts without a patch at the exact expiry time", async () => {
+  const input = setup({ timestamp: () => "2026-12-27T08:31:00Z" });
+  await input.callback();
+  expect(input.request).toHaveBeenCalledTimes(1);
+  expect(input.controller.signal.reason.cause.message).toContain("expired");
+  expect(input.clearIntervalObject).toHaveBeenCalledWith(9);
 });

@@ -4,6 +4,12 @@ import path from "node:path";
 const files = new Map();
 const directories = new Set(["/status"]);
 const fs = {
+  constants: { O_RDONLY: 0, O_NOFOLLOW: 1, O_NONBLOCK: 2 },
+  open: jest.fn(async (file) => ({
+    stat: async () => ({ isFile: () => true, nlink: 1 }),
+    readFile: () => fs.readFile(file),
+    close: jest.fn(),
+  })),
   readdir: jest.fn(async (directory) => {
     if (!directories.has(String(directory))) throw new Error("missing directory");
     return [...files.keys()]

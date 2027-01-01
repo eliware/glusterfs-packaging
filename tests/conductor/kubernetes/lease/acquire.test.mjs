@@ -97,3 +97,19 @@ test("keeps the same owner and increments takeover count when renewal time is mi
   await acquireLeaseResource(input(localTime.request));
   expect(localTime.current().spec.holderIdentity).toBe("pod-a");
 });
+
+test("rejects an active holder ID collision without a patch", async () => {
+  const same = setup(
+    createLease({
+      spec: {
+        holderIdentity: "pod-a",
+        renewTime: "2026-12-24T23:59:59Z",
+        leaseDurationSeconds: 90,
+      },
+    }),
+  );
+  await expect(acquireLeaseResource(input(same.request))).rejects.toThrow(
+    "held by another conductor",
+  );
+  expect(same.request.mock.calls.some(([, options]) => options?.method === "PATCH")).toBe(false);
+});

@@ -4,6 +4,7 @@ import writeCatalog from "../../../src/write/catalog/run.mjs";
 const setup = () => {
   const args = new Map([
     ["output", "catalog.json"],
+    ["source-commit", "a".repeat(40)],
     ["candidate", "candidate-1"],
     ["version", "15.2.0"],
     ["built", "2026-11-27"],

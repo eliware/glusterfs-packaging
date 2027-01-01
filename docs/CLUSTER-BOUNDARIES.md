@@ -69,3 +69,12 @@ docker run --rm --network none conductor-local
 The help command prints the available modes and exits with code 0.
 Without cluster settings or network access, the default command starts the dry run.
 The process reports `getaddrinfo ENOTFOUND api.github.com` and exit code 1. GitOps verifies connected operation separately.
+
+## Run identity and readiness
+
+Allow one conductor for each state root. Give each concurrent installation a distinct `CONDUCTOR_SNOWFLAKE_WORKER_ID`.
+The default is 0 for a single installation. The conductor reserves separate process IDs for each generator.
+Matching holder IDs cannot override an active Lease. The conductor stops renewal at expiry.
+
+Set `CONDUCTOR_CANDIDATE_READY_TIMEOUT_MS` to a positive integer in milliseconds. The default is 120000.
+An invalid value stops the conductor before signing. Restore the previous value before a retry.

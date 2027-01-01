@@ -1,3 +1,5 @@
+import policy from "./lease/policy.mjs";
+const { isExpired } = policy();
 export default function startKubernetesLeaseRenewal({
   request,
   endpoint,
@@ -18,11 +20,14 @@ export default function startKubernetesLeaseRenewal({
       const current = await request(endpoint);
       if (current.spec?.holderIdentity !== identity)
         throw new Error(`Kubernetes Lease ${name} changed owners`);
+      const time = timestamp();
+      if (isExpired(current, () => Date.parse(time)))
+        throw new Error(`Kubernetes Lease ${name} expired`);
       await request(endpoint, {
         method: "PATCH",
         body: {
           metadata: { resourceVersion: current.metadata.resourceVersion },
-          spec: createSpec(timestamp(), current.spec),
+          spec: createSpec(time, current.spec),
         },
       });
     } catch (error) {

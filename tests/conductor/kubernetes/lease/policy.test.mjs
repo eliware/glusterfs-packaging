@@ -36,16 +36,22 @@ test("detects expired, active, and invalid Lease records", () => {
   expect(isExpired({}, now)).toBe(true);
 });
 
-test("allows only owned or expired Lease takeover", () => {
+test("allows only expired Lease takeover", () => {
   const now = () => Date.parse("2026-12-25T00:00:00.000Z");
   expect(() =>
     assertTakeoverAllowed({
-      lease: { spec: { holderIdentity: "pod-a" } },
+      lease: {
+        spec: {
+          holderIdentity: "pod-a",
+          renewTime: "2026-12-24T23:59:50Z",
+          leaseDurationSeconds: 90,
+        },
+      },
       identity: "pod-a",
       name: "lease",
       now,
     }),
-  ).not.toThrow();
+  ).toThrow("held by another conductor");
   expect(() =>
     assertTakeoverAllowed({
       lease: {

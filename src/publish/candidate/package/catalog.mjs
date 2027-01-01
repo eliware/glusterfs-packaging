@@ -48,7 +48,7 @@ export default async function publishPackageCatalog({
     "--source-ref",
     env("SOURCE_REF", "unknown"),
     "--source-commit",
-    env("SOURCE_COMMIT", "unknown"),
+    env("SOURCE_COMMIT", ""),
     "--validation-file",
     validationFile,
     ...(provenanceUrl ? ["--provenance", provenanceUrl] : []),

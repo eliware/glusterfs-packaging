@@ -1,62 +1,49 @@
 import { expect, jest, test } from "@jest/globals";
+const constants = { O_RDONLY: 0, O_NOFOLLOW: 1, O_NONBLOCK: 2 };
 jest.unstable_mockModule("node:fs/promises", () => ({
+  constants,
   readdir: async () => [],
-  readFile: jest.fn(),
+  open: jest.fn(),
 }));
 const { default: readStatusReports } =
   await import("../../../src/conductor/status/read-reports.mjs");
-
-test("reads JSON status files and adds nonempty log line counts", async () => {
-  const readDirectory = jest.fn(async () => ["a.json", "notes.txt"]);
-  const read = jest.fn(async (file) =>
-    file === "/status/run.log"
-      ? "one\n\ntwo\n"
-      : JSON.stringify({ state: "in_progress", log_file: "/status/run.log" }),
+function setup(text, regular = true, nlink = 1) {
+  const file = {
+    stat: async () => ({ isFile: () => regular, nlink }),
+    readFile: jest.fn(async () => text),
+    close: jest.fn(),
+  };
+  const input = {
+    directory: "/status",
+    readDirectory: async () => ["a.json", "notes.txt"],
+    openReport: jest.fn(async () => file),
+  };
+  return { file, input };
+}
+test("reads only the report and ignores external log paths", async () => {
+  const { file, input } = setup(
+    JSON.stringify({ state: "queued", log_file: "/outside/private", log: "4" }),
   );
-  await expect(readStatusReports({ directory: "/status", readDirectory, read })).resolves.toEqual([
-    { state: "in_progress", log_file: "/status/run.log", log: "2" },
-  ]);
-  expect(readDirectory).toHaveBeenCalledWith("/status");
+  await expect(readStatusReports(input)).resolves.toEqual([{ state: "queued", log: "4" }]);
+  expect(input.openReport).toHaveBeenCalledTimes(1);
+  expect(input.openReport).toHaveBeenCalledWith(
+    "/status/a.json",
+    constants.O_RDONLY | constants.O_NOFOLLOW | constants.O_NONBLOCK,
+  );
+  expect(file.close).toHaveBeenCalledTimes(1);
 });
-
-test("keeps reports when log files are missing and ignores directory errors", async () => {
-  await expect(
-    readStatusReports({
-      directory: "/status",
-      readDirectory: async () => ["a.json"],
-      read: async (file) => {
-        if (file === "/missing.log") throw new Error("missing");
-        return JSON.stringify({ state: "failure", log_file: "/missing.log" });
-      },
-    }),
-  ).resolves.toEqual([{ state: "failure", log_file: "/missing.log" }]);
-  await expect(
-    readStatusReports({
-      directory: "/missing",
-      readDirectory: async () => {
-        throw new Error();
-      },
-    }),
-  ).resolves.toEqual([]);
+test.each([
+  [false, 1],
+  [true, 2],
+])("skips unsafe status entries", async (regular, nlink) => {
+  const { file, input } = setup("{}", regular, nlink);
+  await expect(readStatusReports(input)).resolves.toEqual([]);
+  expect(file.readFile).not.toHaveBeenCalled();
+  expect(file.close).toHaveBeenCalledTimes(1);
 });
-
-test("returns no report list when a status file has invalid JSON", async () => {
-  const read = jest.fn(async () => "invalid");
-  await expect(
-    readStatusReports({ directory: "/status", readDirectory: async () => ["a.json"], read }),
-  ).resolves.toEqual([]);
-});
-
-test("returns status files without log paths", async () => {
-  await expect(
-    readStatusReports({
-      directory: "/status",
-      readDirectory: async () => ["a.json"],
-      read: async () => JSON.stringify({ state: "queued" }),
-    }),
-  ).resolves.toEqual([{ state: "queued" }]);
-});
-
-test("returns no reports from an empty directory", async () => {
+test("closes invalid reports and handles empty directories", async () => {
+  const { file, input } = setup("invalid");
+  await expect(readStatusReports(input)).resolves.toEqual([]);
+  expect(file.close).toHaveBeenCalledTimes(1);
   await expect(readStatusReports({ directory: "/empty" })).resolves.toEqual([]);
 });

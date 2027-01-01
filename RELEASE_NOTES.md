@@ -2,6 +2,12 @@
 
 ## 27.0.17 — 2027-01-01
 
+### Fixed
+
+- Include patch versions when selecting the latest stable GlusterFS release.
+- Reject invalid readiness timeouts before signing. Require a full source commit for catalog publication.
+- Stop Lease renewal at expiry. Reject a second acquisition with the same active holder ID.
+
 ### Breaking changes
 
 - Remove the conductor options `--candidate` and `--repo`.
@@ -12,6 +18,8 @@
 - Start with an empty RPM repository and new checkpoints.
 
 ### Security
+
+- Ignore log paths in status reports. Read only regular report files without links.
 
 - Require a verified conductor snapshot for publication. Reject unsigned legacy RPM directories.
 

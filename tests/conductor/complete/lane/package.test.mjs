@@ -80,3 +80,15 @@ test("requires valid proof before default signing operations", async () => {
     complete({ ...input, wait: undefined, sign: undefined, smoke: null }),
   ).rejects.toThrow("missing");
 });
+test.each(["0", "bad", "Infinity", "-1", "2.3"])(
+  "rejects timeout %s before signing",
+  async (value) => {
+    const input = setup();
+    await expect(complete({ ...input, readEnv: () => value })).rejects.toThrow(
+      "CONDUCTOR_CANDIDATE_READY_TIMEOUT_MS",
+    );
+    expect(input.wait).not.toHaveBeenCalled();
+    expect(input.sign).not.toHaveBeenCalled();
+    expect(input.saveStageCheckpoint).not.toHaveBeenCalled();
+  },
+);

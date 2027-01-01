@@ -29,11 +29,13 @@ export default async function resolveUpstreamInputs({
     ).stdout,
   );
   const stableTag = releases
-    .filter((item) => !item.draft && !item.prerelease && /^v\d+\.\d+$/.test(item.tag_name))
+    .filter(
+      (item) => !item.draft && !item.prerelease && /^v\d+\.\d+(?:\.\d+)?$/.test(item.tag_name),
+    )
     .sort((a, b) => {
-      const [leftMajor, leftMinor] = a.tag_name.slice(1).split(".").map(Number);
-      const [rightMajor, rightMinor] = b.tag_name.slice(1).split(".").map(Number);
-      return leftMajor - rightMajor || leftMinor - rightMinor;
+      const [leftMajor, leftMinor, leftPatch = 0] = a.tag_name.slice(1).split(".").map(Number);
+      const [rightMajor, rightMinor, rightPatch = 0] = b.tag_name.slice(1).split(".").map(Number);
+      return leftMajor - rightMajor || leftMinor - rightMinor || leftPatch - rightPatch;
     })
     .at(-1)?.tag_name;
   if (!stableTag) throw new Error("no stable GlusterFS release found");

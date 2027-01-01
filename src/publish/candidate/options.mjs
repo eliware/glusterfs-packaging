@@ -5,6 +5,8 @@ export default function readCandidateOptions(argv, env) {
   const rpmDir = rpmDirArgument && rpmDirArgument !== "-" ? rpmDirArgument : "";
   if (!candidate || !rpmDir || !["stable", "preview"].includes(mode))
     throw new Error("usage: publish-candidate.mjs MODE CANDIDATE RPM_DIR");
+  if (!/^[0-9a-f]{40}$/i.test(env("SOURCE_COMMIT", "")))
+    throw new Error("SOURCE_COMMIT must be a full commit SHA");
   return {
     candidate,
     mode,

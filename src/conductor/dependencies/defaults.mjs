@@ -47,7 +47,7 @@ import validateConductorRoots from "../validate/roots.mjs";
 import createKubernetesClient from "../kubernetes/client.mjs";
 import acquireKubernetesLease from "../kubernetes/lease.mjs";
 import acquireConductorLease from "../kubernetes/acquire-conductor-lease.mjs";
-import { createSnowflakeGenerator } from "@eliware/common";
+import identifiers from "../identifiers.mjs";
 
 export default function createConductorDefaults() {
   return {
@@ -107,14 +107,7 @@ export default function createConductorDefaults() {
     validateConductorRoots,
     createKubernetesClient,
     acquireKubernetesLease,
-    createReservationId: createSnowflakeGenerator({
-      workerId: Number(process.env.CONDUCTOR_SNOWFLAKE_WORKER_ID || 0),
-      processId: 3,
-    }),
+    ...identifiers(),
     acquireConductorLease,
-    createRequestId: createSnowflakeGenerator({
-      workerId: Number(process.env.CONDUCTOR_SNOWFLAKE_WORKER_ID || 0),
-      processId: 2,
-    }),
   };
 }

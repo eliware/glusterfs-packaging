@@ -1,4 +1,4 @@
-import { createSnowflakeGenerator } from "@eliware/common";
+import identifiers from "./identifiers.mjs";
 import crypto from "node:crypto";
 import { mkdir, readFile } from "node:fs/promises";
 import { default as readMetadata } from "../../metadata/io/read.mjs";
@@ -15,14 +15,7 @@ import resolveConductorRunInputs from "./inputs.mjs";
 export default function createResolveDependencies(dependencies) {
   const services = {
     crypto,
-    createRunId: createSnowflakeGenerator({
-      workerId: Number(process.env.CONDUCTOR_SNOWFLAKE_WORKER_ID || 0),
-      processId: 7,
-    }),
-    createRequestId: createSnowflakeGenerator({
-      workerId: Number(process.env.CONDUCTOR_SNOWFLAKE_WORKER_ID || 0),
-      processId: 8,
-    }),
+    ...identifiers(),
     mkdir,
     readFile,
     readMetadata,

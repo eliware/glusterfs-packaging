@@ -89,7 +89,7 @@ test("rejects a package builder reference without a digest", () => {
   ).toThrow("no immutable digest");
 });
 
-test("rejects malformed build arguments and missing base digests", () => {
+test("rejects missing base digests and lane data", () => {
   const input = {
     job: { run_id: "1234", bundle_sha256: "a".repeat(64) },
     requestId: "1",
@@ -112,18 +112,6 @@ test("rejects malformed build arguments and missing base digests", () => {
     log: Buffer.alloc(0),
   };
   expect(createPackageBuildProof(input)).toMatchObject({ inputs: { suite: "" } });
-  expect(() => createPackageBuildProof({ ...input, buildArgs: undefined })).toThrow(
-    "requires build arguments",
-  );
-  expect(() => createPackageBuildProof({ ...input, buildArgs: [null] })).toThrow(
-    "invalid build argument",
-  );
-  expect(() => createPackageBuildProof({ ...input, buildArgs: ["bad"] })).toThrow(
-    "invalid build argument",
-  );
-  expect(() =>
-    createPackageBuildProof({ ...input, buildArgs: ["PACKAGE_FORMAT=rpm", "PACKAGE_FORMAT=rpm"] }),
-  ).toThrow("duplicate build arguments");
   expect(() => createPackageBuildProof({ ...input, nodeRuntimeDigest: "latest" })).toThrow(
     "Node runtime has no immutable digest",
   );

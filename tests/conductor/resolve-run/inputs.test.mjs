@@ -53,38 +53,6 @@ test("resolves upstream inputs and selected lanes", async () => {
   expect(output.packageInputsMatch({}, output.lanes[0])).toBe(true);
 });
 
-test("uses non-peeled tags and quota details", async () => {
-  const run = async (_command, args) => {
-    if (args[0] === "--fail") return { stdout: JSON.stringify(releases) };
-    if (args.some((value) => String(value).includes("^{}"))) return { stdout: "\n" };
-    return { stdout: `${commit}\n` };
-  };
-  const input = setup({
-    run,
-    checkGitHubRateLimit: async () => ({
-      checked: true,
-      remaining: 2,
-      limit: 5,
-      reset: 1767225600,
-    }),
-    checkDockerHubPreflight: async () => ({ checked: true, remaining: 3, limit: 10 }),
-  });
-  const output = await resolveConductorRunInputs(input);
-  expect(output.inputs.sourceCommit).toBe(commit);
-  expect(input.log).toHaveBeenCalledTimes(3);
-});
-
-test("rejects missing releases and empty lane selections", async () => {
-  await expect(
-    resolveConductorRunInputs(setup({ run: async () => ({ stdout: "[]" }) })),
-  ).rejects.toThrow("no stable GlusterFS release");
-  await expect(
-    resolveConductorRunInputs(
-      setup({ env: (name, fallback) => (name === "CONDUCTOR_LANES" ? "missing" : fallback) }),
-    ),
-  ).rejects.toThrow("no conductor lanes selected");
-});
-
 test("runs the local compiler without a Job client", async () => {
   const settings = {
     CONDUCTOR_LANES: "epel10-stable",

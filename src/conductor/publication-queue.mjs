@@ -11,10 +11,7 @@ export default function createPublicationQueue({ runId, log, notifyFailure }) {
     queue = operation.catch((error) => {
       void notifyFailure(`${label} publication failed`, error, [{ name: "Run", value: runId }]);
       errors.push({ label, error });
-      log(
-        `${label}: publication failed`,
-        [error.message, error.stderr, error.stdout].filter(Boolean).join(" | ") || String(error),
-      );
+      log(`${label}: publication failed`);
     });
     return operation;
   };

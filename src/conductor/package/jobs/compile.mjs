@@ -24,13 +24,18 @@ export default async function compile({ root, env, signal, logFile }) {
           if (error.code !== "ESRCH") reject(error);
         }
       };
-      const timer = setTimeout(stop, 3600000);
+      let timedOut = false;
+      const timer = setTimeout(() => {
+        timedOut = true;
+        stop();
+      }, 3600000);
       signal?.addEventListener("abort", stop, { once: true });
       child.once("error", reject);
       child.once("close", (code, reason) => {
         clearTimeout(timer);
         signal?.removeEventListener("abort", stop);
         if (signal?.aborted) reject(signal.reason);
+        else if (timedOut) reject(new Error("RPM build timed out"));
         else if (code !== 0) reject(new Error("RPM build failed: " + (reason || code)));
         else resolve();
       });

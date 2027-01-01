@@ -8,10 +8,10 @@ export default function createConductorRuntime({
     const suffix = details ? ` ${details}` : "";
     consoleObject.log(`[conductor] ${message}${suffix}`);
   };
-  const notifyFailure = (title, error, fields = []) =>
+  const notifyFailure = (title, _error, fields = []) =>
     notifyConductor({
       title,
-      description: error?.message || String(error),
+      description: "Check the private conductor logs.",
       status: "failure",
       fields,
     });

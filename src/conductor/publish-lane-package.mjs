@@ -47,16 +47,13 @@ export default async function publishLanePackage({
                 : "",
             },
             silent: true,
-            logFile: publicationLog,
           },
         );
       } catch (error) {
         verifyStorage();
         await appendFile(
           publicationLog,
-          `[conductor] ${new Date().toISOString()} publication failed exit=${error.code ?? "unknown"} signal=${error.signal ?? "none"}\n` +
-            `command=${error.command ?? "node"} ${(error.args ?? []).join(" ")}\n` +
-            `stderr=${error.stderr || "<empty>"}\nstdout=${error.stdout || "<empty>"}\n`,
+          `[conductor] ${new Date().toISOString()} publication failed\n`,
         ).catch(() => {});
         throw error;
       }

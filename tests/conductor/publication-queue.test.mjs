@@ -27,7 +27,10 @@ test("continues after a failure and records the error", async () => {
   const notifyFailure = jest.fn(async () => {});
   const queue = createPublicationQueue({ runId: "r1", log, notifyFailure });
   const first = queue.enqueuePublication("one", async () => {
-    throw new Error("failed");
+    throw Object.assign(new Error("failed token=private"), {
+      stderr: "private",
+      stdout: "private",
+    });
   });
   const second = queue.enqueuePublication("two", async () => "ok");
   await expect(first).rejects.toThrow("failed");
@@ -37,7 +40,8 @@ test("continues after a failure and records the error", async () => {
   expect(notifyFailure).toHaveBeenCalledWith("one publication failed", expect.any(Error), [
     { name: "Run", value: "r1" },
   ]);
-  expect(log).toHaveBeenCalledWith("one: publication failed", expect.stringContaining("failed"));
+  expect(log).toHaveBeenCalledWith("one: publication failed");
+  expect(JSON.stringify(log.mock.calls)).not.toContain("private");
 });
 
 test("formats publication errors without message details", async () => {
@@ -48,5 +52,5 @@ test("formats publication errors without message details", async () => {
   });
   await expect(first).rejects.toBe("failed");
   await queue.waitForPublications();
-  expect(log).toHaveBeenCalledWith("one: publication failed", "failed");
+  expect(log).toHaveBeenCalledWith("one: publication failed");
 });

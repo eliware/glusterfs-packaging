@@ -4,6 +4,8 @@
 
 ### Fixed
 
+- Reject invalid Lease timing. Check ownership again after a conflict. Reject late compiler results.
+
 - Query only selected upstream sources. Keep the other lane available after a source lookup fails.
 
 - Include patch versions when selecting the latest stable GlusterFS release.
@@ -20,6 +22,8 @@
 - Start with an empty RPM repository and new checkpoints.
 
 ### Security
+
+- Keep raw publication errors out of lane reports and notifications.
 
 - Ignore log paths in status reports. Read only regular report files without links.
 

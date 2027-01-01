@@ -36,10 +36,7 @@ test("records failed lane checkpoints and notifies the operator", async () => {
     base_image_digest: "sha256:base",
   });
   expect(input.checkpoints.lane2).toEqual({ changed: true });
-  expect(input.log).toHaveBeenCalledWith(
-    "lane1: failed",
-    expect.stringContaining("Error: lane failed"),
-  );
+  expect(input.log).toHaveBeenCalledWith("lane1: failed");
   expect(input.notifyFailure).toHaveBeenCalledWith("lane1 failed", expect.any(Error), [
     { name: "Run", value: "run-1" },
   ]);
@@ -49,9 +46,9 @@ test("records string failures with a plain error summary", async () => {
   const input = setup("failed");
   delete input.now;
   await recordLaneFailures(input);
-  expect(input.checkpoints.lane1.error).toBe("failed");
+  expect(input.checkpoints.lane1.error).toContain("The lane failed");
   expect(input.checkpoints.lane1.failed_at).toMatch(/^\d{4}-\d\d-\d\dT/);
-  expect(input.log).toHaveBeenCalledWith("lane1: failed", "failed");
+  expect(input.log).toHaveBeenCalledWith("lane1: failed");
 });
 
 test("records a failed lane without prior or stage checkpoints", async () => {

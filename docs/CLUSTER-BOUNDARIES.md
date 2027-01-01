@@ -78,3 +78,7 @@ Matching holder IDs cannot override an active Lease. The conductor stops renewal
 
 Set `CONDUCTOR_CANDIDATE_READY_TIMEOUT_MS` to a positive integer in milliseconds. The default is 120000.
 An invalid value stops the conductor before signing. Restore the previous value before a retry.
+
+Use integer values in seconds from 3 to 2147483647 for `CONDUCTOR_KUBERNETES_LEASE_SECONDS` (default 90).
+Use integer values in milliseconds from 1 to 2147483647 for `CONDUCTOR_KUBERNETES_RENEW_MS` (default 30000).
+Keep the renewal interval shorter than the Lease lifetime.

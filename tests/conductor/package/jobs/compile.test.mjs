@@ -52,3 +52,23 @@ test.each([
     kill.mockRestore();
   }
 });
+test("rejects a zero exit after the build deadline", async () => {
+  jest.useFakeTimers();
+  const kill = jest.spyOn(process, "kill").mockImplementation(() => true);
+  try {
+    spawn.mockReturnValue({
+      pid: 42,
+      once: (event, callback) => {
+        if (event === "close") {
+          jest.advanceTimersByTime(3600000);
+          callback(0, null);
+        }
+      },
+    });
+    await expect(compile({})).rejects.toThrow("timed out");
+    expect(kill).toHaveBeenCalledWith(-42, "SIGKILL");
+  } finally {
+    kill.mockRestore();
+    jest.useRealTimers();
+  }
+});

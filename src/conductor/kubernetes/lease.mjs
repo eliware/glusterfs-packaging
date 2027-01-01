@@ -16,7 +16,11 @@ export default async function acquireKubernetesLease({
   controller = new AbortController(),
 }) {
   if (!namespace || !name || !identity) throw new Error("Kubernetes Lease identity is incomplete");
-  if (durationSeconds < 3 || renewEveryMs >= durationSeconds * 1000)
+  if (!Number.isSafeInteger(durationSeconds) || durationSeconds < 3 || durationSeconds > 2147483647)
+    throw new Error("CONDUCTOR_KUBERNETES_LEASE_SECONDS must be an integer from 3 to 2147483647");
+  if (!Number.isSafeInteger(renewEveryMs) || renewEveryMs < 1 || renewEveryMs > 2147483647)
+    throw new Error("CONDUCTOR_KUBERNETES_RENEW_MS must be an integer from 1 to 2147483647");
+  if (renewEveryMs >= durationSeconds * 1000)
     throw new Error("Kubernetes Lease renewal interval must be shorter than its duration");
   const { endpoint, timestamp, createSpec } = await acquireLeaseResource({
     request,

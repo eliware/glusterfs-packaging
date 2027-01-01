@@ -205,3 +205,16 @@ test("reports Lease cleanup failure after renewal setup fails", async () => {
     errors: [expect.objectContaining({ message: "timer unavailable" }), expect.any(Error)],
   });
 });
+test.each([NaN, Infinity, -1, 0, 1.5, 2147483648])(
+  "rejects invalid Lease timing %s before acquisition",
+  async (value) => {
+    const fake = base();
+    await expect(
+      acquireKubernetesLease({ ...input(fake), durationSeconds: value }),
+    ).rejects.toThrow("CONDUCTOR_KUBERNETES_LEASE_SECONDS");
+    await expect(acquireKubernetesLease({ ...input(fake), renewEveryMs: value })).rejects.toThrow(
+      "CONDUCTOR_KUBERNETES_RENEW_MS",
+    );
+    expect(fake.request).not.toHaveBeenCalled();
+  },
+);

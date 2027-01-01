@@ -113,3 +113,20 @@ test("rejects an active holder ID collision without a patch", async () => {
   );
   expect(same.request.mock.calls.some(([, options]) => options?.method === "PATCH")).toBe(false);
 });
+test.each([1, 3])(
+  "rechecks ownership after a conflict and limits attempts to three (%i conflicts)",
+  async (conflicts) => {
+    const expired = setup(createLease());
+    let patches = 0;
+    const request = jest.fn(async (url, opts) => {
+      if (opts?.method === "PATCH" && ++patches <= conflicts)
+        throw Object.assign(new Error("conflict"), { status: 409 });
+      return expired.request(url, opts);
+    });
+    const task = acquireLeaseResource(input(request));
+    if (conflicts === 1) await expect(task).resolves.toBeDefined();
+    else await expect(task).rejects.toThrow("conflict");
+    expect(patches).toBe(conflicts === 1 ? 2 : 3);
+    expect(request.mock.calls.filter(([, opts]) => !opts)).toHaveLength(patches);
+  },
+);

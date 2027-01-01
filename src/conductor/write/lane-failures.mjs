@@ -15,8 +15,8 @@ export default async function recordLaneFailures({
     const result = results[index];
     if (result.status === "fulfilled") continue;
     const lane = lanes[index];
-    const error = result.reason?.stack || String(result.reason);
-    log(`${lane.id}: failed`, error.split("\n", 1)[0]);
+    const error = "The lane failed. Check the private conductor logs.";
+    log(`${lane.id}: failed`);
     await notifyFailure(`${lane.id} failed`, result.reason, [{ name: "Run", value: runId }]);
     checkpoints[lane.id] = {
       ...previous.checkpoints[lane.id],

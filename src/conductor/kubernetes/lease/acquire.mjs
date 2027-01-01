@@ -28,29 +28,36 @@ export default async function acquireLeaseResource({
     });
   } catch (error) {
     if (error.status !== 409) throw error;
-    const lease = await request(endpoint);
-    const exclusion = lease.metadata?.annotations?.[exclusionAnnotation];
-    if (exclusion)
-      throw new Error(
-        `Kubernetes Lease ${name} excludes a worker after uncertain termination: ${exclusion}`,
-      );
-    assertTakeoverAllowed({
-      lease,
-      identity,
-      name,
-      serverNow: request.serverNow,
-      now: currentTime,
-    });
-    await request(endpoint, {
-      method: "PATCH",
-      body: {
-        metadata: { resourceVersion: lease.metadata.resourceVersion },
-        spec: leaseSpec(identity, durationSeconds, timestamp(currentTime()), {
-          ...lease.spec,
-          leaseTransitions: Number(lease.spec?.leaseTransitions || 0) + 1,
-        }),
-      },
-    });
+    for (let attempt = 1; ; attempt++) {
+      const lease = await request(endpoint);
+      const exclusion = lease.metadata?.annotations?.[exclusionAnnotation];
+      if (exclusion)
+        throw new Error(
+          `Kubernetes Lease ${name} excludes a worker after uncertain termination: ${exclusion}`,
+        );
+      assertTakeoverAllowed({
+        lease,
+        identity,
+        name,
+        serverNow: request.serverNow,
+        now: currentTime,
+      });
+      try {
+        await request(endpoint, {
+          method: "PATCH",
+          body: {
+            metadata: { resourceVersion: lease.metadata.resourceVersion },
+            spec: leaseSpec(identity, durationSeconds, timestamp(currentTime()), {
+              ...lease.spec,
+              leaseTransitions: Number(lease.spec?.leaseTransitions || 0) + 1,
+            }),
+          },
+        });
+        break;
+      } catch (conflict) {
+        if (conflict.status !== 409 || attempt === 3) throw conflict;
+      }
+    }
   }
   return {
     endpoint,

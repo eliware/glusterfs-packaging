@@ -23,7 +23,7 @@ test("creates shared logging, notifications and retries", async () => {
   await runtime.notifyFailure("title", new Error("failed"));
   await runtime.notifyFailure("title", "failed");
   expect(notifyConductor).toHaveBeenCalledWith(
-    expect.objectContaining({ description: "failed", fields: [] }),
+    expect.objectContaining({ description: "Check the private conductor logs.", fields: [] }),
   );
   await expect(runtime.retryUpstream("check", async () => "ready")).resolves.toBe("ready");
   expect(retryUpstreamOperation).toHaveBeenCalledWith(

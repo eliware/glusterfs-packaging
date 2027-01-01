@@ -2,47 +2,42 @@
 
 ## 27.0.17 — 2027-01-01
 
-### Fixed
-
-- Preserve signed RPMs when both signing paths name the same directory.
-
-- Reject invalid Lease timing. Check ownership again after a conflict. Reject late compiler results.
-
-- Query only selected upstream sources. Keep the other lane available after a source lookup fails.
-
-- Include patch versions when selecting the latest stable GlusterFS release.
-- Reject invalid readiness timeouts before signing. Require a full source commit for catalog publication.
-- Stop Lease renewal at expiry. Reject a second acquisition with the same active holder ID.
-
 ### Breaking changes
 
-- Remove the conductor options `--candidate` and `--repo`.
+- Build only CentOS Stream 10 x86_64 RPMs. Remove Debian and Ubuntu packages, GlusterFS runtime images, registry repair and release cards.
+- Replace separate workers with one conductor image. Remove the VM tools, archive readers, worker launchers and `verify:contexts` and `verify:recovery` scripts.
+- Run one local `smoke-test` for each new candidate. Check package identity, hashes, required RPMs and headers. Remove package installation, FUSE tests and the second test after signing.
+- Reject legacy catalogs, checkpoints and unsigned RPM directories. Require a verified conductor snapshot for publication.
+- Remove the `--candidate` and `--repo` options.
 
 ### Migration
 
 - Use `--candidate-path` and `--repo-path` for workspace and publication overrides.
-- Start with an empty RPM repository and new checkpoints.
-
-### Security
-
-- Keep raw publication errors out of lane reports and notifications.
-
-- Ignore log paths in status reports. Read only regular report files without links.
-
-- Require a verified conductor snapshot for publication. Reject unsigned legacy RPM directories.
+- Start with an empty RPM repository and new state. GitOps must update the reader and writer together. Keep the previous tree and state together for rollback.
+- Follow the [container guide](docs/CLUSTER-BOUNDARIES.md) for UID 10001, Landlock, storage and signing. Attach the private key at `/run/key/private.asc` with read-only access.
+- Set `RPM_SIGNING_KEY` to the full fingerprint. Attach a writable memory volume at `/run/signing`.
 
 ### Changed
 
-- Remove the retired VM tools, worker launchers, archive readers and separate build-context check.
-- Use the root Dockerfile for one conductor image. Build stable before rolling without child Jobs or BuildKit.
-- Keep separate checkouts and compiler caches. Compile each lane on a 2 GiB RAM disk.
-- Import the mounted signing key into memory and verify its fingerprint. Control compiler access with Landlock.
-- Update the package version and conductor reference to 27.0.17. Refresh indirect dependencies.
-- Define two signed CentOS Stream 10 RPM lanes in the specifications. Require clean YUM repositories.
-- Preserve the existing stable, versioned and preview YUM paths. Keep separate RPM generations and signed source records.
-- Run one local `smoke-test` for package identity, hashes and headers. Remove the signed installation stage. Keep build logs and checkpoints private.
-- Remove DEB builds, runtime image publication, registry repair and release cards.
-- Align the package description and keywords with RPM builds. Remove the obsolete workflow exemption.
+- Build the conductor from the root Dockerfile. Run stable before rolling without BuildKit or child Jobs.
+- Restore separate checkouts and compiler caches to a 2 GiB RAM disk. Verify the output before switching cache generations.
+- Keep stable, version and preview YUM paths and the public key. Use separate RPM generations, signed source records and signed repository metadata.
+- Update the specifications and guides for RPM installation, configuration, operation and recovery.
+- Separate compiler commands, signing options, run IDs, source selection, smoke checks, snapshot reads and publication checks. Consolidate regression tests.
+- Update the package and conductor reference to 27.0.17. Align the description and keywords with RPM builds.
+- Remove Puppeteer and the obsolete workflow exemption. Update indirect dependencies.
+
+### Fixed
+
+- Include patch versions in stable release selection. Query only selected sources. If one lookup fails, let the other lane continue and report the failure.
+- Reject invalid Lease timing and duplicate active holders. Check ownership after a conflict and stop renewal at expiry.
+- Reject late compiler results and invalid readiness timeouts. Preserve signed RPMs when both signing paths name the same directory.
+
+### Security
+
+- Control compiler access with Landlock. Import the signing key into memory and verify its fingerprint.
+- Require a full source commit for catalog publication. Keep logs and checkpoints outside the public tree.
+- Ignore log paths in status reports. Read only regular report files without links. Exclude raw publication errors from lane reports and notifications.
 
 ## 27.0.16 — 2026-12-30
 

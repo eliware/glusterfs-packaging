@@ -1,43 +1,22 @@
 version: "27.0"
-description: Defines build proof and metadata compatibility.
+description: Defines signed RPM records and the shared HTTP format.
 directives:
   - id: E-7001.12
     dos:
-      - Use a nested `build` object for direct package and image records.
-      - Set `schema` to integer 1 and `provider` to `buildkit`.
-      - Require nonempty `request_id`, `lane` and a positive integer `attempt` for each build
-        request.
-      - Record `platform`, full `source_commit` and `packaging_commit` identifiers and the
-        immutable `builder_digest`.
-      - Include resolved versions, arguments and base digests in `inputs`.
-      - Encode inputs as compact UTF-8 JSON with recursively sorted object keys and initial array
-        order.
-      - Store the SHA-256 hash of those bytes in `inputs_sha256`.
-      - List every exported file in `outputs` with its relative `path`, byte `size` and `sha256`
-        hash.
-      - For images, include the immutable `manifest_digest`.
-      - Keep sanitized logs with each build request and record their SHA-256 hash in
-        `logs_sha256`.
-      - Sign the proof for each candidate. Verify the signature independently.
+      - Record the lane, upstream tag or branch, exact source commit and builder digest.
+      - Include the build options, patch hashes, SELinux revision and conductor revision.
+      - Link the run, request and `attempt` to the package list, versions and signed RPM checksums.
+      - Sign the package manifest and verify its signature independently.
+      - Keep detailed test logs and checkpoints in private storage.
     donts:
-      - Do not create Actions workflow names, revisions, run IDs or URLs for direct builds.
-      - Do not expose private endpoints, internal paths, secrets or raw credentials in public
-        records.
+      - Do not invent historical proof or change signed package bytes during migration.
+      - Do not require image tags, registry digests or image records to validate RPMs.
   - id: E-7001.13
     dos:
-      - Keep the conductor run ID separate from the build provider identity.
-      - Keep the outer `metadata_version` separate from the application version and inner schema.
-      - Read historical records with Actions proof, historical records without workflow
-        identifiers and direct BuildKit records.
-      - Read each historical record with its own schema.
-      - Preserve missing workflow names and null workflow run IDs or URLs without inventing values.
-      - Require the complete nested `build` object only for direct records.
-      - Require ordered migrations for changes to mutable metadata formats.
-      - Verify each migration before atomically replacing mutable state.
-      - If a pending checkpoint uses an unsupported format, preserve it and report the required
-        recovery step.
-      - Reject missing, empty, unknown or unsupported required fields before using the record
-        again.
+      - Preserve metadata version `0.1.0` and required fields for the HTTP reader.
+      - Write RPM entries only in `metadata/catalog.json` and `metadata/repository-index.json`.
+      - Match `metadata/active-generation.json` to `.generations/<id>/generation.json`.
+      - Index only verified RPM content. Keep the stable and rolling targets separate.
+      - Verify that the active index resolves both lanes across separate generations.
     donts:
-      - Do not rewrite signed history during migration.
-      - Do not infer missing proof or use a legacy Actions identifier as a direct request.
+      - Do not require historical reports, charts or logs for readiness.

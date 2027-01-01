@@ -32,23 +32,20 @@ directives:
       - Check GitHub access and API quota before package work.
       - Resolve the latest stable tag and the current `devel` revision to exact GlusterFS commits.
       - Verify the conductor revision and the source checkout against the planned commits.
-      - Resolve each moving operating system tag to its current digest for each run.
-      - For unpinned Docker Hub tags, require quota headers and at least 24 remaining pulls before
-        builds.
-      - Bound retries for network and upstream server failures.
-      - If an input fails verification, stop the affected work before reserving a worker.
+      - Check the pinned builder digest and verify each source before starting its Job.
+      - Limit retries for temporary upstream errors. Report failures by lane and stage.
     donts:
-      - Do not replace moving operating system tags with permanent digest pins.
       - Do not retry invalid inputs or access denials as temporary network failures.
+      - Do not require runtime registry access or Docker Hub quota for RPM work.
   - id: E-7001.3
     dos:
-      - Build stable packages from the stable commit and previews from the rolling commit.
-      - Build x86_64 RPMs for CentOS Stream 10 in `epel10-stable` and `epel10-rolling`.
-      - Build amd64 DEBs for Debian 12 Bookworm in `debian-stable` and `debian-rolling`.
-      - Build amd64 DEBs for Ubuntu 24.04 Noble in `ubuntu-stable` and `ubuntu-rolling`.
-      - Preserve source references, channels, suites and package version rules for each lane.
-      - Plan all six lanes before parallel execution.
-      - If one lane fails, continue other lanes while shared guards remain valid.
+      - Run only `epel10-stable` and `epel10-rolling` on the existing daily schedule.
+      - Select the latest upstream release tag for stable. Exclude prereleases and previews.
+      - Build rolling previews from `devel`. Preserve distinct version rules and paths.
+      - Compare each lane with its last verified inputs and published RPMs before building.
+      - Skip unchanged verified work. Report each lane as unchanged, published or failed.
+      - If one lane fails, continue the other while shared guards remain valid.
+      - Report a failed run if a lane fails. Keep verified results.
     donts:
       - Do not share mutable outputs between lanes or attempts.
-      - Do not publish a failed lane.
+      - Do not promote rolling packages to stable or stop stable after a rolling failure.

@@ -6,27 +6,24 @@ directives:
       - Keep canonical checkpoints under `CONDUCTOR_STATE_ROOT` outside both repository checkouts.
       - Keep locks and temporary status files under the local state root.
       - Store lane workspaces, caches and retained logs under `CONDUCTOR_WORKSPACE_ROOT`.
-      - Keep separate package and image checkpoints.
-      - Record the initial run ID, request ID, `attempt`, lane and target `distribution` for each
+      - Keep a separate RPM checkpoint for each lane.
+      - Record the initial run ID, request ID, `attempt`, lane and source for each
         direct build checkpoint.
       - Link each checkpoint to its source, conductor revision, builder digest and input hash.
       - On recovery, match saved proof against the checkpoint and its `attempt` before reusing it.
       - When you repeat a build, increase `attempt` and require new smoke results.
       - Link later proof to the accepted artifact digest.
-      - For each image, compare its own base tag, digest, operating system, package provenance and
-        image tag.
       - Verify published digests and validation records before skipping completed work across
         runs.
       - Record the failed lane and stage before resuming at the first incomplete stage.
     donts:
-      - Do not mark images complete from package checkpoints.
+      - Do not infer publication from a build checkpoint.
       - Do not discard valid proof when a different lane fails.
   - id: E-7001.17
     dos:
-      - Before acquisition, limit retries for worker contention.
+      - Before acquisition, limit retries for lock contention.
       - After an interrupted build or export, apply the cancellation rules in E-7001.5.
       - Before using a saved candidate again, verify its files and matching smoke results.
-      - Before using a staged image again, verify private visibility and the remote manifest digest.
       - After uncertain publication, compare the destination with the intended artifact before
         retrying.
       - After an interrupted commit or push, compare local and remote Git history before repeating

@@ -3,8 +3,9 @@ description: Defines project scope and release authority.
 directives:
   - id: E-7001.0
     dos:
-      - Use the conductor to manage GlusterFS package builds, signed repositories and runtime
-        images.
+      - Publish only signed GlusterFS RPMs and YUM repositories for CentOS Stream 10 x86_64.
+      - Use one pinned CentOS Stream 10 builder for both lanes. Keep the conductor for
+        orchestration.
       - Give the conductor sole control of checkpoints, shared metadata and the publication queue.
       - Keep build workspaces separate from staging and live checkouts.
       - Keep credentials, private paths, server addresses and coordination state outside Git.
@@ -15,15 +16,17 @@ directives:
       - Give each concurrent generator a unique worker and process ID pair.
       - Preserve Snowflake IDs as decimal strings across JSON, logs, checkpoints and retries.
       - Keep external IDs, content digests and historical identifiers in their initial formats.
-      - Preserve local commands and the existing release policy.
+      - Keep local RPM commands and the existing release policy.
       - Keep GitHub Actions for repository checks and versioned conductor image releases.
-      - When no callers remain, remove the daily RPM and DEB workflows and their exclusive
-        launchers.
+      - Remove DEB and APT work. Remove jobs and dependencies for other platforms.
+      - Remove GlusterFS runtime image builds, smoke tests, registry writes and catalog repair.
+      - Remove obsolete registry credentials. Keep required builder and conductor access.
+      - Remove obsolete workflows, exemptions and commands. Keep the builder and conductor separate.
       - Document each required input, credential purpose, failure mode and recovery action.
       - Align examples, launchers, container dependencies and guides with these rules.
     donts:
       - Do not use UUIDs or custom ID generators for new pipeline identities.
       - Do not grant deployment or publication rights through a build result.
-      - Do not give builders or smoke Jobs access to signing keys or the live checkout.
+      - Do not give builders or test Jobs access to signing keys or the live checkout.
       - Do not change schedules, cluster resources or publication targets through configuration
         defaults.

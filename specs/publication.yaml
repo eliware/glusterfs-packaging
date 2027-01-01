@@ -1,40 +1,31 @@
 version: "27.0"
-description: Defines publication gates and repository compatibility.
+description: Defines signed YUM publication and repository compatibility.
 directives:
   - id: E-7001.14
     dos:
-      - Require passing Smoke-1 before preparing the signed candidate repository.
-      - Write package provenance before signing RPM or APT repository metadata.
-      - Require passing Smoke-2, valid provenance, checksums and signatures before package
-        publication.
-      - After publication, verify repository metadata, signatures, checksums and public paths.
-      - Require passing Smoke-3, lifecycle checks and immutable labels before publishing runtime
-        images.
-      - Preserve existing destinations, tags, credential boundaries and publication permissions.
-      - Independently verify the public GHCR digest against the approved artifact.
-      - Record each digest and its validation proof in the catalog.
+      - Publish a lane only after its signed manifest, RPM checks and installation tests pass.
+      - Keep `/glusterfs-el10.repo` and `/keys/RPM-GPG-KEY-ELIWARE-GLUSTER` unchanged.
+      - Keep `https://glusterfs.eliware.org/el10/x86_64/stable/` as the default YUM base.
+      - Keep versioned releases under `/el10/x86_64/<version>/` and rolling under
+        `/el10/x86_64/previews/<version>/`.
+      - Preserve package and metadata paths for clients with cached indexes until expiry.
+      - Keep the prior verified lane if its replacement fails.
     donts:
-      - Do not publish an unchecked artifact.
-      - Do not count private staging as release publication.
+      - Do not change the signing key or disable any signature check.
+      - Do not count private staging as publication.
   - id: E-7001.15
     dos:
-      - Serialize shared updates through the publication queue and root lock.
-      - Store repositories and release metadata under `PUBLISH_ROOT`.
-      - Preserve every historical generation byte for byte.
-      - Preserve stable and preview URLs, package names, versions, layouts and links to earlier
-        generations.
-      - Keep catalog, index, manifest and HTTP readers compatible with historical and direct
-        records.
-      - Sign and verify complete generations before changing the active reference.
-      - Reconcile the catalog and verify release consistency before committing the staging
-        checkout.
-      - Use the configured script to commit and push packages, metadata, provenance and release
-        records.
-      - Update `GLUSTER_LIVE_REPOSITORY_ROOT` from the verified remote commit.
-      - Verify the live generation and published paths before reporting success.
-      - If synchronization fails, preserve the last valid live generation.
+      - Serialize shared changes under the root lock. Merge each result with the latest valid state.
+      - Stage under `PUBLISH_ROOT`. Verify signatures, paths, aliases and HTTP records before
+        commit.
+      - Use the configured publisher to push the verified generation and confirm the remote SHA.
+      - Update `GLUSTER_LIVE_REPOSITORY_ROOT` atomically from the verified remote commit.
+      - Verify the served generation and signed paths. Preserve the prior tree for recovery.
+      - Support a clean RPM repository without earlier Git history or legacy checkpoints.
+      - Resolve stable, versioned and preview aliases separately. Copy only verified RPM content.
+      - Exclude legacy assets, logs, reports, image records, DEB trees and internal state.
+      - Keep migration, cutover and rollback with GitOps on the release checklist.
+      - Keep RPMs available during cutover. Test the compatible reader before promotion.
     donts:
-      - Do not rewrite historical package bytes, signed metadata, signatures, provenance or
-        validation proof in immutable generations.
-      - Do not expose incomplete work or change public references after failed verification.
-      - Do not rewrite release metadata on unchanged runs.
+      - Do not replace Git history during scheduled runs or copy complete legacy generations.
+      - Do not expose incomplete work, overwrite immutable files or rewrite unchanged metadata.

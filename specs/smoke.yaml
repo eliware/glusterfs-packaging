@@ -1,65 +1,31 @@
 version: "27.0"
-description: Defines Kubernetes smoke checks and FUSE permissions.
+description: Defines isolated RPM and YUM checks.
 directives:
   - id: E-7001.9
     dos:
-      - Use separate short-lived Kubernetes Jobs with explicit node selection for all three
-        stages.
-      - Require permission to create, read and delete smoke Jobs in the configured namespace.
-      - Require a configured device name with the format `domain/resource`.
-      - Request and limit one FUSE device in the GlusterFS container.
-      - >-
-        Set `privileged: false`, `allowPrivilegeEscalation: false` and `seccompProfile.type:
-        RuntimeDefault`.
-      - Drop all capabilities before adding only `SYS_ADMIN` and `DAC_OVERRIDE`.
-      - Confine UID 0 and both capabilities to the GlusterFS container.
-      - Disable automatic API token mounts.
-      - Attach candidate inputs as read-only data.
-      - Derive Job names and result paths from all identity fields in E-7001.10.
-      - Keep the full identity in Job annotations and result records.
-      - Use local `emptyDir` storage for bricks and FUSE paths.
-      - Enforce deadlines and clean temporary resources after success, failure or cancellation.
-      - If configuration, admission or device allocation fails, report the failure and stop the
-        affected stage.
+      - Use the retained builder with a clean CentOS Stream 10 DNF install root for each test.
+      - Use the staged repository and the usual OS dependencies with CRB and EPEL.
+      - Require `gpgcheck=1` and `repo_gpgcheck=1`. Verify the expected key fingerprint.
+      - Refresh metadata and install the server and client from the requested lane.
+      - Verify package versions, source, dependencies and installed commands in the test root.
     donts:
-      - Do not use privileged mode, host paths, QEMU or weaker controls as alternatives.
-      - Do not attach production storage or expose publication credentials.
+      - Do not use the live GlusterFS repository or cached packages as candidate proof.
+      - Do not require runtime images, registry staging, FUSE devices or production volumes.
   - id: E-7001.10
     dos:
-      - For Docker checks, use disposable inputs without cluster access or release credentials.
-      - Verify package installation, FUSE mounts, file operations and cleanup locally.
-      - For Smoke-1, verify candidate installation in isolation and store results under
-        `CONDUCTOR_SMOKE_RESULT_ROOT`.
-      - For Smoke-2, copy signed packages to a separate workspace for each RPM or DEB target.
-      - Verify installation from the signed repository for each target.
-      - For Smoke-3, check the exact staged image digest before public GHCR publication.
-      - Check installed packages, commands, daemons, volume creation, FUSE mounts, file operations
-        and cleanup.
-      - Match every result to its run ID, lane, request ID, `attempt`, target `distribution`, stage,
-        source commit and candidate digest.
-      - If any identity field differs or is missing, reject the result.
-      - If a result fails or lacks required proof, stop the corresponding publication.
+      - Test upgrades from the prior signed release when a newer package exists.
+      - If versions match, verify that DNF requires no changes. Record the initial versions.
+      - Test stable as the default and rolling only by explicit selection.
+      - Verify that DNF rejects damaged RPMs and invalid signatures in isolated tests.
+      - Record commands, expected and actual results, tested digest and sanitized output.
     donts:
-      - Do not use local Docker results to satisfy scheduled smoke checks or release checkpoints.
-      - Do not replace image checks with package results.
-      - Do not use results from a different candidate.
+      - Do not accept tool versions, metadata checks or an expected error as installation proof.
   - id: E-7001.11
     dos:
-      - Document the difference between Kubernetes guidance and observed behavior on v1.38.0.
-      - Record that the guidance describes `CAP_SYS_ADMIN` as inconsistent with disabled
-        escalation.
-      - Record that the conditional check in `pkg/apis/core/validation/validation.go` compares the
-        literal `CAP_SYS_ADMIN`.
-      - Record that server validation accepted `SYS_ADMIN` and rejected `CAP_SYS_ADMIN` with
-        escalation disabled.
-      - >-
-        Record that all three workers mounted FUSE with both required capabilities, active seccomp
-        and `NoNewPrivs: 1`.
-      - Document why Kubernetes Restricted policy excludes these capabilities.
-      - Before adopting Kubernetes or runtime upgrades, require separate admission and runtime
-        checks on each worker.
-      - Verify the capabilities in `CapEff`, seccomp, `NoNewPrivs` and FUSE mounts.
-      - If compatibility changes, report the conflict without relaxing permissions.
+      - Before checklist submission, prove both lanes from source through isolated YUM installation.
+      - Verify an unchanged rerun, a rolling failure and recovery without duplicate publication.
+      - Verify that an incorrect volume stops writes. Test recovery after interrupted publication.
+      - Record developer proof on the checklist. Keep live migration checks on the release
+        checklist.
     donts:
-      - Do not apply these results to a different cluster or version.
-      - Do not use local Docker smoke results as Kubernetes admission or device allocation proof.
+      - Do not update live references or change an installed host during development tests.

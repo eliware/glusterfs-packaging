@@ -1,60 +1,29 @@
 version: "27.0"
-description: Defines package candidates and runtime images.
+description: Defines RPM candidates and builder inputs.
 directives:
   - id: E-7001.6
     dos:
-      - Pin the `buildctl` client in the conductor image.
-      - Resolve the approved builder digest independently of workflow filenames.
-      - Run package builds in isolated Kubernetes Jobs and image builds on remote BuildKit.
-      - Give each request a separate context and empty output directory.
-      - Link each package request to one Job and one Pod before permitting writes.
-      - Verify Gluster mounts before restoring the checkout and compiler cache into RAM.
-      - Update both verified trees atomically and preserve the prior generation.
-      - Include only required files in each context.
-      - Preserve the package arguments and output layout of
-        `containers/workflow-package-build.Dockerfile`.
-      - Verify the platform and pinned inputs before accepting any output.
+      - Run isolated Kubernetes Jobs with the same approved builder digest for both lanes.
+      - Use the existing EL10 build options, source patches and pinned SELinux inputs.
+      - Verify the builder architecture and source commit. Apply E-7001.4 before cache access.
+      - Use separate work and output directories. Preserve the prior cache until replacement passes.
     donts:
-      - Do not require Docker Engine, Docker CLI, sockets, Buildx or `--load` anywhere in
-        scheduled execution.
-      - Do not use Docker in Docker, remote Docker or QEMU.
-      - Do not include secrets, unrelated state or other lanes in the context.
+      - Do not require a Docker socket, a runtime image build or a separate smoke image.
+      - Do not include credentials in build inputs, output or logs.
   - id: E-7001.7
     dos:
-      - Inspect the local export before reading file contents.
-      - Reject links, special files, unsafe paths, duplicates and unexpected entries.
-      - Enforce existing file and total byte limits before allocation and during reads.
-      - Match package identity, lane, source, format, architecture, operating system, suite and
-        version against the request.
-      - Compute SHA-256 hashes independently in the conductor.
-      - Create `bundle.json` from the verified request and the complete file list.
-      - Verify the manifest, sizes, hashes and exact file set before accepting the candidate.
-      - Promote the complete candidate atomically into durable storage before recording its
-        checkpoint.
+      - Reject links, special files, unsafe paths, duplicates and unexpected entries before use.
+      - Enforce file and total byte limits before allocation and during reads.
+      - Check RPM headers, source version, release, architecture and required subpackages.
+      - Include the source RPM and applicable architecture-independent packages.
+      - Match every result to the requested lane, revision, Job and `attempt`.
     donts:
-      - Do not trust builder checksums alone.
-      - Do not accept missing files, incomplete exports or mismatched manifests.
+      - Do not accept an incomplete package set or combine results from separate attempts.
   - id: E-7001.8
     dos:
-      - Build final images from matching signed repositories after package validation.
-      - Preserve the local `bin/build-publish-image-local.mjs` interface.
-      - Support isolated local smoke checks with Docker Engine without staging or publishing
-        artifacts.
-      - Keep local Docker execution separate from scheduled Kubernetes execution.
-      - Build RPM images for CentOS Stream, Rocky Linux, AlmaLinux and Oracle Linux.
-      - Match each DEB image to its Debian or Ubuntu target.
-      - Export OCI images through BuildKit.
-      - Use Skopeo to verify manifests, platform, immutable provenance labels and digests.
-      - Require a private GHCR package in `CONDUCTOR_SMOKE_REGISTRY_REPOSITORY` for scheduled
-        image staging.
-      - Keep staging images and temporary tags outside all release packages.
-      - Before each Skopeo staging copy, verify that the exact GHCR package is private.
-      - If visibility is unknown or the target matches a release package, stop before writing.
-      - Verify the destination manifest against the export before handing its immutable registry
-        reference to Kubernetes.
-      - Limit staging writes to the conductor and give smoke workers only pull access.
-      - Use daemonless transport for staging, publication, digest lookup, retries and recovery.
+      - Stage each verified RPM set outside the served tree.
+      - Sign RPMs before indexing. Calculate checksums from the final signed bytes.
+      - Create YUM metadata and sign `repodata/repomd.xml` and `SHA256SUMS`.
+      - Verify the signatures against the configured public key before testing installation.
     donts:
-      - Do not install packages from the live HTTP repository during image builds.
-      - Do not require a separate registry or stage images outside GHCR.
-      - Do not give Kubernetes a local archive or a mutable tag as the image reference.
+      - Do not expose private signing material to the builder or publish unsigned replacements.

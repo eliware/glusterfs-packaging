@@ -13,10 +13,7 @@ export default async function validatePackage({
   failures,
 }) {
   const packageRoot = value.package?.published_root || publishedPackageRoot(lane);
-  const packageMetadata = path.join(
-    packageRoot,
-    lane.format === "rpm" ? "repodata/repomd.xml" : "dists/stable/Release",
-  );
+  const packageMetadata = path.join(packageRoot, "repodata/repomd.xml");
   if (!(await fileExists(packageMetadata)))
     failures.push(`${lane.id}: missing published package metadata`);
   const packageRecord = value.package;

@@ -24,7 +24,7 @@ export default async function restorePublication({
     `${repoRoot}/templates/generation.seed.json`,
     `${publicationRoot}/.generations/seed/generation.json`,
   );
-  for (const name of ["el10", "debian", "ubuntu", "metadata"])
+  for (const name of ["el10", "metadata"])
     await remove(`${publicationRoot}/${name}`, { recursive: true, force: true });
   await makeDirectory(`${publicationRoot}/metadata`, { recursive: true });
   await copySeedMetadata(

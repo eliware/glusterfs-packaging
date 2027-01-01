@@ -18,13 +18,7 @@ export default async function writeCatalogRecord({
   await mkdir(path.join(root, "metadata"), { recursive: true });
   const recordDirectory = path.join(root, "metadata/records", channel, recordName(distribution));
   await mkdir(recordDirectory, { recursive: true });
-  await writeMetadata(
-    path.join(
-      recordDirectory,
-      `${recordName(candidate)}-${packageOnly ? "package" : "image"}.json`,
-    ),
-    record,
-  );
+  await writeMetadata(path.join(recordDirectory, `${recordName(candidate)}-package.json`), record);
   if (channel === "stable") {
     await writeMetadata(path.join(root, "metadata/stable.json"), record);
     return;

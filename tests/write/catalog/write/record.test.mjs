@@ -4,14 +4,14 @@ import writeCatalogRecord from "../../../../src/write/catalog/write/record.mjs";
 test("writes stable records and returns for a missing root", async () => {
   const mkdir = jest.fn(async () => {});
   const writeMetadata = jest.fn(async () => {});
-  const record = { distribution: "debian", version: "1" };
+  const record = { distribution: "epel10", version: "1" };
   await writeCatalogRecord({
     root: "/repo",
     channel: "stable",
     candidate: "c1",
     packageOnly: true,
-    packageFormat: "deb",
-    distribution: "debian",
+    packageFormat: "rpm",
+    distribution: "epel10",
     record,
     mkdir,
     writeMetadata,
@@ -39,9 +39,9 @@ test.each([
     channel: "preview",
     candidate: "c1",
     packageOnly,
-    packageFormat: "deb",
-    distribution: "debian",
-    suite: "bookworm",
+    packageFormat: "rpm",
+    distribution: "epel10",
+    suite: "",
     record: {},
     mkdir,
     writeMetadata,

@@ -47,7 +47,7 @@ async function setup(distribution) {
   for (const file of input.files.values()) data.set(path.join(root, file.name), file.data);
   return { ...input, root, run: jest.fn(async () => ({ stdout: "test" })), publish: jest.fn() };
 }
-for (const distribution of ["debian", "epel10"]) {
+for (const distribution of ["epel10"]) {
   test("recovers the original signed " + distribution + " candidate without writes", async () => {
     const input = await setup(distribution);
     const { pending, lane, run } = input;
@@ -139,9 +139,9 @@ for (const distribution of ["debian", "epel10"]) {
   });
 }
 test("rejects links and stale proof before publication", async () => {
-  const input = await setup("debian");
+  const input = await setup("epel10");
   const file = path.join(input.root, input.pkg);
-  for (const value of [file, "pool"]) {
+  for (const value of [file, "repodata"]) {
     linked = value;
     await expect(snapshot(input)).rejects.toThrow(/link/);
   }

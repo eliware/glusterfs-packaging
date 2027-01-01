@@ -24,7 +24,7 @@ export default function manifest({
 }) {
   assert.match(expectedSource, /^[a-zA-Z0-9._-]+:\/[a-zA-Z0-9_-]+$/);
   const run = fields.conductor_run_id;
-  assert.match(lane.id, /^(epel10|debian|ubuntu)-(stable|rolling)$/);
+  assert.match(lane.id, /^epel10-(stable|rolling)$/);
   assert.equal(lane.id, lane.distribution + "-" + fields.channel);
   assert.match(run, /^\d+$/);
   assert.match(requestId, /^\d+$/);
@@ -88,15 +88,6 @@ export default function manifest({
             runAsGroup: 10001,
             seccompProfile: { type: "RuntimeDefault" },
           },
-          initContainers: [
-            {
-              name: "runtime",
-              image: variables.NODE_RUNTIME_IMAGE,
-              command: ["cp", "-r", "/opt/nodejs/26/.", "/runtime/"],
-              securityContext,
-              volumeMounts: [{ name: "runtime", mountPath: "/runtime" }],
-            },
-          ],
           containers: [
             {
               name: "builder",
@@ -112,7 +103,6 @@ export default function manifest({
                 mount("lane", "/lane", lane.id),
                 mount("exchange", "/input", root + "/input", true),
                 mount("exchange", "/exchange", root + "/output"),
-                { name: "runtime", mountPath: "/opt/nodejs/26", readOnly: true },
                 ...["/workspace", "/tmp", "/var/tmp"].map((mountPath) => ({
                   name: "ram",
                   mountPath,
@@ -123,7 +113,6 @@ export default function manifest({
           volumes: [
             pvc("lane", "glusterfs-builds"),
             pvc("exchange", "glusterfs-build-exchange"),
-            { name: "runtime", emptyDir: {} },
             { name: "ram", emptyDir: { medium: "Memory", sizeLimit: "2Gi" } },
           ],
         },

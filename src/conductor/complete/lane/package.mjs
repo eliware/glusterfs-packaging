@@ -24,8 +24,6 @@ export default async function completeLanePackage({
   withLocalStageLock,
   log,
   repoRoot,
-  logPlannedImages,
-  imageInputsMatch,
   mkdir,
   writeFile,
   writeProvenance,
@@ -62,16 +60,15 @@ export default async function completeLanePackage({
       withLocalStageLock,
       log,
       repoRoot,
-      runId,
+      runId: result.build?.inputs?.job?.run_id ?? runId,
     });
   }
-  if (dryRun) await logPlannedImages({ checkpoint, imageInputsMatch, lane, log });
   let packageRecord;
   if (!dryRun) {
     const recovered =
       candidate &&
       checkpoint.package_candidate?.status === "smoke2-passed" &&
-      ["buildkit", "kubernetes"].includes(result.build?.provider);
+      result.build?.provider === "kubernetes";
     if (!recovered) {
       smoke = mergePackageValidation(smoke, smoke2);
       validationFile = validationFile || path.join(smokeWorkspace, "validation.json");

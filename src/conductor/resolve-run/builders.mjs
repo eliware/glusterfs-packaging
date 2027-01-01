@@ -1,12 +1,7 @@
 export default function assignLaneBuilders(lanes, env) {
-  for (const lane of lanes) {
-    const variable =
-      lane.format === "rpm"
-        ? "RPM_BUILDER_IMAGE"
-        : lane.distribution === "ubuntu"
-          ? "UBUNTU_BUILDER_IMAGE"
-          : "DEBIAN_BUILDER_IMAGE";
-    lane.builderImage = env(variable, "");
-  }
+  const builder = env("RPM_BUILDER_IMAGE", "");
+  if (!/^[^@\s]+@sha256:[a-f0-9]{64}$/.test(builder))
+    throw new Error("RPM_BUILDER_IMAGE requires a pinned digest");
+  for (const lane of lanes) lane.builderImage = builder;
   return lanes;
 }

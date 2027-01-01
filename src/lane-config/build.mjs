@@ -1,4 +1,3 @@
-import { EPEL_IMAGE_TARGETS } from "./targets.mjs";
 export default function buildLanes({ stableTag, sourceCommit, rollingCommit, date }) {
   const stableVersion = stableTag.slice(1);
   const rollingVersion = `${date}-${rollingCommit.slice(0, 12)}`;
@@ -15,30 +14,6 @@ export default function buildLanes({ stableTag, sourceCommit, rollingCommit, dat
       packageVersion: stableVersion,
     },
     {
-      id: "debian-stable",
-      format: "deb",
-      channel: "stable",
-      distribution: "debian",
-      suite: "bookworm",
-      baseKey: "debian",
-      sourceRef: stableTag,
-      sourceCommit,
-      version: stableVersion,
-      packageVersion: `${stableVersion}-5eliware1`,
-    },
-    {
-      id: "ubuntu-stable",
-      format: "deb",
-      channel: "stable",
-      distribution: "ubuntu",
-      suite: "noble",
-      baseKey: "ubuntu",
-      sourceRef: stableTag,
-      sourceCommit,
-      version: stableVersion,
-      packageVersion: `${stableVersion}-5eliware1`,
-    },
-    {
       id: "epel10-rolling",
       format: "rpm",
       channel: "preview",
@@ -48,31 +23,6 @@ export default function buildLanes({ stableTag, sourceCommit, rollingCommit, dat
       sourceCommit: rollingCommit,
       version: rollingVersion,
       packageVersion: `${date}-0.git${rollingCommit.slice(0, 12)}`,
-      imageTargets: EPEL_IMAGE_TARGETS,
-    },
-    {
-      id: "debian-rolling",
-      format: "deb",
-      channel: "preview",
-      distribution: "debian",
-      suite: "bookworm",
-      baseKey: "debian",
-      sourceRef: "devel",
-      sourceCommit: rollingCommit,
-      version: rollingVersion,
-      packageVersion: `${date}~rolling.g${rollingCommit.slice(0, 12)}-1`,
-    },
-    {
-      id: "ubuntu-rolling",
-      format: "deb",
-      channel: "preview",
-      distribution: "ubuntu",
-      suite: "noble",
-      baseKey: "ubuntu",
-      sourceRef: "devel",
-      sourceCommit: rollingCommit,
-      version: rollingVersion,
-      packageVersion: `${date}~rolling.g${rollingCommit.slice(0, 12)}-1`,
     },
   ];
 }

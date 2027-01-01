@@ -40,8 +40,6 @@ export default async function runLanePackage(lane, context) {
     withLocalStageLock: context.withLocalStageLock,
     log: context.log,
     repoRoot: context.repoRoot,
-    logPlannedImages: context.logPlannedImages,
-    imageInputsMatch: context.imageInputsMatch,
     mkdir: context.mkdir,
     writeFile: context.writeFile,
     writeProvenance: context.writeProvenance,

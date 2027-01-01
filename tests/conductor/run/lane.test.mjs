@@ -98,28 +98,11 @@ test("runs package stages and finishes a dry-run lane", async () => {
   expect(context.runLaneImages).not.toHaveBeenCalled();
 });
 
-test("runs image stages when publication is enabled", async () => {
+test("finishes the package without starting runtime image work", async () => {
   const context = setup(false);
-  await runConductorLane({ id: "lane1" }, context);
-  expect(context.runLaneImages).toHaveBeenCalledWith(
-    expect.objectContaining({
-      smokeIdentity: { requestId: "1234567890124", attempt: 2 },
-    }),
-  );
-});
-
-test("uses the direct build attempt for image smoke identity", async () => {
-  const context = setup(false);
-  context.runLanePackage.mockResolvedValueOnce({
-    checkpoint: {},
-    candidate: "/candidate",
-    result: { request_id: "1234567890124", attempt: 4 },
-    smoke: {},
-  });
-  await runConductorLane({ id: "lane1" }, context);
-  expect(context.runLaneImages).toHaveBeenCalledWith(
-    expect.objectContaining({
-      smokeIdentity: { requestId: "1234567890124", attempt: 4 },
-    }),
-  );
+  const result = await runConductorLane({ id: "epel10-stable" }, context);
+  expect(context.runLanePackage).toHaveBeenCalledTimes(1);
+  expect(context.runLaneImages).not.toHaveBeenCalled();
+  expect(result).toMatchObject({ candidate: "/candidate" });
+  expect(result).not.toHaveProperty("images");
 });

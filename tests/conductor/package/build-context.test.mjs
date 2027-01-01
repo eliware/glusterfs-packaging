@@ -5,20 +5,19 @@ import createPackageBuildContext from "../../../src/conductor/package/build-cont
 const sourceRoot = "/checkout/source";
 const contextRoot = "/var/tmp/build-context";
 const commonInputs = [
-  "containers/workflow-package-build.Dockerfile",
   "containers/package-job.sh",
   "containers/save-workspace.sh",
-  "bin/build-ram-package.mjs",
   "bin/build-rpms.mjs",
-  "bin/build-debs.mjs",
-  "bin/make-apt-repository.mjs",
   "src/python-patch.mjs",
   "patches/python312-version-detection.patch",
+  "config/el10-x86_64.env",
   "src/lib",
-  "src/package-build",
-  "src/make",
-  "src/sign/apt",
+  "src/package-build/rpms.mjs",
+  "src/package-build/rpms",
+  "src/package-build/patch.mjs",
+  "src/package-build/source",
 ];
+
 const createInput = (overrides = {}) => {
   const copied = [];
   const inputPaths = new Set([...commonInputs, "config/el10-x86_64.env"]);
@@ -40,56 +39,18 @@ test("copies only package build inputs and selects the lane configuration", asyn
   const input = createInput();
   await expect(createPackageBuildContext(input)).resolves.toEqual({
     context: contextRoot,
-    dockerfile: path.join(contextRoot, "containers/workflow-package-build.Dockerfile"),
   });
   expect(input.rm).toHaveBeenCalledWith(contextRoot, { recursive: true, force: true });
   expect(input.copied.map(([source]) => path.relative(sourceRoot, source))).toEqual([
-    ...commonInputs.slice(0, 9),
-    "config/el10-x86_64.env",
-    ...commonInputs.slice(9),
+    ...commonInputs,
   ]);
   expect(input.copied.every(([, , options]) => options.recursive && !options.force)).toBe(true);
 });
 
-test("selects the matching Debian or Ubuntu build configuration", async () => {
-  for (const lane of [
-    { format: "deb", distribution: "debian", suite: "bookworm" },
-    { format: "deb", distribution: "ubuntu", suite: "noble" },
-  ]) {
-    const input = createInput({
-      lane,
-      exists: jest.fn(async () => true),
-    });
-    await createPackageBuildContext(input);
-    expect(input.copied.map(([source]) => path.relative(sourceRoot, source))).toContain(
-      `config/${lane.distribution}-${lane.suite}-amd64.env`,
-    );
-  }
-});
-
-test("includes the required patch from the conductor image for every package lane", async () => {
-  const lanes = [
-    { format: "rpm", distribution: "centos-stream" },
-    { format: "rpm", distribution: "rocky" },
-    { format: "rpm", distribution: "alma" },
-    { format: "rpm", distribution: "oracle" },
-    { format: "deb", distribution: "debian", suite: "bookworm" },
-    { format: "deb", distribution: "ubuntu", suite: "noble" },
-  ];
-  for (const lane of lanes) {
-    const copied = [];
-    await createPackageBuildContext(
-      createInput({
-        sourceRoot: "/app",
-        lane,
-        cp: jest.fn(async (...args) => copied.push(args)),
-        exists: jest.fn(async () => true),
-      }),
-    );
-    expect(copied.map(([source]) => path.relative("/app", source))).toContain(
-      "patches/python312-version-detection.patch",
-    );
-  }
+test("rejects a retired target before copying files", async () => {
+  const input = createInput({ lane: { format: "deb", distribution: "debian" } });
+  await expect(createPackageBuildContext(input)).rejects.toThrow("supported lane");
+  expect(input.cp).not.toHaveBeenCalled();
 });
 
 test("rejects unsafe paths, unsupported lanes, and missing inputs before copying", async () => {
@@ -101,18 +62,13 @@ test("rejects unsafe paths, unsupported lanes, and missing inputs before copying
   ).rejects.toThrow("supported lane");
   const missing = createInput({ exists: jest.fn(async () => false) });
   await expect(createPackageBuildContext(missing)).rejects.toThrow(
-    "package build context input is missing: containers/workflow-package-build.Dockerfile",
+    "package build context input is missing: containers/package-job.sh",
   );
   expect(missing.cp).not.toHaveBeenCalled();
 });
 
-test.each([
-  { format: "rpm" },
-  { format: "deb", distribution: "debian", suite: "bookworm" },
-  { format: "deb", distribution: "ubuntu", suite: "noble" },
-])("rejects a missing shared runner directory for $format $distribution", async (lane) => {
+test("rejects a missing shared runner directory", async () => {
   const input = createInput({
-    lane,
     exists: async (file) => file !== path.join(sourceRoot, "src/lib"),
   });
   await expect(createPackageBuildContext(input)).rejects.toThrow(

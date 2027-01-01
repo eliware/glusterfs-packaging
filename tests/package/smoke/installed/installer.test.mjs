@@ -18,21 +18,17 @@ function setup(format) {
     runInteractive: jest.fn(),
   };
 }
-test("uses the nested DEB pool without package downloads", async () => {
-  const input = setup("deb");
-  input.run = async (_, args) => ({ stdout: args[1].split("/").at(-1).split("_")[0] });
-  const paths = await install(input);
-  expect(paths).toContain("/candidate/pool/main/g/glusterfs/glusterfs-server_1.deb");
-  expect(input.runInteractive).toHaveBeenCalledWith("dpkg", ["--install", ...paths]);
+test("rejects retired formats", async () => {
+  await expect(install(setup("deb"))).rejects.toThrow("Only RPM");
 });
-test("limits DNF to local binaries", async () => {
+test("checks RPM headers before signing", async () => {
   const input = setup("rpm");
   input.files.push({ name: "glusterfs-1.src.rpm" }, { name: "glusterfs-events-1.x86_64.rpm" });
   const paths = await install(input);
   expect(paths).toHaveLength(5);
   expect(input.runInteractive).toHaveBeenCalledWith(
-    "dnf",
-    expect.arrayContaining(["--disablerepo=*", ...paths]),
+    "rpm",
+    expect.arrayContaining(["-qp", "--requires", ...paths]),
   );
 });
 test("rejects unsafe, unrelated, duplicate and incomplete sets", async () => {

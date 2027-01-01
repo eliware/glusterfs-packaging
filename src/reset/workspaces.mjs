@@ -7,14 +7,7 @@ export default async function resetWorkspaces({
   list,
   remove,
 }) {
-  const laneIds = new Set([
-    "epel10-stable",
-    "epel10-rolling",
-    "debian-stable",
-    "debian-rolling",
-    "ubuntu-stable",
-    "ubuntu-rolling",
-  ]);
+  const laneIds = new Set(["epel10-stable", "epel10-rolling"]);
   const workspaceConductorRoot = `${workspaceRoot}/conductor`;
   const workspaceLanesRoot = `${workspaceConductorRoot}/workspaces`;
   await makeDirectory(workspaceLanesRoot, { recursive: true });

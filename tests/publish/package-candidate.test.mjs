@@ -11,7 +11,7 @@ const read = jest.fn(async (file) => {
     return JSON.stringify({
       package_format: "rpm",
       version: "11.2",
-      distribution: "centos-stream",
+      distribution: "epel10",
       suite: "stable",
       validation: { status: "passed" },
       build_log: "/build.log",
@@ -98,7 +98,7 @@ const reset = () => {
       return JSON.stringify({
         package_format: "rpm",
         version: "11.2",
-        distribution: "centos-stream",
+        distribution: "epel10",
         suite: "stable",
         validation: { status: "passed" },
         build_log: "/build.log",
@@ -118,11 +118,11 @@ const reset = () => {
 reset();
 afterEach(reset);
 
-test("signs, verifies, and publishes an RPM and DEB candidate with diagnostics", async () => {
+test("signs, verifies, and publishes an RPM candidate with diagnostics", async () => {
   settings.PUBLICATION_DEBUG_LOG = "/logs/publication.log";
   for (const file of [
     path.join(root, "rpm"),
-    path.join(root, "deb"),
+
     path.join(root, "validation.json"),
     "/build.log",
     path.join(root, "smoke-2.json"),
@@ -136,7 +136,7 @@ test("signs, verifies, and publishes an RPM and DEB candidate with diagnostics",
     append,
     log,
   });
-  expect(append).toHaveBeenCalledTimes(10);
+  expect(append).toHaveBeenCalledTimes(8);
   expect(assertRecord).toHaveBeenCalledWith(
     { checks: {}, distributions: [] },
     { coreField: "package_core", label: "rpm package" },
@@ -149,65 +149,16 @@ test("signs, verifies, and publishes an RPM and DEB candidate with diagnostics",
     path.join(root, ".provenance-record.json"),
     expect.stringContaining('"candidate": "candidate-1"'),
   );
-  expect(executeInteractive).toHaveBeenCalledTimes(5);
-  const writer = executeInteractive.mock.calls[2][1];
-  expect(writer).toContain("--asset");
-  expect(writer).toContain("build-log");
-  expect(writer).toContain("package-validation");
-  expect(writer).toContain("package-smoke-2");
-  expect(executeInteractive.mock.calls[4][2].env).toMatchObject({
+  expect(executeInteractive).toHaveBeenCalledTimes(4);
+  expect(executeInteractive.mock.calls[1][1]).not.toContain("--asset");
+  expect(executeInteractive.mock.calls[3][2].env).toMatchObject({
     PACKAGE_FORMAT: "rpm",
     PACKAGE_ONLY: "1",
-    RPM_ONLY: "1",
+
     PROVENANCE_URL: "/el10/x86_64/previews/candidate-1/provenance.json",
     SOURCE_COMMIT: "source",
   });
   expect(log).toHaveBeenCalledWith("Published preview package candidate candidate-1");
-});
-
-test("publishes a stable DEB candidate without validation assets", async () => {
-  settings.RELEASE_VERSION = "13.0";
-  present.add(path.join(root, "deb"));
-  read.mockImplementation(async (file) =>
-    file.endsWith("result.json")
-      ? JSON.stringify({ distribution: "debian", suite: "bookworm", version: "" })
-      : Promise.reject(new Error("not found")),
-  );
-  const log = jest.fn();
-  await publishCandidate("stable", "candidate-2", root, { root: "/repo", log });
-  expect(executeInteractive).toHaveBeenCalledTimes(4);
-  expect(executeInteractive.mock.calls[1][1]).toContain(
-    path.join(root, "deb", "debian", "bookworm", "amd64"),
-  );
-  expect(executeInteractive.mock.calls[3][2].env).toMatchObject({
-    PACKAGE_FORMAT: "deb",
-    RPM_ONLY: "0",
-    DEB_ROOT: path.join(root, "deb"),
-    PACKAGE_DISTRIBUTION: "debian",
-    PACKAGE_VERSION: "stable",
-    SOURCE_REF: "unknown",
-    PROVENANCE_URL: "/debian/bookworm/amd64/stable/provenance.json",
-  });
-  expect(executeInteractive.mock.calls[0][2].env.RELEASE_VERSION).toBe("13.0");
-  expect(log).toHaveBeenCalledWith("Published stable package candidate candidate-2");
-});
-
-test("publishes a DEB preview with preview provenance and absent validation metadata", async () => {
-  present.add(path.join(root, "deb"));
-  present.add(path.join(root, "validation.json"));
-  read.mockImplementation(async (file) => {
-    if (file.endsWith("result.json"))
-      return JSON.stringify({ distribution: "debian", suite: "bookworm", version: "12" });
-    if (file.endsWith("validation.json")) return JSON.stringify({ checks: {}, distributions: [] });
-    if (file.endsWith(".provenance-record.json"))
-      return JSON.stringify({ candidate: "candidate-4" });
-    throw new Error("not found");
-  });
-  await publishCandidate("preview", "candidate-4", root, { root: "/repo", log: jest.fn() });
-  expect(executeInteractive.mock.calls[3][2].env.PROVENANCE_URL).toBe(
-    "/debian/bookworm/amd64/previews/candidate-4/provenance.json",
-  );
-  expect(write).toHaveBeenCalledWith(path.join(root, "validation.json"), expect.any(String));
 });
 
 test("rejects missing command arguments and candidates without packages", async () => {
@@ -224,7 +175,7 @@ test("uses default module dependencies when validation is absent", async () => {
   await publishCandidate("stable", "candidate-3", root);
   expect(output).toHaveBeenCalledWith("Published stable package candidate candidate-3");
   expect(executeInteractive.mock.calls[3][2].env).toMatchObject({
-    PACKAGE_DISTRIBUTION: "centos-stream",
+    PACKAGE_DISTRIBUTION: "epel10",
     SOURCE_REF: "unknown",
     SOURCE_COMMIT: "unknown",
   });

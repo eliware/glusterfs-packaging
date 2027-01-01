@@ -37,14 +37,17 @@ test("creates a restricted isolated smoke Job with read-only candidate data", ()
   });
   expect(job.spec.template.spec.containers[0]).toMatchObject({
     resources: {
-      requests: { "devices.example.org/fuse": "1" },
-      limits: { "devices.example.org/fuse": "1" },
+      requests: { cpu: "1", memory: "2Gi" },
+      limits: { cpu: "4", memory: "8Gi" },
     },
     securityContext: {
       privileged: false,
       allowPrivilegeEscalation: false,
       runAsUser: 0,
-      capabilities: { drop: ["ALL"], add: ["SYS_ADMIN", "DAC_OVERRIDE"] },
+      capabilities: {
+        drop: ["ALL"],
+        add: ["SYS_CHROOT", "DAC_OVERRIDE", "CHOWN", "FOWNER", "SETUID", "SETGID", "SETFCAP"],
+      },
       seccompProfile: { type: "RuntimeDefault" },
     },
     volumeMounts: expect.arrayContaining([
@@ -70,8 +73,8 @@ test("creates a restricted isolated smoke Job with read-only candidate data", ()
 test("supports direct shell smoke stages for each package target", () => {
   const job = createSmokeJob({
     ...input(),
-    lane: { ...input().lane, format: "deb", distribution: "debian", suite: "bookworm" },
-    stage: "smoke-2-debian-bookworm",
+    lane: { ...input().lane, format: "rpm", distribution: "epel10" },
+    stage: "smoke-2-centos-stream-10",
     command: ["bash", "-euc"],
     args: ["install and verify"],
     extraEnv: [{ name: "SIGNED_CANDIDATE", value: "true" }],
@@ -79,11 +82,9 @@ test("supports direct shell smoke stages for each package target", () => {
   const container = job.spec.template.spec.containers[0];
   expect(container.command).toEqual(["bash", "-euc"]);
   expect(container.args).toEqual(["install and verify"]);
-  expect(container.env).toContainEqual({ name: "SMOKE_DISTRIBUTION", value: "debian-bookworm" });
-  expect(container.env).toContainEqual({ name: "SMOKE_BRICK_ROOT", value: "/scratch/bricks" });
-  expect(container.env).toContainEqual({ name: "SMOKE_MOUNT_ROOT", value: "/scratch/mounts" });
+  expect(container.env).toContainEqual({ name: "SMOKE_DISTRIBUTION", value: "centos-stream-10" });
   expect(container.env).toContainEqual({ name: "SIGNED_CANDIDATE", value: "true" });
-  expect(job.metadata.labels["glusterfs.eliware.org/stage"]).toBe("smoke-2-debian-bookworm");
+  expect(job.metadata.labels["glusterfs.eliware.org/stage"]).toBe("smoke-2-centos-stream-10");
 });
 
 test("rejects extra environment variables that override protected paths", () => {

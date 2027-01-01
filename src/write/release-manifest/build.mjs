@@ -16,7 +16,7 @@ export default async function buildReleaseManifest({
   ]);
   const sha256 = (value) => createHash("sha256").update(value).digest("hex");
   const index = await readMetadata(indexFile, { required: ["schema"] });
-  const catalog = await readMetadata(catalogFile, { required: ["schema"] });
+  await readMetadata(catalogFile, { required: ["schema"] });
   const artifacts = Object.values(index.directories || {})
     .flatMap((directory) => directory.entries || [])
     .filter((entry) => entry.type === "file")
@@ -36,7 +36,6 @@ export default async function buildReleaseManifest({
     catalog_sha256: sha256(catalogText),
     repository_index_sha256: sha256(indexText),
     artifacts,
-    images: catalog.images || [],
   };
   return manifest;
 }

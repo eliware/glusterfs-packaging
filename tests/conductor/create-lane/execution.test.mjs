@@ -98,15 +98,7 @@ test("builds lane services and invokes local package and lane stages", async () 
   });
 
   await expect(execution.laneContext.publishedPackage("lane", {})).resolves.toBe("package");
-  await expect(
-    execution.laneContext.reserveBuildWorker({ lane: "debian-stable", signal: runtime.signal }),
-  ).resolves.toMatchObject({ lane: "debian-stable" });
-  await expect(
-    execution.laneContext.reserveBuildWorker({
-      lane: { id: "ubuntu-stable" },
-      signal: runtime.signal,
-    }),
-  ).resolves.toMatchObject({ lane: "ubuntu-stable" });
+  expect(services.reserveBuildWorker).not.toHaveBeenCalled();
   const packageFields = {
     channel: "stable",
     candidate_id: "debian-stable-1",
@@ -155,8 +147,8 @@ test("builds lane services and invokes local package and lane stages", async () 
   expect(services.runPackageJob).toHaveBeenNthCalledWith(
     1,
     expect.objectContaining({
-      nodeRuntimeImage: resolvedInputs.packageNodeRuntimeImage,
-      nodeRuntimeDigest: resolvedInputs.packageNodeRuntimeDigest,
+      createBuildContext: expect.any(Function),
+      runSmokePackage: expect.any(Function),
     }),
   );
   expect(runtime.verifyAuthority).toHaveBeenCalledTimes(4);

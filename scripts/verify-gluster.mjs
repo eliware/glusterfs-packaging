@@ -63,7 +63,7 @@ try {
   }
   fs.writeFileSync(info, rows.join("\n"));
   assert.equal(verify(), source);
-  for (const distribution of ["debian", "ubuntu", "epel10"])
+  for (const distribution of ["epel10"])
     for (const channel of ["stable", "rolling"]) {
       const id = distribution + "-" + channel;
       for (const attempt of [1, 2]) {

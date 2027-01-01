@@ -20,7 +20,6 @@ export GIT_CONFIG_VALUE_0=https://github.com/gluster/glusterfs.git
 node() {
   if [[ $1 == tools/bin/make-apt-repository.mjs ]]; then command node "$@"; return; fi
   ccache gcc -c source/sample.c -o sample.o
-  if [[ $PACKAGE_FORMAT == rpm ]]; then
     cat > sample.spec <<'SPEC'
 Name: glusterfs
 Version: 1.0
@@ -37,12 +36,6 @@ cp /workspace/sample.o %{buildroot}/usr/lib/
 SPEC
     rpmbuild --define '_topdir /workspace/rpm' -bb sample.spec
     cp rpm/RPMS/x86_64/glusterfs-*.rpm output/
-  else
-    mkdir -p deb/DEBIAN deb/usr/lib
-    cp sample.o deb/usr/lib/
-    printf 'Package: glusterfs\nVersion: 1.0\nArchitecture: amd64\nMaintainer: Test <test@example.invalid>\nDescription: Test package\n' > deb/DEBIAN/control
-    dpkg-deb --root-owner-group --build deb output/glusterfs_1.0_amd64.deb
-  fi
 }
 verify_storage() { test "$(stat -f -c %T /lane)" = tmpfs && test "$(stat -f -c %T /exchange)" = tmpfs; }
 export -f node verify_storage

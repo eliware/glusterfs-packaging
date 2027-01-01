@@ -6,13 +6,12 @@ export default function createRpmSmokeValidation({ conductorRunId, results, gene
     run_id: conductorRunId,
     generated: generated || new Date().toISOString().replace(/\.\d{3}Z$/, "Z"),
     required_baseline: "centos-stream-10",
+    stage: "smoke-2",
     checks: {
       install: { status },
-      service_start: { status },
-      volume_create_mount: { status },
-      file_lifecycle: { status },
-      volume_unmount_delete: { status },
-      service_shutdown: { status },
+      signed_metadata: { status },
+      installed_commands: { status },
+      version_match: { status },
     },
     distributions: results,
   };

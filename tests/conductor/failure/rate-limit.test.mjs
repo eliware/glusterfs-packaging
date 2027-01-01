@@ -10,15 +10,15 @@ class DockerHubRateLimitError extends Error {
 }
 class GitHubRateLimitError extends DockerHubRateLimitError {}
 
-test.each([
-  [new DockerHubRateLimitError("limited"), "Docker Hub"],
-  [new GitHubRateLimitError("limited"), "GitHub API"],
-])("defers for %s", async (error, service) => {
-  const notifyConductor = jest.fn(async () => {});
-  await expect(
-    handleRateLimit({ error, GitHubRateLimitError, log: jest.fn(), notifyConductor }),
-  ).resolves.toEqual({ completedNoOp: false });
-  expect(notifyConductor).toHaveBeenCalledWith(
-    expect.objectContaining({ description: expect.stringContaining(service) }),
-  );
-});
+test.each([[new GitHubRateLimitError("limited"), "GitHub API"]])(
+  "defers for %s",
+  async (error, service) => {
+    const notifyConductor = jest.fn(async () => {});
+    await expect(
+      handleRateLimit({ error, GitHubRateLimitError, log: jest.fn(), notifyConductor }),
+    ).resolves.toEqual({ completedNoOp: false });
+    expect(notifyConductor).toHaveBeenCalledWith(
+      expect.objectContaining({ description: expect.stringContaining(service) }),
+    );
+  },
+);

@@ -7,10 +7,7 @@ export default async function finishLaneResult({
   validationTemp,
   rm,
   log,
-  imageFailures,
   checkpoint,
-  images,
-  imagesChanged,
   smoke,
   baseImageReference,
   baseDigest,
@@ -26,24 +23,15 @@ export default async function finishLaneResult({
   }
   return {
     id: lane.id,
-    status: imageFailures.length
-      ? "partial"
-      : dryRun
-        ? "dry-run"
-        : skipPublication
-          ? "not-published"
-          : "published",
+    status: dryRun ? "dry-run" : skipPublication ? "not-published" : "published",
     source_commit: lane.sourceCommit,
     base_image: baseImageReference(lane),
     base_image_digest: baseDigest(lane),
     candidate,
     build: result,
     smoke,
-    images: checkpoint.images || {},
     package: checkpoint.package,
     package_failures: checkpoint.package_failures,
-    image_results: images,
-    image_failures: imageFailures,
-    changed: Boolean(candidate || imagesChanged),
+    changed: Boolean(candidate),
   };
 }

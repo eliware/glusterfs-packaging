@@ -13,7 +13,12 @@ const releases = [
 const commit = "a".repeat(40);
 const packageNodeRuntimeDigest = `sha256:${"d".repeat(64)}`;
 const setup = (overrides = {}) => ({
-  env: (name, fallback) => (name === "CONDUCTOR_LANES" ? "debian-stable" : fallback),
+  env: (name, fallback) =>
+    name === "RPM_BUILDER_IMAGE"
+      ? "ghcr.io/eliware/glusterfs-el10-package-builder@" + packageNodeRuntimeDigest
+      : name === "CONDUCTOR_LANES"
+        ? "epel10-stable"
+        : fallback,
   log: jest.fn(),
   retryUpstream: async (_label, operation) => operation(),
   run: async (_command, args) =>
@@ -29,7 +34,7 @@ const setup = (overrides = {}) => ({
   defaultBaseImages: { base: "repo:tag" },
   assertFloatingBaseImageReferences: jest.fn(),
   dateStamp: () => "20260101",
-  buildLanes: () => [{ id: "debian-stable", baseKey: "base", version: "11.2" }],
+  buildLanes: () => [{ id: "epel10-stable", baseKey: "base", version: "11.2" }],
   force: false,
   packageCheckpointInputsMatch: () => true,
   isImageCheckpointValid: jest.fn(() => true),
@@ -40,12 +45,10 @@ test("resolves upstream inputs and selected lanes", async () => {
   const output = await resolveConductorRunInputs(setup());
   expect(output).toMatchObject({
     inputs: { stableTag: "v11.2", sourceCommit: commit, rollingCommit: commit },
-    lanes: [{ id: "debian-stable" }],
-    packageNodeRuntimeImage: "ghcr.io/eliware/centos10-node26:latest",
-    packageNodeRuntimeDigest,
+    lanes: [{ id: "epel10-stable" }],
   });
-  expect(output.baseImageReference(output.lanes[0])).toBe("repo:tag");
-  expect(output.baseDigest(output.lanes[0])).toBe("sha256:base");
+  expect(output.baseImageReference(output.lanes[0])).toBeUndefined();
+  expect(output.baseDigest(output.lanes[0])).toBeUndefined();
   expect(output.packageInputsMatch({}, output.lanes[0])).toBe(true);
 });
 
@@ -67,7 +70,7 @@ test("uses non-peeled tags and quota details", async () => {
   });
   const output = await resolveConductorRunInputs(input);
   expect(output.inputs.sourceCommit).toBe(commit);
-  expect(input.log).toHaveBeenCalledTimes(4);
+  expect(input.log).toHaveBeenCalledTimes(3);
 });
 
 test("rejects missing releases and empty lane selections", async () => {
@@ -81,73 +84,11 @@ test("rejects missing releases and empty lane selections", async () => {
   ).rejects.toThrow("no conductor lanes selected");
 });
 
-test("applies forced checkpoint validation inputs", async () => {
-  const validate = jest.fn(() => true);
-  const output = await resolveConductorRunInputs(
-    setup({
-      force: true,
-      isImageCheckpointValid: validate,
-      packageCheckpointInputsMatch: () => true,
-    }),
-  );
-  expect(output.packageInputsMatch({}, output.lanes[0])).toBe(false);
-  expect(
-    output.imageInputsMatch({
-      checkpoint: {},
-      lane: output.lanes[0],
-      distribution: "debian",
-      baseKey: "base",
-    }),
-  ).toBe(true);
-  expect(validate).toHaveBeenCalledWith(
-    expect.objectContaining({ force: true, baseImage: "repo:tag" }),
-  );
-});
-
-test("binds each lane to its configured builder image", async () => {
-  const builders = {
-    RPM_BUILDER_IMAGE: "rpm@sha256:rpm",
-    DEBIAN_BUILDER_IMAGE: "debian@sha256:debian",
-    UBUNTU_BUILDER_IMAGE: "ubuntu@sha256:ubuntu",
-  };
-  const lanes = [
-    { id: "epel10-stable", format: "rpm", baseKey: "base", version: "11.2" },
-    {
-      id: "debian-stable",
-      format: "deb",
-      distribution: "debian",
-      baseKey: "base",
-      version: "11.2",
-    },
-    {
-      id: "ubuntu-stable",
-      format: "deb",
-      distribution: "ubuntu",
-      baseKey: "base",
-      version: "11.2",
-    },
-  ];
-  const output = await resolveConductorRunInputs(
-    setup({
-      env: (name, fallback) =>
-        name === "CONDUCTOR_LANES"
-          ? lanes.map(({ id }) => id).join(",")
-          : builders[name] || fallback,
-      buildLanes: () => lanes,
-    }),
-  );
-  expect(output.lanes.map(({ builderImage }) => builderImage)).toEqual([
-    builders.RPM_BUILDER_IMAGE,
-    builders.DEBIAN_BUILDER_IMAGE,
-    builders.UBUNTU_BUILDER_IMAGE,
-  ]);
-});
-
-test("passes the resolved Node runtime by digest to the Debian Job without reserving BuildKit", async () => {
+test("uses only the pinned RPM builder without reserving BuildKit", async () => {
   const settings = {
-    CONDUCTOR_LANES: "debian-stable",
+    CONDUCTOR_LANES: "epel10-stable",
     CONDUCTOR_SOURCE_REVISION: commit,
-    DEBIAN_BUILDER_IMAGE: `ghcr.io/eliware/glusterfs-debian-bookworm-package-builder@sha256:${"b".repeat(64)}`,
+    RPM_BUILDER_IMAGE: `ghcr.io/eliware/glusterfs-el10-package-builder@sha256:${"b".repeat(64)}`,
   };
   const env = (name, fallback) => settings[name] ?? fallback;
   const resolvedInputs = await resolveConductorRunInputs(
@@ -155,10 +96,10 @@ test("passes the resolved Node runtime by digest to the Debian Job without reser
       env,
       buildLanes: () => [
         {
-          id: "debian-stable",
-          format: "deb",
-          distribution: "debian",
-          suite: "bookworm",
+          id: "epel10-stable",
+          format: "rpm",
+          distribution: "epel10",
+
           channel: "stable",
           sourceRef: "v11.2",
           sourceCommit: commit,
@@ -172,10 +113,8 @@ test("passes the resolved Node runtime by digest to the Debian Job without reser
   const run = jest.fn();
   const request = jest.fn(async (url, { body }) => {
     if (url.endsWith("/jobs")) {
-      expect(body.spec.template.spec.initContainers[0].image).toBe(
-        "ghcr.io/eliware/centos10-node26@" + packageNodeRuntimeDigest,
-      );
-      expect(body.spec.template.spec.containers[0].image).toBe(settings.DEBIAN_BUILDER_IMAGE);
+      expect(body.spec.template.spec.initContainers).toBeUndefined();
+      expect(body.spec.template.spec.containers[0].image).toBe(settings.RPM_BUILDER_IMAGE);
       expect(body.spec.template.spec.containers[0].env).toEqual(
         expect.arrayContaining([
           { name: "GLUSTER_EXPECTED_SOURCE", value: "fixture:/volume" },

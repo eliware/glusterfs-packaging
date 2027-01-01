@@ -14,6 +14,7 @@ test("creates a stable direct-build proof with sorted input hashing", () => {
     suite: "bookworm",
   };
   const input = {
+    job: { job_uid: "job", pod_uid: "pod", run_id: "1234", bundle_sha256: "a".repeat(64) },
     requestId: "123456789012345678",
     attempt: 2,
     lane,
@@ -36,7 +37,7 @@ test("creates a stable direct-build proof with sorted input hashing", () => {
   const proof = createPackageBuildProof(input);
   expect(proof).toMatchObject({
     schema: 1,
-    provider: "buildkit",
+    provider: "kubernetes",
     request_id: input.requestId,
     lane: lane.id,
     attempt: 2,
@@ -90,6 +91,7 @@ test("rejects a package builder reference without a digest", () => {
 
 test("rejects malformed build arguments and missing base digests", () => {
   const input = {
+    job: { job_uid: "job", pod_uid: "pod", run_id: "1234", bundle_sha256: "a".repeat(64) },
     requestId: "1",
     attempt: 1,
     lane: {

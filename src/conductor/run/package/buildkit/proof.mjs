@@ -14,17 +14,17 @@ const canonicalize = (value) =>
       : value;
 
 const parseBuildArguments = (argumentsList) => {
-  if (!Array.isArray(argumentsList)) throw new Error("BuildKit proof requires build arguments");
+  if (!Array.isArray(argumentsList)) throw new Error("Kubernetes proof requires build arguments");
   const entries = argumentsList.map((argument) => {
     if (typeof argument !== "string")
-      throw new Error("BuildKit proof contains an invalid build argument");
+      throw new Error("Kubernetes proof contains an invalid build argument");
     const separator = argument.indexOf("=");
-    if (separator < 1) throw new Error("BuildKit proof contains an invalid build argument");
+    if (separator < 1) throw new Error("Kubernetes proof contains an invalid build argument");
     return [argument.slice(0, separator), argument.slice(separator + 1)];
   });
   const args = Object.fromEntries(entries);
   if (Object.keys(args).length !== entries.length)
-    throw new Error("BuildKit proof contains duplicate build arguments");
+    throw new Error("Kubernetes proof contains duplicate build arguments");
   return args;
 };
 
@@ -63,7 +63,7 @@ export default function createPackageBuildProof({
     package_builder: builderDigest,
     node_runtime: nodeRuntimeDigest,
   };
-  if (job) {
+  {
     assert.match(job.run_id, /^\d+$/);
     assert.match(job.job_uid, /^[a-z0-9-]+$/);
     assert.match(job.pod_uid, /^[a-z0-9-]+$/);
@@ -74,7 +74,7 @@ export default function createPackageBuildProof({
   const inputBytes = Buffer.from(JSON.stringify(orderedInputs), "utf8");
   return {
     schema: 1,
-    provider: job ? "kubernetes" : "buildkit",
+    provider: "kubernetes",
     request_id: requestId,
     lane: lane.id,
     attempt,

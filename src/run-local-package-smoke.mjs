@@ -20,13 +20,8 @@ export default async function runLocalPackageSmoke(dependencies = {}) {
   if (!repoDir || !target || !resultFile)
     throw new Error("PACKAGE_FORMAT, REPO_DIR, SMOKE_OS, and SMOKE_RESULT are required");
   if (!(await has(repoDir))) throw new Error(`package directory does not exist: ${repoDir}`);
-  const script =
-    format === "rpm"
-      ? path.join(root, "bin/smoke-install.mjs")
-      : format === "deb"
-        ? path.join(root, "bin/smoke-install-deb.mjs")
-        : null;
-  if (!script) throw new Error(`unsupported package format: ${format}`);
+  const script = path.join(root, "bin/smoke-install.mjs");
+  if (format !== "rpm") throw new Error(`unsupported package format: ${format}`);
   log(`[local-smoke-2] ${format} ${target} starting`);
   await execute("node", [script], {
     stream: true,

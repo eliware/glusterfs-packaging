@@ -17,25 +17,3 @@ test("matches package inputs unless a forced rebuild is requested", () => {
   expect(input.packageCheckpointInputsMatch).toHaveBeenCalled();
   expect(createCheckpointMatchers(setup({ force: true })).packageInputsMatch({}, {})).toBe(false);
 });
-
-test("passes image base inputs and a fallback candidate to validation", () => {
-  const input = setup({ force: true });
-  const matchers = createCheckpointMatchers(input);
-  const request = {
-    checkpoint: {},
-    lane: { id: "lane", version: "1" },
-    distribution: "debian",
-    baseKey: "base",
-  };
-  expect(matchers.imageInputsMatch(request)).toBe(true);
-  expect(input.isImageCheckpointValid).toHaveBeenCalledWith({
-    checkpoint: request.checkpoint,
-    lane: request.lane,
-    distribution: request.distribution,
-    baseImage: "repo:tag",
-    baseImageDigest: "sha256:base",
-    packageCandidate: "lane-1",
-    provenanceExists: undefined,
-    force: true,
-  });
-});

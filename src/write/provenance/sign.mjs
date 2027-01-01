@@ -9,7 +9,7 @@ export default async function signProvenance({
 }) {
   const key = readEnv(
     "PROVENANCE_SIGNING_KEY",
-    readEnv("RELEASE_MANIFEST_SIGNING_KEY", readEnv("RPM_SIGNING_KEY", readEnv("APT_SIGNING_KEY"))),
+    readEnv("RELEASE_MANIFEST_SIGNING_KEY", readEnv("RPM_SIGNING_KEY")),
   );
   if (!key) {
     if (readEnv("PROVENANCE_ALLOW_UNSIGNED", "0") !== "1")
@@ -19,10 +19,7 @@ export default async function signProvenance({
   }
   const passphrase = readEnv(
     "PROVENANCE_PASSPHRASE_FILE",
-    readEnv(
-      "RELEASE_MANIFEST_PASSPHRASE_FILE",
-      readEnv("RPM_SIGNING_PASSPHRASE_FILE", readEnv("APT_SIGNING_PASSPHRASE_FILE")),
-    ),
+    readEnv("RELEASE_MANIFEST_PASSPHRASE_FILE", readEnv("RPM_SIGNING_PASSPHRASE_FILE")),
   );
   await signFile({ file: provenanceFile, key, passphrase, environment, executeInteractive });
 }

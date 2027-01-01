@@ -11,8 +11,6 @@ export default async function runPackageJob(options) {
     lane,
     fields,
     sourceRoot = "/app",
-    nodeRuntimeImage,
-    nodeRuntimeDigest,
     env,
     createRequestId,
     pendingBuild,
@@ -43,11 +41,7 @@ export default async function runPackageJob(options) {
   if (!/^[a-f0-9]{40}$/.test(conductorRevision))
     throw new Error("CONDUCTOR_SOURCE_REVISION must be a full commit SHA");
   const { builderImage } = resolvePackageBuilder({ lane, env });
-  if (!/^sha256:[a-f0-9]{64}$/.test(nodeRuntimeDigest || ""))
-    throw new Error("package Node runtime must resolve to a SHA256 digest");
-  if (!/^ghcr\.io\/eliware\/centos10-node26(?::[a-zA-Z0-9_.-]+)?$/.test(nodeRuntimeImage || ""))
-    throw new Error("package Node runtime must use the approved GHCR image and digest");
-  const resolvedNodeRuntime = `ghcr.io/eliware/centos10-node26@${nodeRuntimeDigest}`;
+  const nodeRuntimeDigest = builderImage.split("@")[1];
   if (pendingBuild?.status === "package-build-pending")
     throw new Error("pending package build requires recovery");
   const requestId = createRequestId();
@@ -57,7 +51,6 @@ export default async function runPackageJob(options) {
 
   const contextRoot = path.join(fields.workspace_dir, "contexts", requestId, String(attempt));
   const buildArgs = [
-    `NODE_RUNTIME_IMAGE=${resolvedNodeRuntime}`,
     `BUILDER_IMAGE=${builderImage}`,
     `PACKAGE_FORMAT=${lane.format}`,
     `CHANNEL=${fields.channel}`,
@@ -66,7 +59,6 @@ export default async function runPackageJob(options) {
     `GLUSTER_VERSION=${lane.version}`,
     `PACKAGE_VERSION=${lane.packageVersion}`,
     `TARGET_OS=${lane.distribution}`,
-    `DEB_SUITE=${lane.suite || "none"}`,
   ];
   const buildContext = await createBuildContext({ sourceRoot, contextRoot, lane });
   if (await exists(output))

@@ -1,24 +1,16 @@
 import { test, expect } from "@jest/globals";
 import method from "../../../src/package/validation/targets.mjs";
 
-test("selects all supported RPM smoke targets", () =>
-  expect(method({ format: "rpm" })).toEqual([
-    "centos-stream-10",
-    "rocky-10",
-    "almalinux-10",
-    "oracle-linux-10",
-  ]));
-
-test("selects Debian and Ubuntu targets from the distribution", () => {
-  expect(method({ format: "deb", distribution: "debian" })).toEqual(["debian-bookworm"]);
-  expect(method({ format: "deb", distribution: "ubuntu" })).toEqual(["ubuntu-noble"]);
-});
+test("selects only CentOS Stream 10", () => expect(method()).toEqual(["centos-stream-10"]));
 
 import {
   test as m_src_package_validation_mjs_test,
   expect as m_src_package_validation_mjs_expect,
 } from "@jest/globals";
-import { PACKAGE_CHECKS as m_src_package_validation_mjs_PACKAGE_CHECKS } from "../../../src/validation-schema/checks.mjs";
+import {
+  SIGNED_CHECKS,
+  PACKAGE_CHECKS as m_src_package_validation_mjs_PACKAGE_CHECKS,
+} from "../../../src/validation-schema/checks.mjs";
 import { default as m_src_package_validation_mjs_mergePackageValidation } from "../../../src/package/validation/merge/validation.mjs";
 import { default as m_src_package_validation_mjs_mergePackageSmoke2Records } from "../../../src/package/validation/merge/smoke2-records.mjs";
 import { default as m_src_package_validation_mjs_packageSmoke2Passed } from "../../../src/package/validation/passed.mjs";
@@ -30,8 +22,9 @@ import { default as m_src_package_validation_mjs_packageCandidateForPublication 
 const m_src_package_validation_mjs_passed = (id) => ({
   target_os: id,
   validation: {
+    stage: "smoke-2",
     checks: Object.fromEntries(
-      m_src_package_validation_mjs_PACKAGE_CHECKS.map((check) => [
+      SIGNED_CHECKS.map((check) => [
         check,
         {
           status: "passed",
@@ -49,18 +42,18 @@ const m_src_package_validation_mjs_passed = (id) => ({
   },
 });
 
-m_src_package_validation_mjs_test("DEB smoke-2 is independent per target OS", () => {
+m_src_package_validation_mjs_test("RPM smoke requires CentOS Stream 10", () => {
   const lane = {
-    format: "deb",
-    distribution: "ubuntu",
+    format: "rpm",
+    distribution: "epel10",
   };
   m_src_package_validation_mjs_expect(
     m_src_package_validation_mjs_packageSmoke2Targets(lane),
-  ).toEqual(["ubuntu-noble"]);
+  ).toEqual(["centos-stream-10"]);
   m_src_package_validation_mjs_expect(
     m_src_package_validation_mjs_packageSmoke2Complete(
       {
-        smoke2: [m_src_package_validation_mjs_passed("ubuntu-noble")],
+        smoke2: [m_src_package_validation_mjs_passed("centos-stream-10")],
       },
       lane,
     ),
@@ -68,17 +61,17 @@ m_src_package_validation_mjs_test("DEB smoke-2 is independent per target OS", ()
   m_src_package_validation_mjs_expect(
     m_src_package_validation_mjs_packageSmoke2Complete(
       {
-        smoke2: [m_src_package_validation_mjs_passed("debian-bookworm")],
+        smoke2: [m_src_package_validation_mjs_passed("wrong-target")],
       },
       lane,
     ),
   ).toBe(false);
   m_src_package_validation_mjs_expect(
     m_src_package_validation_mjs_packageSmoke2Targets({
-      format: "deb",
-      distribution: "debian",
+      format: "rpm",
+      distribution: "epel10",
     }),
-  ).toEqual(["debian-bookworm"]);
+  ).toEqual(["centos-stream-10"]);
   m_src_package_validation_mjs_expect(
     m_src_package_validation_mjs_packageSmoke2Complete({}, lane),
   ).toBe(false);
@@ -87,8 +80,8 @@ m_src_package_validation_mjs_test(
   "package checkpoint reuse requires an identified, provenance-linked candidate",
   () => {
     const lane = {
-      format: "deb",
-      distribution: "debian",
+      format: "rpm",
+      distribution: "epel10",
       sourceCommit: "abc123",
       builderImage: "builder@sha256:abc",
     };
@@ -109,14 +102,14 @@ m_src_package_validation_mjs_test(
         ),
         distributions: [
           {
-            id: "debian-bookworm",
+            id: "centos-stream-10",
             package_core: {
               status: "passed",
             },
           },
         ],
       },
-      smoke2: [m_src_package_validation_mjs_passed("debian-bookworm")],
+      smoke2: [m_src_package_validation_mjs_passed("centos-stream-10")],
     };
     m_src_package_validation_mjs_expect(
       m_src_package_validation_mjs_packageCheckpointInputsMatch(checkpoint, lane),
@@ -266,7 +259,7 @@ m_src_package_validation_mjs_test("smoke-2 records can resume with only incomple
       [first],
       [m_src_package_validation_mjs_passed("rocky-10")],
     ).map(({ target_os }) => target_os),
-  ).toEqual(["centos-stream-10", "rocky-10"]);
+  ).toEqual(["centos-stream-10"]);
   m_src_package_validation_mjs_expect(
     m_src_package_validation_mjs_packageSmoke2Passed(null, "centos-stream-10"),
   ).toBe(false);

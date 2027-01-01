@@ -50,7 +50,7 @@ test("combines publication records into catalog outputs", async () => {
   expect(result.stable).toBe(stable);
   expect(result.previews).toEqual([preview]);
   expect(result.packages).toEqual([stable]);
-  expect(result.images).toHaveLength(2);
+  expect(result).not.toHaveProperty("images");
 });
 
 test("selects rootless stable and preview records", async () => {
@@ -71,7 +71,7 @@ test("selects rootless stable and preview records", async () => {
       readJson: noFiles,
       readdir: noFiles,
     }),
-  ).resolves.toMatchObject({ stable, previews: [], packages: [stable], images: [stable] });
+  ).resolves.toMatchObject({ stable, previews: [], packages: [stable] });
   await expect(
     buildCatalogLists({
       root: "",
@@ -80,7 +80,7 @@ test("selects rootless stable and preview records", async () => {
       readJson: noFiles,
       readdir: noFiles,
     }),
-  ).resolves.toMatchObject({ stable: null, previews: [preview], packages: [], images: [] });
+  ).resolves.toMatchObject({ stable: null, previews: [preview], packages: [] });
   await expect(
     buildCatalogLists({
       root: "",
@@ -89,7 +89,7 @@ test("selects rootless stable and preview records", async () => {
       readJson: noFiles,
       readdir: noFiles,
     }),
-  ).resolves.toEqual({ stable: null, previews: [], packages: [], images: [] });
+  ).resolves.toEqual({ stable: null, previews: [], packages: [] });
 });
 
 test("handles prior catalogs without package or image arrays", async () => {
@@ -101,5 +101,5 @@ test("handles prior catalogs without package or image arrays", async () => {
       readJson: async () => null,
       readdir: async () => [],
     }),
-  ).resolves.toEqual({ stable: null, previews: [], packages: [], images: [] });
+  ).resolves.toEqual({ stable: null, previews: [], packages: [] });
 });

@@ -23,16 +23,6 @@ export default function createLaneExecution({
     log: runtime.log,
     notifyFailure: runtime.notifyFailure,
   });
-  const reserveBuildWorker = ({ lane, signal = runtime.signal }) =>
-    services.reserveBuildWorker({
-      lane: typeof lane === "string" ? lane : lane.id,
-      workers: dependencies.buildWorkers,
-      request: dependencies.buildWorkerRequest,
-      acquireLease: dependencies.acquireKubernetesLease,
-      createReservationId: dependencies.createReservationId,
-      conductorLease: dependencies.conductorLease,
-      signal,
-    });
   const paths = services.createPackagePaths(services.env);
   const packageBuildCheckpoints = (lane) =>
     createPackageWorkflowCheckpoints({
@@ -64,18 +54,7 @@ export default function createLaneExecution({
     writeFile: services.writeFile,
     log: runtime.log,
     packageRepositoryUrl: paths.packageRepositoryUrl,
-    env: services.env,
-    mkdir: services.mkdir,
-    exists: services.exists,
-    runInteractive: services.runInteractive,
-    rm: services.rm,
-    dryRun: options.dryRun,
-    skipPublication: options.config.skipPublication,
-    baseImages: resolvedInputs.baseImages,
-    baseImageDigests: resolvedInputs.baseImageDigests,
     writePackage: services.writePackageProvenance,
-    writeImage: services.writeImageProvenance,
-    writeImageFailure: services.writeImageFailureProvenance,
   });
   const schedule = createQueue();
   const buildLocalPackage = async (lane, fields, pendingBuild) => {
@@ -86,8 +65,6 @@ export default function createLaneExecution({
       lane,
       fields,
       sourceRoot: services.repoRoot,
-      nodeRuntimeImage: resolvedInputs.packageNodeRuntimeImage,
-      nodeRuntimeDigest: resolvedInputs.packageNodeRuntimeDigest,
       pendingBuild,
       createBuildContext: (input) => services.createPackageBuildContext({ ...services, ...input }),
       dispatch,
@@ -116,7 +93,6 @@ export default function createLaneExecution({
     ...services,
     ...provenance,
     ...publication,
-    reserveBuildWorker,
     stageCheckpoints,
     saveStageCheckpoint,
     publishedPackage,

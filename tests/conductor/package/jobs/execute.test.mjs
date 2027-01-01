@@ -42,9 +42,9 @@ test("checks the writer and file bytes before exporting", async () => {
   });
   expect(o.rename).toHaveBeenLastCalledWith("/work/456/package-123-1/output/packages", "/export");
 });
-test("allows DEB paths but rejects unrelated output", async () => {
+test("rejects retired lanes before export", async () => {
   const o = input({ lane: { id: "debian-stable", distribution: "debian", format: "deb" } });
-  await expect(execute(o)).rejects.toThrow("unexpected package path");
+  await expect(execute(o)).rejects.toThrow();
 });
 test("rejects late markers, links and altered packages", async () => {
   for (const mutate of [
@@ -85,4 +85,10 @@ test("blocks exchange creation and rejects a changed mount before export", async
   await expect(execute(late)).rejects.toThrow("Gluster mount");
   expect(late.rename).toHaveBeenCalledTimes(1);
   expect(late.rm).not.toHaveBeenCalled();
+});
+
+test("guards exchange creation without a storage override", async () => {
+  const options = input({ verifyStorage: undefined });
+  await expect(execute(options)).rejects.toThrow(/Gluster|GLUSTER_EXPECTED_SOURCE/);
+  expect(options.mkdir).not.toHaveBeenCalled();
 });

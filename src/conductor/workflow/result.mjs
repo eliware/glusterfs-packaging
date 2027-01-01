@@ -3,7 +3,7 @@ export default function createPackageBuildResult({ environment, builderImage, so
     package_format: environment.PACKAGE_FORMAT,
     channel: environment.CHANNEL,
     distribution: environment.TARGET_OS,
-    suite: environment.DEB_SUITE || "",
+    suite: "",
     source_ref: environment.SOURCE_REF,
     source_commit: sourceCommit,
     version: environment.GLUSTER_VERSION,

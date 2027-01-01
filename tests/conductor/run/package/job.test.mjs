@@ -63,18 +63,6 @@ test("rejects invalid source, request, output, and package metadata before promo
   await expect(runPackageJob(createInput({ env: () => "bad" }))).rejects.toThrow(
     "CONDUCTOR_SOURCE_REVISION must be a full commit SHA",
   );
-  await expect(runPackageJob(createInput({ nodeRuntimeDigest: "latest" }))).rejects.toThrow(
-    "Node runtime must resolve to a SHA256 digest",
-  );
-  await expect(runPackageJob(createInput({ nodeRuntimeDigest: undefined }))).rejects.toThrow(
-    "Node runtime must resolve to a SHA256 digest",
-  );
-  await expect(
-    runPackageJob(createInput({ nodeRuntimeImage: "docker.io/node:26" })),
-  ).rejects.toThrow("approved GHCR image");
-  await expect(runPackageJob(createInput({ nodeRuntimeImage: undefined }))).rejects.toThrow(
-    "approved GHCR image",
-  );
   await expect(runPackageJob(createInput({ createRequestId: () => "uuid" }))).rejects.toThrow(
     "request ID must be decimal",
   );
@@ -115,73 +103,6 @@ test("rejects invalid source, request, output, and package metadata before promo
   await expect(runPackageJob(missingMetadata)).rejects.toThrow("no RPM repository metadata");
 });
 
-test("requires DEB packages and repository indexes", async () => {
-  const debLane = {
-    ...lane,
-    id: "debian-stable",
-    format: "deb",
-    distribution: "debian",
-    suite: "bookworm",
-    packageVersion: "12.0-1",
-  };
-  const debBuilder = `ghcr.io/eliware/glusterfs-debian-bookworm-package-builder@sha256:${"d".repeat(64)}`;
-  const noDeb = createInput({
-    lane: debLane,
-    env: (name, fallback) =>
-      name === "DEBIAN_BUILDER_IMAGE"
-        ? debBuilder
-        : name === "CONDUCTOR_SOURCE_REVISION"
-          ? "c".repeat(40)
-          : fallback,
-  });
-  await expect(runPackageJob(noDeb)).rejects.toThrow("has no .deb package");
-  const debEntries = jest.fn(async (directory) =>
-    directory.endsWith("binary-amd64")
-      ? [entry("Packages.gz")]
-      : directory.endsWith("main")
-        ? [entry("binary-amd64")]
-        : directory.endsWith("stable")
-          ? [entry("main")]
-          : directory.endsWith("dists")
-            ? [entry("stable")]
-            : [entry("glusterfs_12.0_amd64.deb"), entry("dists")],
-  );
-  const validDeb = createInput({
-    lane: debLane,
-    env: (name, fallback) =>
-      name === "DEBIAN_BUILDER_IMAGE"
-        ? debBuilder
-        : name === "CONDUCTOR_SOURCE_REVISION"
-          ? "c".repeat(40)
-          : fallback,
-    readdir: debEntries,
-  });
-  await expect(runPackageJob(validDeb)).resolves.toMatchObject({
-    build: { provider: "kubernetes" },
-  });
-  const noIndex = createInput({
-    lane: debLane,
-    env: (name, fallback) =>
-      name === "DEBIAN_BUILDER_IMAGE"
-        ? debBuilder
-        : name === "CONDUCTOR_SOURCE_REVISION"
-          ? "c".repeat(40)
-          : fallback,
-    readdir: jest.fn(async (directory) =>
-      directory.endsWith("binary-amd64")
-        ? []
-        : directory.endsWith("main")
-          ? [entry("binary-amd64")]
-          : directory.endsWith("stable")
-            ? [entry("main")]
-            : directory.endsWith("dists")
-              ? [entry("stable")]
-              : [entry("glusterfs_12.0_amd64.deb"), entry("dists")],
-    ),
-  });
-  await expect(runPackageJob(noIndex)).rejects.toThrow("has no DEB repository index");
-});
-
 test("retains uncertain attempts without touching shared workers", async () => {
   const input = createInput({
     dispatch: async () => {
@@ -201,3 +122,25 @@ test("rejects a foreign release before candidate promotion", async () => {
   expect(input.runSmokePackage).not.toHaveBeenCalled();
   expect(input.recordSmokePassed).not.toHaveBeenCalled();
 });
+
+test("rejects a missing source before a Job can write", async () => {
+  const input = createInput({ verifyStorage: undefined });
+  await expect(runPackageJob(input)).rejects.toThrow(/Gluster|GLUSTER_EXPECTED_SOURCE/);
+  expect(input.mkdir).not.toHaveBeenCalled();
+});
+test.each([true, false])(
+  "retains the candidate after smoke failure with terminal status %s",
+  async (terminalSmokeFailure) => {
+    const error = Object.assign(new Error("smoke failed"), { terminalSmokeFailure });
+    const recordFailedBuild = jest.fn();
+    const input = createInput({
+      recordFailedBuild,
+      runSmokePackage: jest.fn().mockRejectedValue(error),
+    });
+    input.exists.mockImplementation(
+      async (file) => file === input.fields.candidate_dir && input.rename.mock.calls.length > 0,
+    );
+    await expect(runPackageJob(input)).rejects.toThrow("smoke failed");
+    expect(recordFailedBuild).toHaveBeenCalledTimes(terminalSmokeFailure ? 1 : 0);
+  },
+);

@@ -1,35 +1,11 @@
-import createLifecycleImageStage from "./image-stage.mjs";
-const { getCandidateDigest, getExpectedImageLabels, stageCandidateImage } =
-  createLifecycleImageStage();
-export default async function prepare({
-  smokeStage,
-  environment,
-  stage,
-  image,
-  repoDir,
-  requestId,
-  candidateDir,
-  make,
-  copy,
-}) {
-  const expectedLabels = getExpectedImageLabels(smokeStage, environment);
-  const staged = await stageCandidateImage({
-    stage,
-    image,
-    repoDir,
-    requestId,
-    environment,
-    expectedLabels,
-  });
-  const pinned = typeof staged === "string" ? staged : staged.reference;
-  const actualLabels = typeof staged === "string" ? undefined : staged.labels;
+import { createHash } from "node:crypto";
+import listFiles from "../../../candidate-readiness/files.mjs";
+export default async function prepare({ environment, stage, repoDir, candidateDir, make, copy }) {
+  const pinned = await stage({ environment, repoDir });
   await make(candidateDir, { recursive: true });
-  if (repoDir) await copy(repoDir, candidateDir, { recursive: true });
-  const candidateDigest = await getCandidateDigest({
-    repoDir,
-    candidateDir,
-    pinned,
-    stage: smokeStage,
-  });
-  return { pinned, actualLabels, expectedLabels, candidateDigest };
+  await copy(repoDir, candidateDir, { recursive: true });
+  const digest = createHash("sha256")
+    .update(JSON.stringify(await listFiles(candidateDir)))
+    .digest("hex");
+  return { pinned, candidateDigest: "sha256:" + digest };
 }

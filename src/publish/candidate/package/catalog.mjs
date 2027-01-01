@@ -26,6 +26,8 @@ export default async function publishPackageCatalog({
     path.join(publishRoot, "metadata/catalog.json.next"),
     "--publish-root",
     publishRoot,
+    "--generation",
+    generation,
     "--package-only",
     "1",
     "--package-format",

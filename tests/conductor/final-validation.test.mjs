@@ -1,5 +1,4 @@
-import history from "../../test-fixtures/image-history.mjs";
-const stable = history("debian", "debian-stable");
+const stable = { catalog: { packages: [] }, lane: { id: "epel10-stable" } };
 import { test, expect, jest } from "@jest/globals";
 import validatePublishedArtifacts from "../../src/conductor/final-validation.mjs";
 
@@ -14,7 +13,7 @@ const dependencies = (overrides = {}) => ({
   exists: jest.fn(async () => true),
   readMetadata: jest.fn(async (file) => {
     if (file.endsWith("catalog.json")) return stable.catalog;
-    if (file.endsWith(stable.checkpoint.provenance)) return { record: stable.proof };
+
     return { schema: 1, record: { run_id: "run-1" }, files: [], checksums_sha256: {} };
   }),
   assertMetadataDocument: jest.fn((document, label, required) => {
@@ -30,20 +29,14 @@ const dependencies = (overrides = {}) => ({
   ...overrides,
 });
 
-const imageResult = (digest = `sha256:${"a".repeat(64)}`) => ({
-  digest,
-  image: "ghcr.io/eliware/debian-gluster:11.2",
-  container_validation: validation(),
-});
-
-test("validates published package and image artifacts", async () => {
+test("validates published package artifacts", async () => {
   const deps = dependencies();
   const lane = {
     ...stable.lane,
     version: "11.2",
     sourceCommit: "source-sha",
-    format: "deb",
-    distribution: "debian",
+    format: "rpm",
+    distribution: "epel10",
   };
   const log = jest.fn();
 
@@ -52,9 +45,8 @@ test("validates published package and image artifacts", async () => {
       {
         status: "fulfilled",
         value: {
-          package: { provenance: "debian/provenance.json" },
+          package: { provenance: "epel10/provenance.json" },
           smoke: validation(),
-          images: { debian: stable.checkpoint },
         },
       },
     ],
@@ -65,10 +57,10 @@ test("validates published package and image artifacts", async () => {
     dependencies: deps,
   });
 
-  expect(deps.exists).toHaveBeenCalledWith(expect.stringMatching(/package.+dists.+Release/));
+  expect(deps.exists).toHaveBeenCalledWith(expect.stringMatching(/package.+repomd/));
   expect(deps.findReleaseConsistencyIssues).toHaveBeenCalledWith({
     checkpoints: {
-      "debian-stable": expect.objectContaining({ package: expect.any(Object) }),
+      "epel10-stable": expect.objectContaining({ package: expect.any(Object) }),
     },
     catalog: stable.catalog,
   });
@@ -77,7 +69,7 @@ test("validates published package and image artifacts", async () => {
 
 test("collects package, lane, and image publication failures", async () => {
   const deps = dependencies({
-    exists: jest.fn(async (file) => !file.endsWith("repomd.xml")),
+    exists: jest.fn(async (file) => !file.includes("rpm-stable")),
     findReleaseConsistencyIssues: jest.fn(() => ["catalog consistency issue"]),
     readMetadata: jest.fn(async (file) => {
       if (file.endsWith("catalog.json"))
@@ -96,34 +88,16 @@ test("collects package, lane, and image publication failures", async () => {
   });
   const lanes = [
     { id: "rpm-stable", format: "rpm", distribution: "centos" },
-    { id: "deb-stable", format: "deb", distribution: "debian" },
-    { id: "unavailable", format: "deb", distribution: "ubuntu" },
-    { id: "failed-message", format: "deb", distribution: "ubuntu" },
+    { id: "deb-stable", format: "rpm", distribution: "epel10" },
+    { id: "unavailable", format: "rpm", distribution: "ubuntu" },
+    { id: "failed-message", format: "rpm", distribution: "ubuntu" },
   ];
-  const rpmImages = {
-    "centos-stream": { result: imageResult() },
-    rocky: { result: imageResult() },
-    alma: { result: imageResult() },
-    oracle: { provenance: "oracle.json", result: imageResult() },
-  };
   const results = [
     {
       status: "fulfilled",
       value: {
         package: { provenance: "package.json" },
         smoke: validation(true),
-        image_failures: [
-          { distribution: "centos-stream" },
-          { distribution: "rocky", provenance: "rocky.json" },
-        ],
-        images: rpmImages,
-        image_results: [
-          {
-            distribution: "oracle",
-            ...imageResult("invalid-digest"),
-            container_validation: { invalid: true },
-          },
-        ],
       },
     },
     { status: "fulfilled", value: { smoke: validation(true), images: {} } },
@@ -144,6 +118,6 @@ test("collects package, lane, and image publication failures", async () => {
       dependencies: deps,
     }),
   ).rejects.toThrow(
-    "final publication validation failed: catalog consistency issue; rpm-stable: missing published package metadata; rpm-stable package provenance: missing run_id; rpm-stable: package provenance run_id is null; rpm-stable: rpm-stable package validation invalid; rpm-stable/centos-stream: missing image failure provenance; rpm-stable/rocky image failure provenance: provenance unreadable; rpm-stable/alma: missing image provenance; rpm-stable/alma: missing catalog image record; rpm-stable/oracle image provenance: missing run_id; rpm-stable/oracle: missing image digest; rpm-stable/oracle: rpm-stable/oracle container validation invalid; rpm-stable/oracle: missing catalog image record; deb-stable: missing package provenance link; deb-stable: deb-stable package validation invalid; deb-stable/debian: missing image provenance; deb-stable/debian: missing image digest; deb-stable/debian: Cannot read properties of undefined (reading 'container_validation'); deb-stable/debian: missing catalog image record; unavailable: lane did not complete successfully: lane did not finish; failed-message: lane did not complete successfully: [object Object]",
+    "final publication validation failed: catalog consistency issue; rpm-stable: missing published package metadata; rpm-stable package provenance: missing run_id; rpm-stable: package provenance run_id is null; rpm-stable: rpm-stable package validation invalid; deb-stable: missing package provenance link; deb-stable: deb-stable package validation invalid; unavailable: lane did not complete successfully: lane did not finish; failed-message: lane did not complete successfully: [object Object]",
   );
 });

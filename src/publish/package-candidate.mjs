@@ -50,16 +50,13 @@ export default async function publishPackageCandidate(
         publishPackageCandidate(mode, candidate, folder, { ...dependencies, prepared: true }),
     });
   }
-  const { rpmDir, debRoot, hasRpm, hasDeb, result, packageFormat } = inputs;
+  const { rpmDir, result, packageFormat } = inputs;
   await diagnostic(`start mode=${mode} candidate=${candidate} root=${candidateRoot}`);
-  await diagnostic(`inputs rpm=${hasRpm ? rpmDir : "none"} deb=${hasDeb ? debRoot : "none"}`);
+  await diagnostic(`inputs rpm=${rpmDir}`);
   const signed = await has(path.join(candidateRoot, ".packages-signed"));
   await signPackageCandidateRepositories({
     candidateRoot,
     rpmDir,
-    debRoot,
-    hasRpm,
-    hasDeb,
     signed,
     result,
     root,
@@ -68,9 +65,7 @@ export default async function publishPackageCandidate(
     executeInteractive,
     diagnostic,
   });
-  const packageRoot = hasRpm
-    ? rpmDir
-    : path.join(debRoot, result.distribution, result.suite, "amd64", result.version);
+  const packageRoot = rpmDir;
   const { validationFile, provenanceArgs } = await preparePackageCandidate({
     candidateRoot,
     packageRoot,
@@ -95,7 +90,7 @@ export default async function publishPackageCandidate(
   await diagnostic(`publishing candidate to repository mode=${mode}`);
   await executeInteractive(
     "node",
-    [path.join(root, "bin/publish-candidate.mjs"), mode, candidate, hasRpm ? rpmDir : "-"],
+    [path.join(root, "bin/publish-candidate.mjs"), mode, candidate, rpmDir],
     {
       env: publicationEnvironment({
         environment,
@@ -106,9 +101,6 @@ export default async function publishPackageCandidate(
         result,
         packageFormat,
         validationFile,
-        hasRpm,
-        hasDeb,
-        debRoot,
       }),
     },
   );

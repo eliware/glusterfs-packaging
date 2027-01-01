@@ -1,7 +1,7 @@
 import { test, expect, jest } from "@jest/globals";
 import executeRunWorkflow from "../../src/conductor/execute-run-workflow.mjs";
 
-test("runs state, publication checks, catalog actions, and completion in order", async () => {
+test("runs state, publication checks, and completion in order", async () => {
   const calls = [];
   const results = ["result"];
   const laneExecution = {
@@ -16,15 +16,11 @@ test("runs state, publication checks, catalog actions, and completion in order",
       calls.push("state");
       return { results, next: "next" };
     }),
-    validatePublication: jest.fn(
-      async ({ rebuildCatalog, reconcileCatalog, validateFinalPublication }) => {
-        calls.push("publication");
-        await rebuildCatalog();
-        await reconcileCatalog();
-        await validateFinalPublication();
-        return true;
-      },
-    ),
+    validatePublication: jest.fn(async ({ validateFinalPublication }) => {
+      calls.push("publication");
+      await validateFinalPublication();
+      return true;
+    }),
     complete: jest.fn(async (input) => {
       calls.push("complete");
       expect(input.publicationValidationFailed).toBe(true);
@@ -68,16 +64,7 @@ test("runs state, publication checks, catalog actions, and completion in order",
   await expect(
     executeRunWorkflow({ options, runContext, resolvedInputs, laneExecution, runtime, services }),
   ).resolves.toEqual({ completedSuccessfully: true, publicationReady: false, results });
-  expect(calls).toEqual([
-    "queue",
-    "state",
-    "publication",
-    "rebuild",
-    "catalog rebuilt from publication records",
-    "reconcile",
-    "validate:result",
-    "complete",
-  ]);
+  expect(calls).toEqual(["queue", "state", "publication", "validate:result", "complete"]);
   expect(services.writeState).toHaveBeenCalledWith(
     expect.objectContaining({ lanes: ["lane"], stateFile: "state", dryRun: false }),
   );

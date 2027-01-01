@@ -1,8 +1,8 @@
 import { expect, test } from "@jest/globals";
 import { args } from "../../../../test-fixtures/package-job.mjs";
 import manifest from "../../../../src/conductor/package/jobs/manifest.mjs";
-test("mounts a single lane and fresh attempt on tmpfs for all six lanes", () => {
-  for (const distribution of ["debian", "epel10", "ubuntu"])
+test("mounts a single lane and fresh attempt on tmpfs for both RPM lanes", () => {
+  for (const distribution of ["epel10"])
     for (const channel of ["stable", "rolling"]) {
       const id = distribution + "-" + channel;
       const job = manifest({

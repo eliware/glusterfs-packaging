@@ -2,12 +2,7 @@ import path from "node:path";
 
 export default async function readDirectoryMetadata(directory, readMetadata, log) {
   const metadata = {};
-  for (const name of [
-    "validation.json",
-    "container-validation.json",
-    "metadata.json",
-    "provenance.json",
-  ]) {
+  for (const name of ["validation.json", "metadata.json", "provenance.json"]) {
     try {
       metadata[name.replace(".json", "")] = await readMetadata(path.join(directory, name));
     } catch (error) {

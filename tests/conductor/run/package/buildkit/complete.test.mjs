@@ -24,6 +24,7 @@ const createInput = (overrides = {}) => {
       packageVersion: "12.0-1",
       distribution: "epel10",
     },
+    job: { job_uid: "job", pod_uid: "pod", run_id: "44", bundle_sha256: "a".repeat(64) },
     fields: { candidate_dir: "/tmp/candidate", conductor_run_id: "44" },
     output: "/tmp/build",
     files: [outputFile],

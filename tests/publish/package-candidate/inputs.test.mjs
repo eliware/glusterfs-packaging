@@ -14,7 +14,6 @@ test("discovers package directories and loads candidate result data", async () =
     }),
   ).resolves.toMatchObject({
     hasRpm: true,
-    hasDeb: false,
     packageFormat: "rpm",
     result: { version: "27.0.0" },
   });
@@ -27,10 +26,10 @@ test("uses format defaults when result data is absent and rejects empty candidat
       mode: "preview",
       candidate: "v1",
       candidateRoot: "/candidate",
-      has: async (dir) => dir.endsWith("/deb"),
+      has: async (dir) => dir.endsWith("/rpm"),
       read: async () => "bad",
     }),
-  ).resolves.toMatchObject({ packageFormat: "deb", result: {} });
+  ).resolves.toMatchObject({ packageFormat: "rpm", result: {} });
   await expect(
     loadPackageCandidateInputs({
       mode: "stable",
@@ -55,11 +54,10 @@ test("rejects mixed layouts", async () => {
     candidate: "one",
     candidateRoot: "/repo",
     read: async () => "{}",
-    has: async (path) => path.endsWith("/rpm") || path.endsWith("/deb"),
+    has: async (path) => path.endsWith("/rpm") || path.endsWith("/rpm"),
   };
   await expect(loadPackageCandidateInputs(options)).resolves.toMatchObject({
     hasRpm: true,
-    hasDeb: true,
   });
   await expect(loadPackageCandidateInputs({ ...options, has: async () => true })).rejects.toThrow(
     "Ambiguous",

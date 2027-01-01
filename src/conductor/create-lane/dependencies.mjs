@@ -1,15 +1,12 @@
 export default function createLaneDependencies({
   dependencies,
-  buildWorkers,
   buildWorkerRequest,
   conductorLease,
 }) {
   return {
-    buildWorkers,
     buildWorkerRequest,
     acquireKubernetesLease: dependencies.acquireKubernetesLease,
     createReservationId: dependencies.createReservationId,
-    reserveBuildWorker: dependencies.reserveBuildWorker,
     createRequestId: dependencies.createRequestId,
     conductorLease,
     atomicWrite: dependencies.atomicWrite,

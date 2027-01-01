@@ -20,7 +20,7 @@ export default function createConductorConfig({ cliArgs, cliNoRebuild, cliSkipPu
     lockDir: path.join(stateRoot, "lock"),
     noRebuild: cliNoRebuild || env("CONDUCTOR_NO_REBUILD", "0") === "1",
     skipPublication: cliSkipPublication || env("CONDUCTOR_NO_PUBLISH", "0") === "1",
-    stateFile: env("CONDUCTOR_STATE_FILE", path.join(stateRoot, "conductor-state.json")),
+    stateFile: env("CONDUCTOR_STATE_FILE", path.join(stateRoot, "rpm-conductor-state.json")),
     stateRoot,
     workspaceRoot,
     logRoot,

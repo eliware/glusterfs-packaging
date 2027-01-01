@@ -1,6 +1,6 @@
 import createCheckpointMatchers from "./checkpoints.mjs";
 import resolveUpstreamInputs from "./upstream.mjs";
-import resolveRunBaseImages from "./base-images.mjs";
+
 import selectRunLanes from "./lanes.mjs";
 import assignLaneBuilders from "./builders.mjs";
 
@@ -10,18 +10,11 @@ export default async function resolveConductorRunInputs({
   retryUpstream,
   run,
   checkGitHubRateLimit,
-  checkDockerHubPreflight,
-  resolveBaseImageDigests,
-  dockerAuthFile,
-  isDockerHubReference,
-  defaultBaseImages,
-  assertFloatingBaseImageReferences,
   previous,
   dateStamp,
   buildLanes,
   force,
   packageCheckpointInputsMatch,
-  isImageCheckpointValid,
 }) {
   const { stableTag, sourceCommit, rollingCommit } = await resolveUpstreamInputs({
     retryUpstream,
@@ -29,19 +22,8 @@ export default async function resolveConductorRunInputs({
     checkGitHubRateLimit,
     log,
   });
-  const images = await resolveRunBaseImages({
-    env,
-    log,
-    defaultBaseImages,
-    assertFloatingBaseImageReferences,
-    checkDockerHubPreflight,
-    resolveBaseImageDigests,
-    run,
-    retryUpstream,
-    dockerAuthFile,
-    isDockerHubReference,
-  });
-  const { baseImages, baseImageDigests } = images;
+  const baseImages = {},
+    baseImageDigests = {};
   const inputs = {
     stableTag,
     sourceCommit,
@@ -63,22 +45,23 @@ export default async function resolveConductorRunInputs({
     }),
     env,
   );
+  baseImages.centos = lanes[0].builderImage.split("@")[0];
+  baseImageDigests.centos = lanes[0].builderImage.split("@")[1];
   const baseImageReference = (lane) => baseImages[lane.baseKey];
   const baseDigest = (lane) => baseImageDigests[lane.baseKey];
-  const { packageInputsMatch, imageInputsMatch } = createCheckpointMatchers({
+  const { packageInputsMatch } = createCheckpointMatchers({
     force,
     packageCheckpointInputsMatch,
-    isImageCheckpointValid,
     baseImages,
     baseImageDigests,
   });
   return {
     inputs,
     lanes,
-    ...images,
+    baseImages,
+    baseImageDigests,
     baseImageReference,
     baseDigest,
     packageInputsMatch,
-    imageInputsMatch,
   };
 }

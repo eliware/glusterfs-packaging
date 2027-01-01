@@ -92,17 +92,6 @@ test("signs RPM candidates and refreshes their manifest", async () => {
   expect(writeFile).toHaveBeenLastCalledWith(path.join("/candidate", ".packages-signed"), "rpm\n");
 });
 
-test("signs Debian candidates with the APT key", async () => {
-  settings.APT_SIGNING_KEY = "apt-key";
-  await signCandidate({ ...candidate, format: "deb", packageDir: "/candidate/deb/version" });
-  expect(run).toHaveBeenCalledWith("gpg", ["--armor", "--export", "apt-key"], { capture: true });
-  expect(interactive).toHaveBeenCalledWith(
-    "node",
-    [path.join("/repo", "bin/sign-apt-repositories.mjs"), path.join("/candidate", "deb")],
-    expect.any(Object),
-  );
-});
-
 test("skips signed candidates and rejects missing keys or unsupported formats", async () => {
   exists.mockResolvedValue(true);
   await expect(signCandidate(candidate)).resolves.toBe(false);
@@ -120,12 +109,6 @@ test("skips signed candidates and rejects missing keys or unsupported formats", 
 
 test("signs flat build exports in place", async () => {
   run.mockResolvedValue({ stdout: "Signature test: OK" });
-  for (const format of ["deb", "rpm"])
-    await signCandidate({ ...candidate, format, packageDir: "/candidate" });
-  expect(run).toHaveBeenCalledWith(
-    "gpg",
-    expect.arrayContaining(["/candidate/dists/stable/InRelease"]),
-    expect.any(Object),
-  );
+  await signCandidate({ ...candidate, packageDir: "/candidate" });
   expect(interactive).toHaveBeenCalledWith("createrepo_c", ["--update", "/candidate"]);
 });

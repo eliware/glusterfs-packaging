@@ -3,7 +3,7 @@ import storage from "./storage.mjs";
 function check(fs, validate, env, initial) {
   const { LANE, GLUSTER_RUN_ID, REQUEST_ID, ATTEMPT, JOB_UID, POD_UID, IDENTITY } = env;
   if (
-    !/^(epel10|debian|ubuntu)-(stable|rolling)$/.test(LANE) ||
+    !/^epel10-(stable|rolling)$/.test(LANE) ||
     !/^\d+$/.test(GLUSTER_RUN_ID) ||
     !/^\d+$/.test(REQUEST_ID) ||
     !/^[1-9][0-9]*$/.test(ATTEMPT) ||

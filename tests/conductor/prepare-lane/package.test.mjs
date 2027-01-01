@@ -59,34 +59,29 @@ test("prepares lane output from a published package checkpoint", async () => {
   expect(buildLocalPackage).not.toHaveBeenCalled();
 });
 
-test("resumes a valid pending package", async () => {
+test("rejects pending packages without signed build records", async () => {
   const pending = {
     status: "smoke2-passed",
     source_commit: lane.sourceCommit,
-    candidate_run_id: "run0",
-    candidate_dir: path.join("/work", "run0", lane.id),
-    validation: { ok: true },
+    candidate_run_id: "123",
+    candidate_dir: path.join("/work", "123", lane.id),
   };
-  const result = await prepareLanePackage(
-    setup({ previousCheckpoint: { package_candidate: pending }, exists: async () => true }),
-  );
-  expect(result).toMatchObject({
-    candidate: path.join("/work", "run0", lane.id),
-    result: { build_log: "/private/build.log" },
-    validationFile: path.join("/work", "run0", lane.id, "validation.json"),
-    smoke: { ok: true },
-  });
+  await expect(
+    prepareLanePackage(
+      setup({ previousCheckpoint: { package_candidate: pending }, exists: async () => true }),
+    ),
+  ).rejects.toThrow("Missing Kubernetes package proof");
 });
-
 test("resumes a candidate after Smoke-1 passed", async () => {
   const proof = {
-    provider: "buildkit",
+    provider: "kubernetes",
     packaging_commit: "c".repeat(40),
     source_commit: lane.sourceCommit,
     lane: lane.id,
     request_id: "123",
     attempt: 1,
     inputs: {
+      job: { run_id: "100" },
       source_ref: lane.sourceRef,
       distribution: lane.distribution,
       package_version: lane.packageVersion,
@@ -103,9 +98,9 @@ test("resumes a candidate after Smoke-1 passed", async () => {
     attempt: 1,
     status: "smoke1-passed",
     source_commit: lane.sourceCommit,
-    candidate_run_id: "run0",
-    candidate_dir: path.join("/work", "run0", lane.id),
-    validation: { run_id: "run0" },
+    candidate_run_id: "100",
+    candidate_dir: path.join("/work", "100", lane.id),
+    validation: { run_id: "100" },
     build: result,
   };
   const verifyBuildProof = jest.fn(async () => true);
@@ -121,85 +116,13 @@ test("resumes a candidate after Smoke-1 passed", async () => {
       }),
     ),
   ).resolves.toMatchObject({
-    candidate: path.join("/work", "run0", lane.id),
-    smoke: { run_id: "run0" },
+    candidate: path.join("/work", "100", lane.id),
+    smoke: { run_id: "100" },
   });
   expect(verifyBuildProof).toHaveBeenCalledWith({
-    candidateDir: path.join("/work", "run0", lane.id),
+    candidateDir: path.join("/work", "100", lane.id),
     run: expect.any(Function),
   });
-});
-
-test("resumes a pending GitHub workflow with its original request and candidate path", async () => {
-  const pending = {
-    status: "package-workflow-pending",
-    source_commit: lane.sourceCommit,
-    candidate_run_id: "run0",
-    candidate_dir: path.join("/work", "run0", lane.id),
-    workflow_request_id: "11111111-1111-4111-8111-111111111111",
-  };
-  const buildLocalPackage = jest.fn(async () => ({ validation: { status: "passed" } }));
-  const result = await prepareLanePackage(
-    setup({ previousCheckpoint: { package_candidate: pending }, buildLocalPackage }),
-  );
-  expect(buildLocalPackage).toHaveBeenCalledWith(
-    lane,
-    expect.objectContaining({
-      candidate_dir: path.join("/work", "run0", lane.id),
-      conductor_run_id: "run0",
-    }),
-    pending,
-  );
-  expect(result).toMatchObject({
-    candidate: path.join("/work", "run0", lane.id),
-    smoke: { status: "passed" },
-  });
-});
-
-test("resumes legacy pending package state without carrying its old request identifier", async () => {
-  const pending = {
-    status: "package-workflow-pending",
-    source_commit: lane.sourceCommit,
-    candidate_run_id: "run0",
-    candidate_dir: path.join("/work", "run0", lane.id),
-  };
-  const log = jest.fn();
-  await prepareLanePackage(
-    setup({
-      previousCheckpoint: { package_candidate: pending },
-      buildLocalPackage: async () => ({ validation: { status: "passed" } }),
-      log,
-    }),
-  );
-  expect(log).toHaveBeenCalledWith(`${lane.id}: package build resumed`, "request=new");
-});
-
-test("rejects incompatible workflow state and missing resumed Smoke-1 evidence", async () => {
-  const incompatible = {
-    status: "package-workflow-pending",
-    source_commit: lane.sourceCommit,
-    candidate_run_id: "run0",
-    candidate_dir: "/work/elsewhere",
-  };
-  await expect(
-    prepareLanePackage(setup({ previousCheckpoint: { package_candidate: incompatible } })),
-  ).rejects.toThrow("pending package workflow state is incompatible");
-
-  const pending = {
-    status: "package-workflow-pending",
-    source_commit: lane.sourceCommit,
-    candidate_run_id: "run0",
-    candidate_dir: path.join("/work", "run0", lane.id),
-    workflow_request_id: "11111111-1111-4111-8111-111111111111",
-  };
-  await expect(
-    prepareLanePackage(
-      setup({
-        previousCheckpoint: { package_candidate: pending },
-        buildLocalPackage: async () => ({}),
-      }),
-    ),
-  ).rejects.toThrow("no Smoke-1 result");
 });
 
 test("rejects a pending candidate with an invalid run identifier", async () => {

@@ -1,6 +1,6 @@
 import createValidationDependencies from "./final-validation/dependencies.mjs";
 import validatePackage from "./final-validation/package.mjs";
-import validateImages from "./final-validation/image.mjs";
+
 import createMetadataCheck from "./final-validation/metadata.mjs";
 import validatePublicationCatalog from "./final-validation/catalog.mjs";
 export default async function validatePublishedArtifacts(input) {
@@ -14,7 +14,7 @@ export default async function validatePublishedArtifacts(input) {
     findReleaseConsistencyIssues: findConsistencyIssues,
     publicationFile: resolvePublicationFile,
   } = services;
-  const { catalog, failures, laneFailures } = await validatePublicationCatalog({
+  const { failures, laneFailures } = await validatePublicationCatalog({
     results,
     lanes,
     publicationRoot,
@@ -39,17 +39,6 @@ export default async function validatePublishedArtifacts(input) {
       checkMetadata,
       checkMetadataDocument,
       checkValidationRecord,
-      failures,
-    });
-    await validateImages({
-      lane,
-      value,
-      publicationRoot,
-      resolvePublicationFile,
-      checkMetadata,
-      checkMetadataDocument,
-      checkValidationRecord,
-      catalog,
       failures,
     });
   }

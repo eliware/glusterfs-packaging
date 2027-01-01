@@ -30,7 +30,7 @@ export default async function runLifecycle(
   const candidateDir = createSmokeCandidatePath({ workspaceRoot, runId, identity });
   try {
     const request = await createLifecycleClient({ environment, read, client });
-    const { pinned, candidateDigest, expectedLabels, actualLabels } = await prepare({
+    const { pinned, candidateDigest } = await prepare({
       smokeStage,
       environment,
       stage,
@@ -67,7 +67,7 @@ export default async function runLifecycle(
       readFile: read,
       captureLogs: true,
     });
-    return finalize({ result, smokeStage, pinned, expectedLabels, actualLabels });
+    return finalize({ result });
   } finally {
     await remove(candidateDir, { recursive: true, force: true });
   }

@@ -45,7 +45,7 @@ export default async function writeCatalog(argv = process.argv, dependencies = {
     mkdir: makeDirectory,
     writeMetadata: writeMetadataFile,
   });
-  const { stable, previews, packages, images } = await makeLists({
+  const { stable, previews, packages } = await makeLists({
     root,
     channel,
     record,
@@ -64,7 +64,6 @@ export default async function writeCatalog(argv = process.argv, dependencies = {
     stable,
     previews,
     packages,
-    images,
     mkdir: makeDirectory,
     writeMetadata: writeMetadataFile,
   });

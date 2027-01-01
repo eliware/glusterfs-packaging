@@ -3,7 +3,7 @@ import signBuildProof from "../../src/sign/build-proof.mjs";
 
 const createInput = (overrides = {}) => ({
   candidateDir: "/tmp/candidate",
-  proof: { provider: "buildkit", request_id: "123" },
+  proof: { provider: "kubernetes", request_id: "123" },
   format: "rpm",
   env: jest.fn(
     (name, fallback) =>
@@ -29,22 +29,22 @@ test("writes and signs the proof with the configured key", async () => {
   );
 });
 
-test("requires a key and a BuildKit proof", async () => {
-  await expect(signBuildProof(createInput({ proof: {} }))).rejects.toThrow("BuildKit proof");
+test("requires a key and a Kubernetes proof", async () => {
+  await expect(signBuildProof(createInput({ proof: {} }))).rejects.toThrow("Kubernetes proof");
   await expect(signBuildProof(createInput({ env: (_name, fallback) => fallback }))).rejects.toThrow(
     "signing key is required",
   );
 });
 
-test("uses the DEB signing key when no provenance key is set", async () => {
+test("uses the RPM signing key when no provenance key is set", async () => {
   const input = createInput({
-    format: "deb",
-    env: jest.fn((name, fallback) => (name === "APT_SIGNING_KEY" ? "apt-key" : fallback)),
+    format: "rpm",
+    env: jest.fn((name, fallback) => (name === "RPM_SIGNING_KEY" ? "rpm-key" : fallback)),
   });
   await signBuildProof(input);
   expect(input.run).toHaveBeenCalledWith(
     "gpg",
-    expect.arrayContaining(["--local-user", "apt-key"]),
+    expect.arrayContaining(["--local-user", "rpm-key"]),
     { sensitive: true },
   );
 });

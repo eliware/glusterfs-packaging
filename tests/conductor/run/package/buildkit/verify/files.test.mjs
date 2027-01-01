@@ -13,19 +13,3 @@ test("requires RPM package and repository metadata", () => {
     "has no RPM repository metadata",
   );
 });
-
-test("requires DEB package and repository index", () => {
-  const lane = { id: "debian-stable", format: "deb" };
-  expect(() =>
-    verifyPackageFiles(lane, [
-      { name: "pool/glusterfs.deb" },
-      { name: "dists/stable/Packages.gz" },
-    ]),
-  ).not.toThrow();
-  expect(() => verifyPackageFiles(lane, [{ name: "dists/stable/Packages.gz" }])).toThrow(
-    "has no .deb package",
-  );
-  expect(() => verifyPackageFiles(lane, [{ name: "pool/glusterfs.deb" }])).toThrow(
-    "has no DEB repository index",
-  );
-});

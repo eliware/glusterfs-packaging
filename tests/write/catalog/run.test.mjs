@@ -9,8 +9,8 @@ const setup = () => {
     ["built", "2026-11-27"],
     ["package-only", "1"],
     ["package-provenance", "/package.json"],
-    ["distribution", "debian"],
-    ["suite", "bookworm"],
+    ["distribution", "epel10"],
+    ["package-format", "rpm"],
   ]);
   const captured = {};
   const readdir = jest.fn(async () => []);
@@ -43,7 +43,7 @@ test("writes a rootless package catalog and package record", async () => {
   await writeCatalog([], dependencies);
   expect(captured.record).toMatchObject({
     packageOnly: true,
-    packageFormat: "deb",
+    packageFormat: "rpm",
     suite: undefined,
   });
   expect(captured.record.record.package).toMatchObject({
@@ -56,26 +56,13 @@ test("writes a rootless package catalog and package record", async () => {
   expect(args.get("candidate")).toBe("candidate-1");
 });
 
-test("writes a rooted image catalog with validation and provenance metadata", async () => {
+test("writes a rooted RPM catalog with validation and provenance metadata", async () => {
   const { args, captured, dependencies, readdir } = setup();
   args.delete("package-only");
   args.set("publish-root", "/publish");
-  args.set("image", "ghcr.io/example/gluster:15.2.0");
-  args.set("digest", "sha256:image");
-  args.set("package-candidate", "package-1");
-  args.set("base-image", "debian:12");
-  args.set("base-image-digest", "sha256:base");
-  args.set("provenance", "/image.json");
-  args.set("validation-file", "validation.json");
-  args.set("container-validation-file", "container.json");
-  args.set("image-aliases", "latest,stable");
+  args.set("validation-file", "proof");
   await writeCatalog([], dependencies);
-  expect(captured.record.record.image).toMatchObject({
-    repository: "ghcr.io/example/gluster",
-    exact_tag: "15.2.0",
-    aliases: ["latest", "stable"],
-    base: { digest: "sha256:base", short: "base" },
-  });
+  expect(captured.record.record).not.toHaveProperty("image");
   expect(dependencies.writeMetadata).toHaveBeenCalledTimes(1);
   expect(dependencies.buildCatalogLists).toHaveBeenCalledWith(expect.objectContaining({ readdir }));
 });
@@ -84,10 +71,7 @@ test("rejects missing arguments after resolving default module dependencies", as
   await expect(writeCatalog()).rejects.toThrow();
 });
 
-test("requires immutable image metadata and package provenance", async () => {
-  const image = setup();
-  image.args.delete("package-only");
-  await expect(writeCatalog([], image.dependencies)).rejects.toThrow("immutable digest");
+test("requires package provenance", async () => {
   const packageCase = setup();
   packageCase.args.delete("package-provenance");
   await expect(writeCatalog([], packageCase.dependencies)).rejects.toThrow(

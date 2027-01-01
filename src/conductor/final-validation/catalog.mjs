@@ -8,7 +8,7 @@ export default async function validatePublicationCatalog({
   findReleaseConsistencyIssues,
 }) {
   const catalog = await readMetadata(path.join(publicationRoot, "metadata/catalog.json"), {
-    required: ["schema", "stable", "preview", "packages", "images"],
+    required: ["schema", "stable", "preview", "packages"],
   });
   const checkpoints = Object.fromEntries(
     results.flatMap((result, index) =>

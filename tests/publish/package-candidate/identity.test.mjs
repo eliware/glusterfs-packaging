@@ -2,7 +2,7 @@ import { test, expect } from "@jest/globals";
 import check from "../../../src/publish/package-candidate/identity.mjs";
 import fixture from "../../../test-fixtures/publication.mjs";
 
-for (const distribution of ["debian", "ubuntu", "epel10"])
+for (const distribution of ["epel10"])
   for (const mode of ["stable", "preview"]) {
     test("checks signed build and saved smoke identity for " + distribution + " " + mode, () => {
       const input = fixture(distribution, mode);
@@ -36,7 +36,7 @@ for (const distribution of ["debian", "ubuntu", "epel10"])
   }
 test("binds Kubernetes records to the original run across all lanes", () => {
   const job = { job_uid: "job", pod_uid: "pod", run_id: "1234", bundle_sha256: "a".repeat(64) };
-  for (const distribution of ["debian", "ubuntu", "epel10"])
+  for (const distribution of ["epel10"])
     for (const mode of ["stable", "preview"]) {
       const input = fixture(distribution, mode, job);
       expect(check(input).lane).toEqual(input.lane);

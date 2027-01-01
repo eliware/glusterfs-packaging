@@ -10,7 +10,7 @@ export default async function createPackageRecord({
   validation,
   smoke2,
 }) {
-  const directBuild = ["buildkit", "kubernetes"].includes(result.build?.provider);
+  const directBuild = result.build?.provider === "kubernetes";
   return {
     kind: "package",
     run_id: runId,

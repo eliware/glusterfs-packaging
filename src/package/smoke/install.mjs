@@ -3,7 +3,7 @@ import createSmokePaths from "./paths.mjs";
 import aggregateSmoke from "./install/aggregate.mjs";
 
 export default async function runRpmSmoke(
-  { repoDir, runtime, conductorRunId, targets, resultFile, unsignedCandidate },
+  { repoDir, runtime, conductorRunId, targets, resultFile },
   { exists, run, writeValidation, createCheck, buildLifecycle, log, logError },
 ) {
   if (!conductorRunId) throw new Error("CONDUCTOR_RUN_ID is required");
@@ -11,20 +11,13 @@ export default async function runRpmSmoke(
   const selinuxCheck = createCheck();
   if (!(await exists(repoDir))) throw new Error(`repository directory does not exist: ${repoDir}`);
   const runTarget = async (target) => {
-    target = {
-      ...target,
-      image:
-        process.env["SMOKE_IMAGE_" + target.id.toUpperCase().replaceAll("-", "_")] ||
-        (target.id === "centos-stream-10" && process.env.RPM_BUILDER_IMAGE) ||
-        target.image,
-    };
     log(`[${target.id}] starting ${target.image}`);
     try {
       const script = buildLifecycle({
+        fingerprint: "82ECA351E170E8340B53B476EDCB5E0779687D60",
         mountPath: smokeMount,
         brickPath: smokeBrick,
         selinuxCheck: selinuxCheck.script,
-        gpgCheck: unsignedCandidate ? "0" : "1",
       });
       const output = process.env.KUBERNETES_SERVICE_HOST
         ? await runLifecycle({
@@ -41,12 +34,18 @@ export default async function runRpmSmoke(
               "run",
               "--rm",
               "--network",
-              process.env.SMOKE_NETWORK || "none",
-              "--device=/dev/fuse",
+              process.env.SMOKE_NETWORK || "bridge",
               "--cap-drop=ALL",
-              "--cap-add=SYS_ADMIN",
+              "--cap-add=SYS_CHROOT",
               "--cap-add=DAC_OVERRIDE",
+              "--cap-add=CHOWN",
+              "--cap-add=FOWNER",
+              "--cap-add=SETUID",
+              "--cap-add=SETGID",
+              "--cap-add=SETFCAP",
               "--security-opt=no-new-privileges",
+              "--tmpfs",
+              "/scratch:exec",
               "--volume",
               `${repoDir}:/repo:ro`,
               target.image,

@@ -29,13 +29,7 @@ test("routes no-op runs to completed handling", async () => {
 });
 
 test("routes rate limits to deferred handling", async () => {
-  await expect(handleRunFailure(setup(new DockerHubRateLimitError("limited")))).resolves.toEqual({
-    completedNoOp: false,
-  });
-});
-
-test("routes Docker Hub outages to failure handling", async () => {
-  await expect(handleRunFailure(setup(new DockerHubUnavailableError("offline")))).resolves.toEqual({
+  await expect(handleRunFailure(setup(new GitHubRateLimitError("limited")))).resolves.toEqual({
     completedNoOp: false,
   });
 });

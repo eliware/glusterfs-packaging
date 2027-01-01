@@ -17,7 +17,7 @@ const index = {
           size: 10,
           modified: "now",
           sha256: "abc",
-          package: { format: "deb" },
+          package: { format: "rpm" },
         },
         { type: "file", href: "/readme", size: 3, modified: "now", sha256: "def" },
         { type: "directory", href: "/nested/" },
@@ -84,10 +84,9 @@ test("writes and signs a manifest from repository metadata", async () => {
       generation: "unknown",
       generated: "2026-11-27T12:30:45Z",
       artifacts: [
-        expect.objectContaining({ path: "/package.deb", package: { format: "deb" } }),
+        expect.objectContaining({ path: "/package.deb", package: { format: "rpm" } }),
         expect.objectContaining({ path: "/readme" }),
       ],
-      images: catalog.images,
     }),
     expect.objectContaining({ atomic: true }),
   );
@@ -101,7 +100,7 @@ test("writes and signs a manifest from repository metadata", async () => {
 });
 
 test("uses fallback signing settings and handles empty manifest collections", async () => {
-  settings.APT_SIGNING_KEY = "apt-key";
+  settings.RPM_SIGNING_KEY = "rpm-key";
   const emptyCatalog = {};
   readMetadata.mockImplementation(async (file) =>
     file.endsWith("catalog.json") ? emptyCatalog : {},
@@ -111,15 +110,14 @@ test("uses fallback signing settings and handles empty manifest collections", as
   expect(writeMetadata.mock.calls[0][1]).toMatchObject({
     generation: "generation-2",
     artifacts: [],
-    images: [],
   });
-  expect(executeInteractive.mock.calls[0][1]).toContain("apt-key");
+  expect(executeInteractive.mock.calls[0][1]).toContain("rpm-key");
   expect(executeInteractive.mock.calls[0][1]).not.toContain("--passphrase-file");
 });
 
 test("writes an unsigned manifest only when the unsigned mode is enabled", async () => {
   await expect(writeReleaseManifest(root, "seed", { log: jest.fn() })).rejects.toThrow(
-    "set RELEASE_MANIFEST_SIGNING_KEY, RPM_SIGNING_KEY, or APT_SIGNING_KEY",
+    "set RELEASE_MANIFEST_SIGNING_KEY, or RPM_SIGNING_KEY",
   );
   settings.RELEASE_MANIFEST_ALLOW_UNSIGNED = "1";
   const warn = jest.fn();

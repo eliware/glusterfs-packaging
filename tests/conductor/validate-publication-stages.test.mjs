@@ -17,8 +17,8 @@ test("runs all publication validation stages", async () => {
   process.exitCode = 0;
   const input = setup();
   await expect(validatePublicationStages(input)).resolves.toBe(false);
-  expect(input.rebuildCatalog).toHaveBeenCalled();
-  expect(input.reconcileCatalog).toHaveBeenCalled();
+  expect(input.rebuildCatalog).not.toHaveBeenCalled();
+  expect(input.reconcileCatalog).not.toHaveBeenCalled();
   expect(input.validateFinalPublication).toHaveBeenCalled();
 });
 
@@ -29,10 +29,10 @@ test("skips publication stages in dry runs", async () => {
   expect(input.reconcileCatalog).not.toHaveBeenCalled();
 });
 
-test("runs reconciliation when publication is skipped", async () => {
+test("skips all writes when publication is disabled", async () => {
   const input = setup({ skipPublication: true });
   await validatePublicationStages(input);
-  expect(input.reconcileCatalog).toHaveBeenCalled();
+  expect(input.reconcileCatalog).not.toHaveBeenCalled();
   expect(input.validateFinalPublication).not.toHaveBeenCalled();
 });
 
@@ -50,7 +50,7 @@ test("reports each stage failure and continues", async () => {
     },
   });
   await expect(validatePublicationStages(input)).resolves.toBe(true);
-  expect(input.notifyFailure).toHaveBeenCalledTimes(3);
+  expect(input.notifyFailure).toHaveBeenCalledTimes(1);
   expect(process.exitCode).toBe(1);
   process.exitCode = 0;
 });
@@ -59,16 +59,27 @@ test("stops later publication stages after lease loss", async () => {
   const signal = { aborted: false, reason: null };
   const input = setup({
     signal,
-    rebuildCatalog: jest.fn(async () => {
+    validateFinalPublication: jest.fn(async () => {
       signal.aborted = true;
     }),
   });
 
   await expect(validatePublicationStages(input)).rejects.toThrow("Conductor run was cancelled");
   expect(input.reconcileCatalog).not.toHaveBeenCalled();
-  expect(input.validateFinalPublication).not.toHaveBeenCalled();
-
   const stopped = setup({ signal: { aborted: true, reason: null } });
   await expect(validatePublicationStages(stopped)).rejects.toThrow("Conductor run was cancelled");
-  expect(stopped.rebuildCatalog).not.toHaveBeenCalled();
+  expect(stopped.validateFinalPublication).not.toHaveBeenCalled();
+});
+
+test("propagates Lease loss during a failed check", async () => {
+  const signal = { aborted: false, reason: new Error("lost") };
+  const options = setup({
+    signal,
+    validateFinalPublication: async () => {
+      signal.aborted = true;
+      throw new Error("failed");
+    },
+  });
+  await expect(validatePublicationStages(options)).rejects.toThrow("lost");
+  expect(options.notifyFailure).not.toHaveBeenCalled();
 });

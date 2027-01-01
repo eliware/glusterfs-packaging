@@ -23,11 +23,7 @@ import { METADATA_VERSION } from "../../metadata/version/value.mjs";
 import { default as assertValidationRecord } from "../../validation-schema/assert-record.mjs";
 import { default as markPublicationVerified } from "../../validation-schema/publication-status.mjs";
 import { default as notifyConductor } from "../../discord-notifier/notify.mjs";
-import { default as generateReleaseReport } from "../../release/report/generate.mjs";
-import { DockerHubRateLimitError } from "../../docker-hub/quota/errors.mjs";
-import { DockerHubUnavailableError } from "../../docker-hub/quota/errors.mjs";
 import { GitHubRateLimitError } from "../../github-quota.mjs";
-import { default as hasRequiredImageFailure } from "../../lane-config/required-failure.mjs";
 import { default as isoTimestamp } from "../../serialization/iso-timestamp.mjs";
 import { default as parseJson } from "../../serialization/parse-json.mjs";
 import { default as stringifyJson } from "../../serialization/stringify-json.mjs";
@@ -38,7 +34,6 @@ import writeConductorRunState from "../write/run-state.mjs";
 import createLaneExecution from "../create-lane/execution.mjs";
 import resolveRunContext from "../resolve-run/context.mjs";
 import executeRunWorkflow from "../execute-run-workflow.mjs";
-import reconcileConductorCatalog from "../reconcile-catalog.mjs";
 import completeConductorRun from "../complete/conductor-run.mjs";
 import finalizePublication from "../finalize-publication.mjs";
 import generateRepositoryIndex from "../../generate-repository-index.mjs";
@@ -54,9 +49,7 @@ import validateConductorRoots from "../validate/roots.mjs";
 import createKubernetesClient from "../kubernetes/client.mjs";
 import acquireKubernetesLease from "../kubernetes/lease.mjs";
 import acquireConductorLease from "../kubernetes/acquire-conductor-lease.mjs";
-import loadBuildWorkers from "../workers/config.mjs";
 import createBuildWorkerRequest from "../workers/request.mjs";
-import reserveBuildWorker from "../workers/reserve.mjs";
 import { createSnowflakeGenerator } from "@eliware/common";
 
 export default function createConductorDefaults() {
@@ -84,11 +77,7 @@ export default function createConductorDefaults() {
     assertValidationRecord,
     markPublicationVerified,
     notifyConductor,
-    generateReleaseReport,
-    DockerHubRateLimitError,
-    DockerHubUnavailableError,
     GitHubRateLimitError,
-    hasRequiredImageFailure,
     isoTimestamp,
     parseJson,
     stringifyJson,
@@ -99,7 +88,6 @@ export default function createConductorDefaults() {
     createLaneExecution,
     resolveRunContext,
     executeRunWorkflow,
-    reconcileConductorCatalog,
     completeConductorRun,
     finalizePublication: (options) =>
       finalizePublication({
@@ -129,9 +117,7 @@ export default function createConductorDefaults() {
       processId: 3,
     }),
     acquireConductorLease,
-    loadBuildWorkers,
     createBuildWorkerRequest,
-    reserveBuildWorker,
     createRequestId: createSnowflakeGenerator({
       workerId: Number(process.env.CONDUCTOR_SNOWFLAKE_WORKER_ID || 0),
       processId: 2,

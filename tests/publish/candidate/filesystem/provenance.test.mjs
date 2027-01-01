@@ -1,19 +1,19 @@
 import { expect, jest, test } from "@jest/globals";
 import copyCandidateProvenance from "../../../../src/publish/candidate/filesystem/provenance.mjs";
 
-test("copies provenance records, checksums, and assets", async () => {
+test("copies provenance records and checksums without assets", async () => {
   const copyOptional = jest.fn(async () => {});
   await copyCandidateProvenance({
     provenanceRoot: "/provenance",
     target: "/target",
     copyOptional,
   });
-  expect(copyOptional).toHaveBeenCalledTimes(4);
+  expect(copyOptional).toHaveBeenCalledTimes(3);
   expect(copyOptional).toHaveBeenCalledWith(
     "/provenance/provenance.json.asc",
     "/target/provenance.json.asc",
   );
-  expect(copyOptional).toHaveBeenCalledWith("/provenance/assets", "/target/assets");
+  expect(copyOptional).not.toHaveBeenCalledWith("/provenance/assets", "/target/assets");
 });
 
 test("skips provenance when no source root exists", async () => {

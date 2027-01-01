@@ -17,13 +17,8 @@ export default function createPackagePaths(env) {
       packagePublicationRelativePath(publicationOptions(lane)),
     );
   const publishedRepositoryPath = (lane) =>
-    path.posix.join(
-      publishedPackageRoot(lane),
-      lane.format === "rpm" ? "repodata/repomd.xml" : "dists/stable/Release",
-    );
+    path.posix.join(publishedPackageRoot(lane), "repodata/repomd.xml");
   const packageRepositoryUrl = (lane, candidate = candidateFor(lane)) =>
-    catalogRepositoryLinks({ ...publicationOptions(lane), candidate }).repositories[
-      lane.format === "rpm" ? "rpm" : "deb"
-    ];
+    catalogRepositoryLinks({ ...publicationOptions(lane), candidate }).repositories.rpm;
   return { publishedPackageRoot, publishedRepositoryPath, packageRepositoryUrl };
 }

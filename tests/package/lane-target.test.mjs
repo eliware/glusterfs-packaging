@@ -4,13 +4,12 @@ const fs = {
   mkdir: jest.fn(async () => {}),
   readFile: jest.fn(async () =>
     JSON.stringify({
+      stage: "smoke-2",
       checks: {
         install: { status: "passed" },
-        service_start: { status: "passed" },
-        volume_create_mount: { status: "passed" },
-        file_lifecycle: { status: "passed" },
-        volume_unmount_delete: { status: "passed" },
-        service_shutdown: { status: "passed" },
+        signed_metadata: { status: "passed" },
+        installed_commands: { status: "passed" },
+        version_match: { status: "passed" },
       },
       distributions: [{ id: "centos", package_core: { status: "passed" } }],
     }),

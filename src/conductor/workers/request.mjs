@@ -1,6 +1,6 @@
 const required = (value, name) => {
   if (typeof value !== "string" || !value.trim())
-    throw new Error(`${name} is required for BuildKit worker Leases`);
+    throw new Error(`${name} is required for Kubernetes worker Leases`);
   return value.trim();
 };
 

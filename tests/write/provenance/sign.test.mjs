@@ -40,9 +40,9 @@ test("signs provenance with the selected key and passphrase", async () => {
   );
 });
 
-test("uses the APT key fallback without passphrase arguments", async () => {
-  const input = setup({ APT_SIGNING_KEY: "apt-key" });
+test("uses the RPM key fallback without passphrase arguments", async () => {
+  const input = setup({ RPM_SIGNING_KEY: "rpm-key" });
   await signProvenance(input.input);
-  expect(input.executeInteractive.mock.calls[0][1]).toContain("apt-key");
+  expect(input.executeInteractive.mock.calls[0][1]).toContain("rpm-key");
   expect(input.executeInteractive.mock.calls[0][1]).not.toContain("--passphrase-file");
 });

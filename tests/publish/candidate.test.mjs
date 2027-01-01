@@ -1,5 +1,8 @@
 import { afterEach, beforeEach, expect, jest, test } from "@jest/globals";
 import path from "node:path";
+jest.unstable_mockModule("../../src/publish/candidate/validate-root.mjs", () => ({
+  default: jest.fn(),
+}));
 
 let settings;
 const env = jest.fn(
@@ -19,9 +22,7 @@ const copyProvenance = jest.fn();
 const removeMisplacedDebPreview = jest.fn();
 const writeGenerationRecord = jest.fn();
 const removeExpiredPreviewGenerations = jest.fn();
-jest.unstable_mockModule("../../src/publish/candidate/retention/misplaced-deb.mjs", () => ({
-  default: removeMisplacedDebPreview,
-}));
+
 jest.unstable_mockModule("../../src/publish/candidate/retention/expired-previews.mjs", () => ({
   default: removeExpiredPreviewGenerations,
 }));
@@ -95,9 +96,7 @@ jest.unstable_mockModule("../../src/publication/switch.mjs", () => ({ default: s
 jest.unstable_mockModule("../../src/publish/candidate/filesystem.mjs", () => ({
   default: createFilesystem,
 }));
-jest.unstable_mockModule("../../src/publish/candidate/full-catalog.mjs", () => ({
-  default: publishFull,
-}));
+
 jest.unstable_mockModule("../../src/publish/candidate/package/catalog.mjs", () => ({
   default: publishPackage,
 }));
@@ -187,12 +186,10 @@ afterEach(() => jest.restoreAllMocks());
 test("publishes a complete candidate and writes the active generation", async () => {
   const output = jest.spyOn(console, "log").mockImplementation(() => {});
   await publishCandidate(settings);
-  await publishFull.mock.calls[0][0].removeMisplacedDebPreview();
-  expect(removeMisplacedDebPreview).toHaveBeenCalled();
-  expect(publishFull).toHaveBeenCalledWith(
+  expect(publishPackage).toHaveBeenCalledWith(
     expect.objectContaining({
       candidate: "candidate-1",
-      containerValidationFile: "/container.json",
+
       validationFile: "/validation.json",
     }),
   );
@@ -214,7 +211,7 @@ test("publishes a preview RPM only and removes old preview generations", async (
   await publishCandidate(settings);
   expect(removeExpiredPreviewGenerations).toHaveBeenCalled();
   expect(publishFull).not.toHaveBeenCalled();
-  expect(publishPackage).not.toHaveBeenCalled();
+  expect(publishPackage).toHaveBeenCalled();
   expect(output).toHaveBeenCalledWith(expect.stringContaining("Published RPM candidate"));
 });
 

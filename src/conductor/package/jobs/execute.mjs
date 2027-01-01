@@ -95,13 +95,9 @@ export default async function execute(options) {
   const files = await list({ root: source, readdir, stat: regular, readFile });
   for (const file of files) {
     assert(
-      lane.format === "rpm"
-        ? /^(?:[\w.+~-]+[.]rpm|SHA256SUMS|repodata\/(?:repomd[.]xml|[a-f0-9]{64}-(primary|other|filelists)\.xml\.zst))$/.test(
-            file.name,
-          )
-        : /^(?:pool\/(?:[\w.+~-]+\/)*[\w.+~-]+\.deb|dists\/stable\/(?:Release|main\/binary-amd64\/Packages(?:\.(?:gz|xz))?))$/.test(
-            file.name,
-          ),
+      /^(?:[\w.+~-]+[.]rpm|SHA256SUMS|repodata\/(?:repomd[.]xml|[a-f0-9]{64}-(primary|other|filelists)\.xml\.zst))$/.test(
+        file.name,
+      ),
       "unexpected package path",
     );
   }

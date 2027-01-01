@@ -18,7 +18,7 @@ export default async function findPublishedPackage({
   if (!checkpointPackage) return null;
   const root = env("PUBLISH_ROOT", "/var/eliware/glusterfs-repository");
   let packageRoot = publishedPackageRoot(lane);
-  const metadataName = lane.format === "rpm" ? "repodata/repomd.xml" : "dists/stable/Release";
+  const metadataName = "repodata/repomd.xml";
   const packageMatches = async (directory) => {
     if (
       !(await exists(path.posix.join(directory, metadataName))) ||

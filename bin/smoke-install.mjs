@@ -8,10 +8,16 @@ import { default as run } from "../src/lib/run.mjs";
 import writeValidation from "../src/package/smoke/validation.mjs";
 import createCheck from "../src/package/smoke/selinux.mjs";
 import buildLifecycle from "../src/package/smoke/rpm-lifecycle.mjs";
-import resolveTargets from "../src/package/smoke/targets.mjs";
-
-const matrixFile = env("SMOKE_MATRIX", path.join(repoRoot, "config/alternate-os-smoke.json"));
-const targets = await resolveTargets({ matrixFile, selectedId: env("SMOKE_OS", ""), readFile });
+import stageImage from "../src/conductor/kubernetes/stage-image.mjs";
+const id = "centos-stream-10";
+const image = stageImage({
+  repoDir: env("REPO_DIR"),
+  environment: {
+    RPM_BUILDER_IMAGE: env("RPM_BUILDER_IMAGE"),
+    CONDUCTOR_SMOKE_DISTRIBUTION: env("SMOKE_OS", id),
+  },
+});
+const targets = [{ id, label: "CentOS Stream 10", image }];
 import runRpmSmoke from "../src/package/smoke/install.mjs";
 
 await runRpmSmoke(
@@ -21,7 +27,6 @@ await runRpmSmoke(
     conductorRunId: env("CONDUCTOR_RUN_ID"),
     targets,
     resultFile: env("SMOKE_RESULT", ""),
-    unsignedCandidate: env("UNSIGNED_CANDIDATE", "0") === "1",
   },
   {
     exists,

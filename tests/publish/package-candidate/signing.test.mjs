@@ -1,32 +1,20 @@
-import { expect, jest, test } from "@jest/globals";
-import signPackageCandidateRepositories from "../../../src/publish/package-candidate/signing.mjs";
-
-test("signs both package repositories with their required environments", async () => {
-  const executeInteractive = jest.fn(async () => {});
-  const diagnostic = jest.fn(async () => {});
-  await signPackageCandidateRepositories({
-    candidateRoot: "/candidate",
-    rpmDir: "/candidate/rpm",
-    debRoot: "/candidate/deb",
-    hasRpm: true,
-    hasDeb: true,
-    signed: false,
-    result: { version: "27.0.0" },
-    root: "/repo",
-    environment: { EXISTING: "value" },
-    readEnv: () => "stable",
-    executeInteractive,
-    diagnostic,
-  });
-  expect(executeInteractive).toHaveBeenCalledTimes(2);
-  expect(executeInteractive.mock.calls[1][2].env).toMatchObject({
-    EXISTING: "value",
-    RELEASE_VERSION: "27.0.0",
-  });
-});
-
-test("skips signing when repositories are already signed", async () => {
+import { test, expect, jest } from "@jest/globals";
+import fn from "../../../src/publish/package-candidate/signing.mjs";
+test("signs an unsigned RPM tree once", async () => {
   const executeInteractive = jest.fn();
-  await signPackageCandidateRepositories({ signed: true, executeInteractive });
-  expect(executeInteractive).not.toHaveBeenCalled();
+  for (const signed of [false, true])
+    await fn({
+      candidateRoot: "/root",
+      rpmDir: "/rpm",
+      root: "/repo",
+      executeInteractive,
+      diagnostic: jest.fn(),
+      signed,
+    });
+  expect(executeInteractive).toHaveBeenCalledTimes(1);
+  expect(executeInteractive.mock.calls[0][1]).toEqual([
+    "/repo/bin/sign-repository.mjs",
+    "/rpm",
+    "/root/rpm-stable",
+  ]);
 });

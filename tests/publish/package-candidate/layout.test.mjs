@@ -2,7 +2,7 @@ import { test, expect } from "@jest/globals";
 import check from "../../../src/publish/package-candidate/layout.mjs";
 import fixture from "../../../test-fixtures/publication.mjs";
 
-for (const distribution of ["debian", "epel10"]) {
+for (const distribution of ["epel10"]) {
   test("restricts the public files for " + distribution, () => {
     const input = fixture(distribution);
     const result = check(input);

@@ -27,11 +27,8 @@ const input = (dryRun, workers) => {
 test("loads worker configuration and creates an API client for live worker use", async () => {
   const workers = [{ id: "worker-a" }];
   const setup = input(false, workers);
-  await expect(setup.promise).resolves.toEqual({ workers, request: setup.request });
-  expect(setup.loadBuildWorkers).toHaveBeenCalledWith({
-    environment: { mode: "test" },
-    readFile: setup.readFile,
-  });
+  await expect(setup.promise).resolves.toEqual({ request: setup.request });
+  expect(setup.loadBuildWorkers).not.toHaveBeenCalled();
   expect(setup.createBuildWorkerRequest).toHaveBeenCalledWith({
     environment: { mode: "test" },
     readFile: setup.readFile,
@@ -41,12 +38,6 @@ test("loads worker configuration and creates an API client for live worker use",
 
 test("validates workers during dry runs without preparing a Lease client", async () => {
   const setup = input(true, [{ id: "worker-a" }]);
-  await expect(setup.promise).resolves.toEqual({ workers: [{ id: "worker-a" }], request: null });
-  expect(setup.createBuildWorkerRequest).not.toHaveBeenCalled();
-});
-
-test("does not create a Lease client when there are no workers", async () => {
-  const setup = input(false, []);
-  await expect(setup.promise).resolves.toEqual({ workers: [], request: null });
+  await expect(setup.promise).resolves.toEqual({ request: null });
   expect(setup.createBuildWorkerRequest).not.toHaveBeenCalled();
 });

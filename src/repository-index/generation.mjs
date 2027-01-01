@@ -4,7 +4,7 @@ import { readlink } from "node:fs/promises";
 export default async function generationDirectory(root, file, inspect, link = readlink) {
   const relative = path.relative(root, file);
   const layout =
-    /^(el10\/x86_64|debian\/bookworm\/amd64|ubuntu\/noble\/amd64)\/(stable|\d+\.\d+(?:\.\d+)?|previews\/(?:epel10|debian|ubuntu)-rolling-\d{4}\.\d{2}\.\d{2}-[a-f0-9]{12})$/;
+    /^(el10\/x86_64)\/(stable|\d+\.\d+(?:\.\d+)?|previews\/(?:epel10)-rolling-\d{4}\.\d{2}\.\d{2}-[a-f0-9]{12})$/;
   const reject = () => new Error("reject symbolic link in repository: " + file);
   if (!layout.test(relative)) throw reject();
   const target = await link(file);

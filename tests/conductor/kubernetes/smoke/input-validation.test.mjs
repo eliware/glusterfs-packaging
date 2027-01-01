@@ -9,7 +9,6 @@ const input = () => ({
   workspacePvcSubPath: "staging/workspaces",
   resultPvcSubPath: "staging/results",
   image: `ghcr.io/eliware/builder@sha256:${"c".repeat(64)}`,
-  fuseDeviceName: "devices.example.org/fuse",
   nodeSelector: { "eliware.org/pool": "disposable-smoke" },
 });
 
@@ -57,12 +56,6 @@ test("rejects unsafe paths, request IDs, image references, and node selectors", 
       resultRelative: "run-1/candidate",
     }),
   ).toThrow("must not overlap");
-  expect(() => validateSmokeJobInput({ ...input(), fuseDeviceName: "fuse" })).toThrow(
-    "domain/resource",
-  );
-  expect(() => validateSmokeJobInput({ ...input(), fuseDeviceName: undefined })).toThrow(
-    "domain/resource",
-  );
   expect(() =>
     validateSmokeJobInput({ ...input(), image: "ghcr.io/eliware/builder:latest" }),
   ).toThrow("immutable SHA256");

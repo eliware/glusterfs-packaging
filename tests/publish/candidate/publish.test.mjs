@@ -11,6 +11,7 @@ test("dispatches package, catalog, and generation publication in order", async (
   const env = jest.fn((_name, fallback) => fallback);
   const input = {
     options: {
+      rpmDir: "/rpm",
       candidate: "candidate-1",
       mode: "stable",
       packageFormat: "rpm",

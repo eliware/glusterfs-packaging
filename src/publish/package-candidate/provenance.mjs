@@ -5,8 +5,6 @@ export default async function packageProvenanceArgs({
   candidateRoot,
   packageRoot,
   packageFormat,
-  result,
-  has,
 }) {
   const provenanceArgs = [
     "node",
@@ -22,12 +20,5 @@ export default async function packageProvenanceArgs({
       packageFormat,
     ],
   ];
-  if (result.build_log && (await has(result.build_log)))
-    provenanceArgs[1].push("--asset", "build-log", result.build_log);
-  const validationAsset = path.join(candidateRoot, "validation.json");
-  if (await has(validationAsset))
-    provenanceArgs[1].push("--asset", "package-validation", validationAsset);
-  const smoke2Asset = path.join(candidateRoot, "smoke-2.json");
-  if (await has(smoke2Asset)) provenanceArgs[1].push("--asset", "package-smoke-2", smoke2Asset);
   return provenanceArgs;
 }

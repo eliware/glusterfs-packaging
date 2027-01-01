@@ -34,11 +34,10 @@ export default async function runConductor(overrides) {
         createReservationId: dependencies.createReservationId,
         controller: leaseController,
       });
-    const { workers: buildWorkers, request: buildWorkerRequest } = await createBuildWorkerRuntime({
+    const { request: buildWorkerRequest } = await createBuildWorkerRuntime({
       dryRun,
       environment: dependencies.processObject.env || {},
       readFile: dependencies.readFile,
-      loadBuildWorkers: dependencies.loadBuildWorkers,
       createBuildWorkerRequest: dependencies.createBuildWorkerRequest,
       createKubernetesClient: dependencies.createKubernetesClient,
     });
@@ -63,7 +62,6 @@ export default async function runConductor(overrides) {
       runtime: { ...runtime, signal, verifyAuthority },
       dependencies: createLaneDependencies({
         dependencies,
-        buildWorkers,
         buildWorkerRequest,
         conductorLease: kubernetesLease,
       }),
@@ -85,11 +83,8 @@ export default async function runConductor(overrides) {
         path: dependencies.path,
         repoRoot: dependencies.repoRoot,
         processEnv: dependencies.processObject.env,
-        reconcileCatalog: dependencies.reconcileConductorCatalog,
         readFile: dependencies.readFile,
         validatePublishedArtifacts: dependencies.validatePublishedArtifacts,
-        hasRequiredImageFailure: dependencies.hasRequiredImageFailure,
-        generateReleaseReport: dependencies.generateReleaseReport,
         exists: dependencies.exists,
         notifyConductor: (message) => {
           if (message.report) announcement = message;
@@ -104,9 +99,7 @@ export default async function runConductor(overrides) {
     const outcome = await dependencies.handleRunFailure({
       error,
       NoOpRun,
-      DockerHubRateLimitError: dependencies.DockerHubRateLimitError,
       GitHubRateLimitError: dependencies.GitHubRateLimitError,
-      DockerHubUnavailableError: dependencies.DockerHubUnavailableError,
       log,
       notifyFailure: dryRun ? suppressNotification : notifyFailure,
       notifyConductor: dryRun ? suppressNotification : dependencies.notifyConductor,

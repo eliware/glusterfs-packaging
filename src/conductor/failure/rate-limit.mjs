@@ -1,11 +1,6 @@
-export default async function handleRateLimit({
-  error,
-  GitHubRateLimitError,
-  log,
-  notifyConductor,
-}) {
+export default async function handleRateLimit({ error, log, notifyConductor }) {
   const waitMinutes = Math.ceil(error.retryAfterSeconds / 60);
-  const service = error instanceof GitHubRateLimitError ? "GitHub API" : "Docker Hub";
+  const service = "GitHub API";
   log("run deferred", `${error.message}; retry in about ${waitMinutes}m`);
   await notifyConductor({
     title: "Conductor run deferred",

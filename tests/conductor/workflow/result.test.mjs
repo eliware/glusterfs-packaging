@@ -5,10 +5,10 @@ test("creates the pending package build result document", () => {
   expect(
     createPackageBuildResult({
       environment: {
-        PACKAGE_FORMAT: "deb",
+        PACKAGE_FORMAT: "rpm",
         CHANNEL: "stable",
-        TARGET_OS: "debian",
-        DEB_SUITE: "bookworm",
+        TARGET_OS: "epel10",
+        DEB_SUITE: "",
         SOURCE_REF: "v11.2",
         GLUSTER_VERSION: "11.2",
         PACKAGE_VERSION: "11.2-1",
@@ -17,10 +17,10 @@ test("creates the pending package build result document", () => {
       sourceCommit: "b".repeat(40),
     }),
   ).toEqual({
-    package_format: "deb",
+    package_format: "rpm",
     channel: "stable",
-    distribution: "debian",
-    suite: "bookworm",
+    distribution: "epel10",
+    suite: "",
     source_ref: "v11.2",
     source_commit: "b".repeat(40),
     version: "11.2",

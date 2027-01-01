@@ -143,7 +143,7 @@ const cleanup = async (successful) => {
   return run;
 };
 
-test("signs and verifies all final metadata after the release report is written", async () => {
+test("signs and verifies all final metadata without generating reports", async () => {
   process.exitCode = 0;
   const { input, events, executeInteractive, fs } = createCompletion();
   const historicalSignature = path.join(metadata, "runs", "old", "release-manifest.json.asc");
@@ -157,16 +157,9 @@ test("signs and verifies all final metadata after the release report is written"
     await fs.readFile(path.join(metadata, "release-manifest.json"), "utf8"),
   );
   const paths = new Set(manifest.artifacts.map(({ path: artifactPath }) => artifactPath));
-  for (const name of [
-    "catalog.json",
-    "packages.json",
-    "conductor-state.json",
-    "stable.json",
-    "latest-release-report.json",
-    "latest-release-card.png",
-  ])
+  for (const name of ["catalog.json", "packages.json", "conductor-state.json", "stable.json"])
     expect(paths.has(`/metadata/${name}`)).toBe(true);
-  expect(events).toEqual(["report", "index", "sign", "verify-signature", "notify"]);
+  expect(events).toEqual(["index", "sign", "verify-signature", "notify"]);
   expect(await fs.readFile(historicalSignature, "utf8")).toBe("historical signature");
   expect(input.notifyConductor).toHaveBeenCalledWith(
     expect.objectContaining({ status: "success" }),
@@ -200,7 +193,7 @@ registerVerifierCases();
 
 test.each([
   ["unsupported indexed entry types", { unsupportedIndexEntry: true }],
-  ["symbolic-link indexed directories", { symbolicDirectory: path.join(root, "metadata/runs") }],
+  ["symbolic-link indexed directories", { symbolicDirectory: path.join(root, "metadata") }],
 ])("rejects %s before reporting success", async (_name, options) => {
   process.exitCode = 0;
   const { input } = createCompletion(options);

@@ -21,18 +21,11 @@ export default async function resolveRunContext({ options, runtime, dependencies
     retryUpstream: runtime.retryUpstream,
     run: dependencies.run,
     checkGitHubRateLimit: services.checkGitHubRateLimit,
-    checkDockerHubPreflight: services.checkDockerHubPreflight,
-    resolveBaseImageDigests: services.resolveBaseImageDigests,
-    dockerAuthFile: services.dockerAuthFile,
-    isDockerHubReference: services.isDockerHubReference,
-    defaultBaseImages: services.defaultBaseImages,
-    assertFloatingBaseImageReferences: services.assertFloatingBaseImageReferences,
     previous: runContext.previous,
     dateStamp: services.dateStamp,
     buildLanes: services.buildLanes,
     force: options.force,
     packageCheckpointInputsMatch: services.packageCheckpointInputsMatch,
-    isImageCheckpointValid: services.isImageCheckpointValid,
   });
   return { runContext, resolvedInputs };
 }

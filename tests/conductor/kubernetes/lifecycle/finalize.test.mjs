@@ -1,7 +1,7 @@
 import { expect, test } from "@jest/globals";
 import finalize from "../../../../src/conductor/kubernetes/lifecycle/finalize.mjs";
-test("rejects failed checks before recording label proof", () => {
+test("returns observed proof and rejects failed checks", () => {
   const result = { validation: { checks: { core: { status: "failed" } } } };
-  expect(() => finalize({ result, smokeStage: "smoke-3" })).toThrow("failed validation");
-  expect(result.validation.checks.image_labels).toBeUndefined();
+  expect(() => finalize({ result })).toThrow("failed validation");
+  expect(finalize({ result: { validation: { validation: {} } } }).validation).toEqual({});
 });

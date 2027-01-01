@@ -32,7 +32,7 @@ test("cleans published package files and returns a completed lane", async () => 
   });
 });
 
-test("returns partial status and skips candidate cleanup when publication is disabled", async () => {
+test("returns dry-run status and skips candidate cleanup when publication is disabled", async () => {
   const data = input({
     dryRun: true,
     imageFailures: [{ distribution: "oracle" }],
@@ -40,11 +40,11 @@ test("returns partial status and skips candidate cleanup when publication is dis
     result: {},
   });
   const result = await finishLaneResult(data);
-  expect(result.status).toBe("partial");
+  expect(result.status).toBe("dry-run");
   expect(data.rm).toHaveBeenCalledTimes(1);
 });
 
-test("returns published status when image work changed without a candidate", async () => {
+test("reports no changes without a candidate", async () => {
   const result = await finishLaneResult(
     input({
       skipPublication: true,
@@ -55,7 +55,7 @@ test("returns published status when image work changed without a candidate", asy
       checkpoint: {},
     }),
   );
-  expect(result).toMatchObject({ status: "not-published", changed: true, images: {} });
+  expect(result).toMatchObject({ status: "not-published", changed: false });
 });
 
 test("reports dry runs without claiming publication", async () => {

@@ -16,13 +16,12 @@ test("creates the aggregate RPM validation record", () => {
     run_id: "run-1",
     generated: "2026-01-01T00:00:00Z",
     required_baseline: "centos-stream-10",
+    stage: "smoke-2",
     checks: {
       install: { status: "passed" },
-      service_start: { status: "passed" },
-      volume_create_mount: { status: "passed" },
-      file_lifecycle: { status: "passed" },
-      volume_unmount_delete: { status: "passed" },
-      service_shutdown: { status: "passed" },
+      signed_metadata: { status: "passed" },
+      installed_commands: { status: "passed" },
+      version_match: { status: "passed" },
     },
     distributions: results,
   });

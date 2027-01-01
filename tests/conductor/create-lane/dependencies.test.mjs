@@ -5,7 +5,7 @@ test("passes worker Lease services and conductor dependencies to lane execution"
   const dependencies = {
     acquireKubernetesLease: jest.fn(),
     createReservationId: jest.fn(),
-    reserveBuildWorker: jest.fn(),
+
     atomicWrite: jest.fn(),
     env: jest.fn(),
     exists: jest.fn(),
@@ -30,7 +30,6 @@ test("passes worker Lease services and conductor dependencies to lane execution"
     createLaneDependencies({ dependencies, buildWorkers, buildWorkerRequest, conductorLease }),
   ).toEqual({
     ...dependencies,
-    buildWorkers,
     buildWorkerRequest,
     conductorLease,
   });

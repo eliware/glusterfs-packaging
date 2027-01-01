@@ -35,38 +35,21 @@ export default async function prepareLanePackage(options) {
     }
   }
   const pendingPackage = checkpoint.package_candidate;
-  const pendingCandidate = /^[A-Za-z0-9_-]+$/.test(pendingPackage?.candidate_run_id || "")
+  const pendingCandidate = /^[0-9]+$/.test(pendingPackage?.candidate_run_id || "")
     ? path.join(workspaceRoot, pendingPackage.candidate_run_id, lane.id)
     : null;
-  const workflowPending = pendingPackage?.status === "package-workflow-pending";
-  const pendingWorkflowCompatible =
-    workflowPending &&
-    !packageCheckpoint &&
-    !force &&
-    pendingPackage.source_commit === lane.sourceCommit &&
-    pendingPackage.candidate_dir === pendingCandidate &&
-    pendingCandidate;
-  if (
-    workflowPending &&
-    !force &&
-    pendingPackage.source_commit === lane.sourceCommit &&
-    !pendingWorkflowCompatible
-  )
-    throw new Error(`${lane.id}: pending package workflow state is incompatible with this lane`);
   const pendingPackageValid =
     !packageCheckpoint &&
     !force &&
-    (pendingWorkflowCompatible ||
-      ["smoke1-passed", "smoke2-pending", "smoke2-passed"].includes(pendingPackage?.status)) &&
+    ["smoke1-passed", "smoke2-pending", "smoke2-passed"].includes(pendingPackage?.status) &&
     pendingPackage.source_commit === lane.sourceCommit &&
     pendingCandidate &&
     !checkpoint.pending_publication &&
     !pendingPackage.pending_publication &&
     (pendingPackage.candidate_dir === pendingCandidate ||
       (pendingPackage.candidate_dir === undefined &&
-        pendingPackage.status === "smoke2-passed" &&
-        ["buildkit", "kubernetes"].includes(pendingPackage.build?.build?.provider))) &&
-    (workflowPending || (await exists(path.join(pendingCandidate, "result.json"))));
+        pendingPackage.build?.build?.provider === "kubernetes")) &&
+    (await exists(path.join(pendingCandidate, "result.json")));
   if (pendingPackage?.build && !pendingPackageValid)
     throw new Error("Unresolved package publication requires recovery");
   const buildFields = (candidate, candidateRunId) => ({
@@ -79,7 +62,6 @@ export default async function prepareLanePackage(options) {
     workspace_dir: path.join(workspaceRoot, "workspaces", lane.id),
     candidate_dir: candidate,
     conductor_run_id: candidateRunId,
-    ...(lane.format === "deb" ? { target_os: lane.distribution, deb_suite: lane.suite } : {}),
   });
   let result;
   let smoke;
@@ -99,28 +81,11 @@ export default async function prepareLanePackage(options) {
     log(`${lane.id}: package skipped`, "checkpoint valid");
   } else if (pendingPackageValid) {
     candidate = pendingCandidate;
-    if (workflowPending) {
-      result = await buildLocalPackage(
-        lane,
-        buildFields(candidate, pendingPackage.candidate_run_id),
-        pendingPackage,
-      );
-      smoke = result.validation;
-      if (!smoke) throw new Error(`${lane.id}: resumed package workflow has no Smoke-1 result`);
-      assertValidationRecord(smoke, { coreField: "package_core", label: `${lane.id} package` });
-      validationFile = path.join(candidate, "validation.json");
-      await writeFile(validationFile, JSON.stringify(smoke, null, 2) + "\n");
-      log(
-        `${lane.id}: package build resumed`,
-        `request=${pendingPackage.request_id || pendingPackage.workflow_request_id || "new"}`,
-      );
-    } else {
-      result = await readCandidate({ ...options, candidate, pendingPackage });
-      smoke = pendingPackage.validation;
-      smoke2 = pendingPackage.smoke2 || [];
-      validationFile = path.join(candidate, "validation.json");
-      log(`${lane.id}: package build skipped`, "resuming after smoke-2");
-    }
+    result = await readCandidate({ ...options, candidate, pendingPackage });
+    smoke = pendingPackage.validation;
+    smoke2 = pendingPackage.smoke2 || [];
+    validationFile = path.join(candidate, "validation.json");
+    log(`${lane.id}: package build skipped`, "resuming after smoke-2");
   } else {
     if (noRebuild) throw new Error(`${lane.id}: checkpoint invalid and --no-rebuild is set`);
     log(`${lane.id}: queued`, `source=${lane.sourceRef} commit=${lane.sourceCommit.slice(0, 12)}`);

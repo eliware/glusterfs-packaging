@@ -25,41 +25,32 @@ export default async function installSmokePackages({
   runInteractive,
 }) {
   const packages = [];
-  const rpm = format === "rpm";
+  if (format !== "rpm") throw new Error("Only RPM candidates are supported");
   const seen = new Set();
   for (const { name: file } of files) {
-    if (!/\.(rpm|deb)$/.test(file)) continue;
-    if (!(rpm ? /^[\w.+~-]+\.rpm$/ : /^(?:pool\/main\/g\/glusterfs\/)?[\w.+~-]+\.deb$/).test(file))
-      throw new Error("Unexpected package path");
+    if (!file.endsWith(".rpm")) continue;
+    if (!/^[\w.+~-]+\.rpm$/.test(file)) throw new Error("Unexpected package path");
     const full = path.join(packageDir, file);
-    const args = rpm ? ["-qp", "--qf", "%{NAME}.%{ARCH}", full] : ["-f", full, "Package"];
-    const identity = (await run(rpm ? "rpm" : "dpkg-deb", args, { capture: true })).stdout.trim();
-    const name = rpm ? identity.split(".")[0] : identity;
-    if (rpm && !/^[\w-]+\.(x86_64|noarch)$/.test(identity))
-      throw new Error("Unexpected RPM architecture");
-    if (!isGluster(name) || !path.basename(file).startsWith(name + (rpm ? "-" : "_")))
+    const identity = (
+      await run("rpm", ["-qp", "--qf", "%{NAME}.%{ARCH}", full], { capture: true })
+    ).stdout.trim();
+    const name = identity.split(".")[0];
+    if (!/^[\w-]+\.(x86_64|noarch)$/.test(identity)) throw new Error("Unexpected RPM architecture");
+    if (!isGluster(name) || !file.startsWith(name + "-"))
       throw new Error("Unexpected package identity");
     if (file.endsWith(".src.rpm") || !smokeNames.has(name)) continue;
     if (seen.has(name)) throw new Error("Duplicate smoke package");
     seen.add(name);
     packages.push(full);
   }
-  const required = rpm
-    ? ["glusterfs", "glusterfs-cli", "glusterfs-fuse", "glusterfs-server", "glusterfs-selinux"]
-    : ["glusterfs-server", "glusterfs-client", "glusterfs-cli"];
+  const required = [
+    "glusterfs",
+    "glusterfs-cli",
+    "glusterfs-fuse",
+    "glusterfs-server",
+    "glusterfs-selinux",
+  ];
   if (required.some((name) => !seen.has(name))) throw new Error("Missing core smoke packages");
-  if (rpm) {
-    await runInteractive("dnf", [
-      "-y",
-      "--disablerepo=*",
-      "--setopt=install_weak_deps=False",
-      "install",
-      ...packages,
-    ]);
-    await runInteractive("rpm", ["-q", ...required]);
-  } else {
-    await runInteractive("dpkg", ["--install", ...packages]);
-    await runInteractive("dpkg-query", ["-W", ...required]);
-  }
+  await runInteractive("rpm", ["-qp", "--requires", ...packages]);
   return packages;
 }

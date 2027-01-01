@@ -25,7 +25,7 @@ const createInput = (overrides = {}) => {
       name,
       data:
         name === "build-proof.json"
-          ? Buffer.from('{"provider":"buildkit","request_id":"123"}')
+          ? Buffer.from('{"provider":"kubernetes","request_id":"123"}')
           : Buffer.from(name === "build-proof.json.asc" ? "signature" : name),
       sha256: "b".repeat(64),
     })),
@@ -33,7 +33,7 @@ const createInput = (overrides = {}) => {
   return {
     files,
     bundle,
-    proof: { provider: "buildkit", request_id: "123" },
+    proof: { provider: "kubernetes", request_id: "123" },
     expected: { request_id: "123", lane: "debian-stable", attempt: 2 },
     ...overrides,
   };
@@ -94,9 +94,9 @@ test("rejects unlisted package files and missing candidate metadata", () => {
 });
 
 test("rejects a changed proof or empty signature", () => {
-  expect(() => verifyPackageBuildOutput(createInput({ proof: { provider: "buildkit" } }))).toThrow(
-    "proof does not match",
-  );
+  expect(() =>
+    verifyPackageBuildOutput(createInput({ proof: { provider: "kubernetes" } })),
+  ).toThrow("proof does not match");
   const input = createInput();
   input.files.find(({ name }) => name === "build-proof.json.asc").data = Buffer.alloc(0);
   expect(() => verifyPackageBuildOutput(input)).toThrow("signature is empty");

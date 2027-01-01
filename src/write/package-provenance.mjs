@@ -28,7 +28,7 @@ export default async function writePackageProvenance(
   if (!outputDir) throw new Error("missing --output-dir");
   if (!packageRoot) throw new Error("missing --package-root");
   if (!format) throw new Error("missing --format");
-  if (!["rpm", "deb"].includes(format)) throw new Error(`unsupported format: ${format}`);
+  if (format !== "rpm") throw new Error(`unsupported format: ${format}`);
   const finalRecordFile = recordFile || path.join(outputDir, "provenance.json");
   const stage = await makeTempDir(path.join(tempRoot, "gluster-package-provenance-"));
   try {

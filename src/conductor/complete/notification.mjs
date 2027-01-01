@@ -19,7 +19,7 @@ export default async function notifyCompletion({
         ? "The final repository manifest could not be signed or verified."
         : "The release run completed with one or more failed lanes."
       : partial
-        ? "The release run completed with one or more failed optional image targets."
+        ? "The release run completed with one or more incomplete RPM lanes."
         : "The release run completed successfully; existing checkpoints were reused.",
     status: overallFailure ? "failure" : partial ? "warning" : "success",
     fields: [
@@ -27,15 +27,6 @@ export default async function notifyCompletion({
       {
         name: "Lanes",
         value: `${results.filter(lanePassed).length}/${results.length} lanes completed`,
-      },
-      {
-        name: "Image failures",
-        value:
-          results
-            .flatMap((result) =>
-              (result.value?.image_failures || []).map((failure) => failure.distribution),
-            )
-            .join("\n") || "None",
       },
     ],
     report: overallFailure || partial ? null : report,

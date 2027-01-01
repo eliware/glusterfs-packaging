@@ -3,6 +3,6 @@ import packageMetadata from "../../src/repository-index/package.mjs";
 
 test("identifies package files", () => {
   expect(packageMetadata("a.rpm")).toEqual({ format: "rpm", filename: "a.rpm" });
-  expect(packageMetadata("a.deb")).toEqual({ format: "deb", filename: "a.deb" });
+  expect(packageMetadata("a.deb")).toBeUndefined();
   expect(packageMetadata("notes")).toBeUndefined();
 });

@@ -40,7 +40,7 @@ test("uses default paths and disables optional publication steps", () => {
     skipPublication: false,
   });
   expect(config.lockDir).toMatch(/[\\/]lock$/);
-  expect(config.stateFile).toBe(path.join(config.stateRoot, "conductor-state.json"));
+  expect(config.stateFile).toBe(path.join(config.stateRoot, "rpm-conductor-state.json"));
   expect(config.workspaceRoot).toBe("/var/lib/gluster-packaging/workspaces");
   expect(config.smokeResultRoot).toBe("/var/lib/gluster-packaging/smoke-results");
 });

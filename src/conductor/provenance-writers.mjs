@@ -6,18 +6,7 @@ export default function createLaneProvenanceWriters({
   writeFile,
   log,
   packageRepositoryUrl,
-  env,
-  mkdir,
-  exists,
-  runInteractive,
-  rm,
-  dryRun,
-  skipPublication,
-  baseImages,
-  baseImageDigests,
   writePackage,
-  writeImage,
-  writeImageFailure,
 }) {
   const writeProvenance = (lane, candidate, result, validationFile, smoke2 = []) =>
     writePackage({
@@ -26,7 +15,7 @@ export default function createLaneProvenanceWriters({
       result,
       validationFile,
       smoke2,
-      runId,
+      runId: result.build?.inputs?.job?.run_id ?? runId,
       repoRoot,
       run,
       readFile,
@@ -34,37 +23,5 @@ export default function createLaneProvenanceWriters({
       log,
       packageRepositoryUrl,
     });
-  const writeImageProvenance = (lane, imageResult, distribution, packageProvenanceUrl) =>
-    writeImage({
-      lane,
-      imageResult,
-      distribution,
-      packageProvenanceUrl,
-      env,
-      runId,
-      repoRoot,
-      mkdir,
-      writeFile,
-      exists,
-      runInteractive,
-      rm,
-    });
-  const writeImageFailureProvenance = (lane, distribution, packageCandidate, error) =>
-    writeImageFailure({
-      lane,
-      distribution,
-      packageCandidate,
-      error,
-      dryRun,
-      skipPublication,
-      env,
-      runId,
-      baseImages,
-      baseImageDigests,
-      repoRoot,
-      mkdir,
-      writeFile,
-      runInteractive,
-    });
-  return { writeProvenance, writeImageProvenance, writeImageFailureProvenance };
+  return { writeProvenance };
 }

@@ -17,7 +17,6 @@ export default function createPackageSmokeRunner({ services, config, runtime }) 
           "CONDUCTOR_SMOKE_PVC",
           "CONDUCTOR_WORKSPACE_PVC_SUBPATH",
           "CONDUCTOR_SMOKE_RESULT_PVC_SUBPATH",
-          "CONDUCTOR_SMOKE_FUSE_DEVICE",
           "CONDUCTOR_SMOKE_NODE_SELECTOR",
           "CONDUCTOR_SMOKE_IMAGE_PULL_SECRET",
         ].map((name) => [name, services.env(name, "")]),
@@ -26,6 +25,13 @@ export default function createPackageSmokeRunner({ services, config, runtime }) 
       workspaceRoot: config.workspaceRoot,
       smokeResultRoot: config.smokeResultRoot,
       image: smokeInput.builderImage,
+      command: ["node", "--input-type=module", "-e"],
+      args: [
+        await services.readFile(
+          new URL("../../bin/smoke-installed-package.mjs", import.meta.url),
+          "utf8",
+        ),
+      ],
       readFile: services.readFile,
       mkdir: services.mkdir,
       rm: services.rm,

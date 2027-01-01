@@ -125,7 +125,7 @@ test("stages the package tree and assets before writing final provenance", async
 test("skips existing generated assets and keeps a direct record file", async () => {
   list.mockRejectedValueOnce(new Error("assets directory missing")).mockResolvedValueOnce([]);
   await writePackageProvenance(
-    { outputDir: "/output", packageRoot: "/package", recordFile: "/record.json", format: "deb" },
+    { outputDir: "/output", packageRoot: "/package", recordFile: "/record.json", format: "rpm" },
     { root: "/repo", log: jest.fn(), tempRoot: "/tmp" },
   );
   expect(read).not.toHaveBeenCalled();
@@ -169,7 +169,7 @@ test("rejects duplicate asset names and cleans the staging directory", async () 
       {
         outputDir: "/output",
         packageRoot: "/package",
-        format: "deb",
+        format: "rpm",
         assets: [["signature", "/provided/new.bin"]],
       },
       { root: "/repo", log: jest.fn(), tempRoot: "/tmp" },
@@ -188,11 +188,11 @@ test("uses module dependencies when callers omit overrides", async () => {
       outputDir: "/output",
       packageRoot: "/package",
       recordFile: "/record.json",
-      format: "deb",
+      format: "rpm",
     },
     { tempRoot: "/tmp" },
   );
   expect(makeTempDir).toHaveBeenCalledWith(path.join("/tmp", "gluster-package-provenance-"));
-  expect(output).toHaveBeenCalledWith("Rebuilt final deb package provenance in /output");
+  expect(output).toHaveBeenCalledWith("Rebuilt final rpm package provenance in /output");
   output.mockRestore();
 });

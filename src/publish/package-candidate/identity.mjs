@@ -32,10 +32,9 @@ export default function checkIdentity({ json, files, mode, candidate, pending })
     packageVersion: package_version,
   };
   assert(["stable", "preview"].includes(mode));
-  assert.equal(
-    { epel10: "rpm:", debian: "deb:bookworm", ubuntu: "deb:noble" }[distribution],
-    format + ":" + suite,
-  );
+  assert.equal(distribution, "epel10");
+  assert.equal(format, "rpm");
+  assert.equal(suite, "");
   assert.match(version, /^[0-9][A-Za-z0-9.-]*$/);
   assert.match(source_commit, /^[a-f0-9]{40}$/);
   assert.match(packaging_commit, /^[a-f0-9]{40}$/);
@@ -72,7 +71,7 @@ export default function checkIdentity({ json, files, mode, candidate, pending })
     }),
   );
   const run_id = first.run_id;
-  if (inputs.job) assert.equal(inputs.job.run_id, run_id);
+  assert.equal(inputs.job.run_id, run_id);
   assert.match(run_id, /^\d+$/);
   const digest = "sha256:" + createHash("sha256").update(JSON.stringify(outputs)).digest("hex");
   const common = { request_id, attempt, source_commit, run_id };

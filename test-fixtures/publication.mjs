@@ -4,9 +4,13 @@ import build from "../src/conductor/run/package/buildkit/proof.mjs";
 import targets from "../src/package/validation/targets.mjs";
 import merge from "../src/package/validation/merge/validation.mjs";
 import paths from "../src/conductor/package/paths.mjs";
-import { PACKAGE_CHECKS } from "../src/validation-schema/checks.mjs";
+import { SIGNED_CHECKS, PACKAGE_CHECKS } from "../src/validation-schema/checks.mjs";
 
-export default function fixture(distribution = "debian", mode = "stable", job) {
+export default function fixture(
+  distribution = "debian",
+  mode = "stable",
+  job = { job_uid: "job", pod_uid: "pod", run_id: "1234", bundle_sha256: "a".repeat(64) },
+) {
   const rpm = distribution === "epel10";
   const format = rpm ? "rpm" : "deb";
   const suite = { debian: "bookworm", ubuntu: "noble", epel10: "" }[distribution];
@@ -93,7 +97,8 @@ export default function fixture(distribution = "debian", mode = "stable", job) {
     stage: "smoke-2",
     validation: {
       run_id: "1234",
-      checks,
+      stage: "smoke-2",
+      checks: Object.fromEntries(SIGNED_CHECKS.map((key) => [key, passed])),
       distributions: [{ id: target_os, package_core: passed }],
     },
   }));

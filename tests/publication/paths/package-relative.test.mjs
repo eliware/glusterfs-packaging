@@ -23,41 +23,7 @@ test("builds stable and preview RPM publication paths", () => {
   ).toBe("el10/x86_64/previews/rolling-abc");
 });
 
-test("builds Debian publication paths and validates required values", () => {
-  expect(
-    packagePublicationRelativePath({
-      packageFormat: "deb",
-      distribution: "debian",
-      suite: "bookworm",
-    }),
-  ).toBe("debian/bookworm/amd64/stable");
-  expect(
-    packagePublicationRelativePath({
-      packageFormat: "deb",
-      distribution: "ubuntu",
-      suite: "noble",
-      channel: "preview",
-      candidate: "ubuntu-preview-1",
-    }),
-  ).toBe("ubuntu/noble/amd64/previews/ubuntu-preview-1");
-  expect(
-    packagePublicationRelativePath({
-      packageFormat: "deb",
-      distribution: "debian",
-      suite: "bookworm",
-      channel: "preview",
-      candidate: "rolling-abc",
-    }),
-  ).toBe("debian/bookworm/amd64/previews/rolling-abc");
-  expect(
-    packagePublicationRelativePath({
-      packageFormat: "deb",
-      distribution: "ubuntu",
-      suite: "noble",
-      channel: "preview",
-      candidate: "rolling-abc",
-    }),
-  ).toBe("ubuntu/noble/amd64/previews/rolling-abc");
+test("requires publication inputs", () => {
   expect(() => packagePublicationRelativePath({ distribution: "debian" })).toThrow(
     "package format is required",
   );

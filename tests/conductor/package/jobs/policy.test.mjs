@@ -10,7 +10,7 @@ test("rejects mount, credential and worker substitutions", () => {
     (p) => (p.serviceAccountName = "privileged"),
     (p) => (p.automountServiceAccountToken = true),
     (p) => (p.containers[0].envFrom = [{ secretRef: { name: "key" } }]),
-    (p) => (p.initContainers[0].image = "other"),
+    (p) => (p.initContainers = [{ image: "other" }]),
     (p) => (p.hostNetwork = true),
   ]) {
     const actual = JSON.parse(JSON.stringify(spec));

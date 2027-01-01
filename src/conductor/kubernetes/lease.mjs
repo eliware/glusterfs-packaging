@@ -15,7 +15,6 @@ export default async function acquireKubernetesLease({
   setIntervalObject = setInterval,
   clearIntervalObject = clearInterval,
   controller = new AbortController(),
-  sharedWorkerLease = false,
 }) {
   if (!namespace || !name || !identity) throw new Error("Kubernetes Lease identity is incomplete");
   if (durationSeconds < 3 || renewEveryMs >= durationSeconds * 1000)
@@ -27,7 +26,6 @@ export default async function acquireKubernetesLease({
     identity,
     durationSeconds,
     now,
-    sharedWorkerLease,
   });
   const { isExpired } = createKubernetesLeasePolicy();
   const verify = async () => {
@@ -52,7 +50,6 @@ export default async function acquireKubernetesLease({
       clearIntervalObject,
       createSpec,
       timestamp,
-      sharedWorkerLease,
     });
   } catch (error) {
     try {
@@ -62,7 +59,6 @@ export default async function acquireKubernetesLease({
         identity,
         controller,
         stopRenewal: () => {},
-        sharedWorkerLease,
         name,
       });
     } catch (releaseError) {
@@ -87,7 +83,6 @@ export default async function acquireKubernetesLease({
         identity,
         controller,
         stopRenewal,
-        sharedWorkerLease,
         name,
         timestamp,
       }),
@@ -100,7 +95,6 @@ export default async function acquireKubernetesLease({
         reason,
         stopRenewal,
         now,
-        sharedWorkerLease,
       }),
     abandon: () => stopRenewal(),
   };

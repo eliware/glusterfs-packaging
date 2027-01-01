@@ -2,7 +2,7 @@ import path from "node:path";
 
 export default async function publishRpmCandidate({
   candidate,
-  containerValidationFile,
+
   copyOptional,
   copyProvenance,
   copyRelease,
@@ -20,7 +20,7 @@ export default async function publishRpmCandidate({
   const target = await copyRelease(rpmDir, relative);
   const selectedValidationFile = validationFile || path.posix.join(rpmDir, "validation.json");
   await copyOptional(selectedValidationFile, path.posix.join(target, "validation.json"));
-  await copyOptional(containerValidationFile, path.posix.join(target, "container-validation.json"));
+
   await copyProvenance(target);
   await switchTarget(releaseTarget(relative), target);
   if (mode === "stable") await switchTarget(releaseTarget("el10/x86_64/stable"), target);

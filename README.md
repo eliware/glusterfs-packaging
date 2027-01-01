@@ -21,7 +21,7 @@ Builds and validates GlusterFS packages and images, then records signed reposito
 
 ## Features
 
-Build and validate GlusterFS packages for RPM and DEB repositories. Sign package repositories and record provenance. Build runtime images for CentOS Stream, Rocky, AlmaLinux, Oracle Linux, Debian, and Ubuntu. The release conductor coordinates these steps.
+The conductor builds stable releases and rolling previews with one pinned builder. It verifies package signatures and tests installation before publication.
 
 ## Requirements
 
@@ -49,7 +49,7 @@ Read the [troubleshooting guide](docs/troubleshooting.md) when a build or releas
 
 ## Security
 
-Keep signing keys, webhook secrets, registry credentials, and deployment settings outside Git. Follow the [local host guide](docs/usage.md#prepare-a-local-host).
+Keep signing keys, webhook secrets, builder credentials, and deployment settings outside Git. Follow the [local host guide](docs/usage.md#prepare-a-local-host).
 
 ## Configuration
 

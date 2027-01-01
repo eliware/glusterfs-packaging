@@ -12,14 +12,12 @@ export default async function completeConductorRun({
   runId,
   dryRun,
   env,
-  hasRequiredImageFailure,
   log,
-  generateReleaseReport,
   exists,
   notifyConductor,
   finalizePublication,
 }) {
-  const laneFailed = summarizeLanes({ results, lanes, hasRequiredImageFailure, log });
+  const laneFailed = summarizeLanes({ results, lanes, log });
   if (laneFailed || publicationErrors.length) process.exitCode = 1;
   const partial = results.some((result) => result.status === "fulfilled" && !lanePassed(result));
   const completion = await finalizeCompletion({
@@ -27,7 +25,6 @@ export default async function completeConductorRun({
     next,
     dryRun,
     env,
-    generateReleaseReport,
     exists,
     log,
     publicationValidationFailed,

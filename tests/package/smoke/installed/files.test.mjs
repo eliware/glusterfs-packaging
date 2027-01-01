@@ -8,13 +8,13 @@ import {
   files,
 } from "../../../../test-fixtures/installed-package.mjs";
 
-test("checks the direct build identity before accepting the DEB index", () => {
-  expect(validate({ environment, files, format: "deb" })).toBeUndefined();
+test("checks the direct build identity before accepting the RPM index", () => {
+  expect(validate({ environment, files, format: "rpm" })).toBeUndefined();
   expect(() =>
     validate({
       environment: { ...environment, CONDUCTOR_SOURCE_REVISION: "wrong" },
       files,
-      format: "deb",
+      format: "rpm",
     }),
   ).toThrow("identity");
 });
@@ -22,9 +22,9 @@ test("checks the local repository index", () => {
   const local = {
     LOCAL_PACKAGE_BUILD: "1",
     PACKAGE_VERSION: "1",
-    SMOKE_DISTRIBUTION: "debian-bookworm",
+    SMOKE_DISTRIBUTION: "centos-stream-10",
   };
-  expect(validate({ environment: local, files: [pkg, index], format: "deb" })).toBeUndefined();
+  expect(validate({ environment: local, files: [pkg, index], format: "rpm" })).toBeUndefined();
   const rpm = entry("glusterfs-1.rpm", Buffer.from("x"));
   const input = {
     environment: local,

@@ -6,6 +6,9 @@
 
 - Update the package version and conductor reference to 27.0.17. Refresh indirect dependencies.
 - Define two signed CentOS Stream 10 RPM lanes in the specifications. Require clean YUM repositories and isolated DNF tests.
+- Preserve the existing stable, versioned and preview YUM paths. Keep separate RPM generations and signed source records.
+- Verify RPM headers and signed installations with the pinned builder. Keep build logs and checkpoints private.
+- Remove DEB builds, runtime image publication, registry repair and release cards. Start with an empty RPM repository and new checkpoints.
 
 ## 27.0.16 — 2026-12-30
 
@@ -29,9 +32,9 @@
 ### Migration
 
 - Allow positive `attempt` numbers in the Job name and both paths. Match each number to `ATTEMPT`.
-- Set `GLUSTER_EXPECTED_SOURCE` on the conductor. Update [builder admission](docs/PIPELINE.md#gluster-source-checks) before rollout.
+- Set `GLUSTER_EXPECTED_SOURCE` on the conductor. Update [builder admission](https://github.com/eliware/glusterfs-packaging/blob/v27.0.16/docs/PIPELINE.md#gluster-source-checks) before rollout.
 - Verify the configured source and directory on every worker before retries.
-- For [rollback](docs/recovery.md#restore-the-previous-conductor), keep the schedule suspended. Version 27.0.15 lacks both source checks.
+- For [rollback](https://github.com/eliware/glusterfs-packaging/blob/v27.0.16/docs/recovery.md#restore-the-previous-conductor), keep the schedule suspended. Version 27.0.15 lacks both source checks.
 
 ## 27.0.15 — 2026-12-30
 
@@ -39,7 +42,7 @@
 
 - Update the package version and conductor image reference to 27.0.15.
 - Check that the migration error reports version 27.0.15 for unsupported metadata.
-- Document [Kubernetes recovery](docs/recovery.md#kubernetes-recovery) with pinned images and retained volumes after removal of the packaging VM.
+- Document [Kubernetes recovery](https://github.com/eliware/glusterfs-packaging/blob/v27.0.16/docs/recovery.md#kubernetes-recovery) with pinned images and retained volumes after removal of the packaging VM.
 
 ### Fixed
 
@@ -47,7 +50,7 @@
 
 ### Migration
 
-- Supply run and request IDs as decimal strings. Follow the [label limits](docs/PIPELINE.md#package-publication-and-recovery) for lanes, targets and stages.
+- Supply run and request IDs as decimal strings. Follow the [label limits](https://github.com/eliware/glusterfs-packaging/blob/v27.0.16/docs/PIPELINE.md#package-publication-and-recovery) for lanes, targets and stages.
 - If a retry fails validation, correct the input source. Preserve the initial checkpoint and signed proof.
 
 ## 27.0.14 — 2026-12-30
@@ -64,13 +67,13 @@
 
 ### Migration
 
-- Build both [DEB builders](docs/PIPELINE.md#debian-and-ubuntu-builders). Update the CronJob and admission policy with the new digests before rollout.
+- Build both [DEB builders](https://github.com/eliware/glusterfs-packaging/blob/v27.0.16/docs/PIPELINE.md#debian-and-ubuntu-builders). Update the CronJob and admission policy with the new digests before rollout.
 
 ## 27.0.13 — 2026-12-30
 
 ### Breaking changes
 
-- Scheduled RPM and DEB builds require [Kubernetes Jobs](docs/PIPELINE.md#package-jobs). BuildKit workers continue to build container images.
+- Scheduled RPM and DEB builds require [Kubernetes Jobs](https://github.com/eliware/glusterfs-packaging/blob/v27.0.16/docs/PIPELINE.md#package-jobs). BuildKit workers continue to build container images.
 - Version `27.0.12` cannot use Kubernetes package proofs. Keep compatible checkpoints for rollback.
 
 ### Added
@@ -97,9 +100,9 @@
 
 ### Migration
 
-- Before rollout, configure the [namespace, permissions, volumes and lane markers](docs/PIPELINE.md#gitops-prerequisites).
-- Preserve [compatible BuildKit records](docs/METADATA.md#package-checkpoint-compatibility). For pending candidates, verify the conductor revision before using the files again.
-- Before rollback, stop all writers. Reconcile incomplete publication. Follow the [rollback guide](docs/PIPELINE.md#verification-and-rollback).
+- Before rollout, configure the [namespace, permissions, volumes and lane markers](https://github.com/eliware/glusterfs-packaging/blob/v27.0.16/docs/PIPELINE.md#gitops-prerequisites).
+- Preserve [compatible BuildKit records](https://github.com/eliware/glusterfs-packaging/blob/v27.0.16/docs/METADATA.md#package-checkpoint-compatibility). For pending candidates, verify the conductor revision before using the files again.
+- Before rollback, stop all writers. Reconcile incomplete publication. Follow the [rollback guide](https://github.com/eliware/glusterfs-packaging/blob/v27.0.16/docs/PIPELINE.md#verification-and-rollback).
 
 ## 27.0.12 — 2026-12-30
 
@@ -108,7 +111,7 @@
 - Update the package version and container reference to 27.0.12. Version 27.0.11 introduced the fix for missing log sanitizers in package builds.
 - Separate local build settings, metadata migration loading and RPM smoke results from workflow coordination.
 - Isolate image log redaction and hashing, package snapshot checks and final repository checks. The existing verification rules apply.
-- Document [local settings](docs/usage.md#configure-a-local-package-candidate), [worker cleanup](docs/PIPELINE.md#buildkit-worker-exclusions) and [publication recovery](docs/recovery.md#check-a-failed-publication).
+- Document [local settings](https://github.com/eliware/glusterfs-packaging/blob/v27.0.16/docs/usage.md#configure-a-local-package-candidate), [worker cleanup](https://github.com/eliware/glusterfs-packaging/blob/v27.0.16/docs/PIPELINE.md#buildkit-worker-exclusions) and [publication recovery](https://github.com/eliware/glusterfs-packaging/blob/v27.0.16/docs/recovery.md#check-a-failed-publication).
 - Expand tests for Ubuntu settings, migration paths and signature failures.
 - Update the indirect development dependency `electron-to-chromium` from 1.5.515 to 1.5.516.
 

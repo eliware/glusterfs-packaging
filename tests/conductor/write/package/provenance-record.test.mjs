@@ -32,8 +32,8 @@ test("assembles package provenance from lane and workflow data", async () => {
   });
 });
 
-test("writes direct BuildKit proof without Actions workflow fields", async () => {
-  const build = { schema: 1, provider: "buildkit", request_id: "1234567890124" };
+test("writes direct Kubernetes proof without Actions workflow fields", async () => {
+  const build = { schema: 1, provider: "kubernetes", request_id: "1234567890124" };
   const record = await createPackageRecord({
     lane: {
       id: "debian",

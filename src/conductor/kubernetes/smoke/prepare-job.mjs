@@ -20,14 +20,8 @@ export default async function prepareSmokeJob({
   extraEnv,
   mkdir,
 }) {
-  const {
-    namespace,
-    pvcName,
-    workspacePvcSubPath,
-    resultPvcSubPath,
-    fuseDeviceName,
-    nodeSelector,
-  } = readSmokeJobEnvironment(environment);
+  const { namespace, pvcName, workspacePvcSubPath, resultPvcSubPath, nodeSelector } =
+    readSmokeJobEnvironment(environment);
   const candidateRelative = path.relative(workspaceRoot, candidateDir).split(path.sep).join("/");
   const identity = createSmokeJobIdentity({
     runId,
@@ -62,7 +56,6 @@ export default async function prepareSmokeJob({
     workspacePvcSubPath,
     resultPvcSubPath,
     pvcName,
-    fuseDeviceName,
     image,
     nodeSelector,
     imagePullSecret: environment.CONDUCTOR_SMOKE_IMAGE_PULL_SECRET,

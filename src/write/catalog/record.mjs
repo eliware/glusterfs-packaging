@@ -1,21 +1,14 @@
 import createPackageRecord from "./record/package.mjs";
-import createImageRecord from "./record/image.mjs";
+
 import { default as withMetadataVersion } from "../../metadata/version/with-version.mjs";
 import catalogRepositoryLinks from "../../catalog-repositories.mjs";
-import { default as assertValidationRecord } from "../../validation-schema/assert-record.mjs";
+
 import loadCatalogValidations from "./validation.mjs";
 
-export default async function createCatalogRecord({
-  args,
-  required,
-  settings,
-  read,
-  validate = assertValidationRecord,
-}) {
-  const { channel, candidate, packageOnly } = settings;
-  const distribution = args.get("distribution") || "centos-stream";
-  const packageFormat =
-    args.get("package-format") || (["debian", "ubuntu"].includes(distribution) ? "deb" : "rpm");
+export default async function createCatalogRecord({ args, required, settings, read, validate }) {
+  const { channel, candidate } = settings;
+  const distribution = required("distribution");
+  const packageFormat = required("package-format");
   const repositoryLinks = catalogRepositoryLinks({
     packageFormat,
     distribution,
@@ -26,7 +19,7 @@ export default async function createCatalogRecord({
   const provenanceUrl = args.get("provenance") || "";
   const packageProvenanceUrl = args.get("package-provenance") || provenanceUrl;
   const publicationGeneration = args.get("generation") || null;
-  const { validation, containerValidation } = await loadCatalogValidations({
+  const { validation } = await loadCatalogValidations({
     args,
     read,
     validate,
@@ -42,7 +35,6 @@ export default async function createCatalogRecord({
       commit: args.get("source-commit") || "unknown",
     },
     ...(validation ? { validation } : {}),
-    ...(containerValidation ? { container_validation: containerValidation } : {}),
     ...(validation?.repository_integrity
       ? { repository_integrity: validation.repository_integrity }
       : {}),
@@ -50,30 +42,15 @@ export default async function createCatalogRecord({
       ? { provenance_verification: validation.provenance_verification }
       : {}),
     ...(provenanceUrl ? { provenance: { url: provenanceUrl } } : {}),
-    ...(repositoryLinks.rpm_repo
-      ? { rpm_repo: args.get("rpm-repo") || repositoryLinks.rpm_repo }
-      : { deb_repos: repositoryLinks.deb_repos }),
-    ...(packageOnly
-      ? {
-          package: createPackageRecord({
-            args,
-            required,
-            packageFormat,
-            distribution,
-            repositoryLinks,
-            packageProvenanceUrl,
-          }),
-        }
-      : {
-          image: createImageRecord({
-            args,
-            settings,
-            distribution,
-            provenanceUrl,
-            packageProvenanceUrl,
-            containerValidation,
-          }),
-        }),
+    rpm_repo: repositoryLinks.rpm_repo,
+    package: createPackageRecord({
+      args,
+      required,
+      packageFormat,
+      distribution,
+      repositoryLinks,
+      packageProvenanceUrl,
+    }),
   });
   return { record, packageFormat, distribution, publicationGeneration, packageProvenanceUrl };
 }

@@ -23,8 +23,8 @@ test("compares signed proof with the saved build and current conductor", async (
     await expect(read({ ...options, ...changes })).rejects.toThrow("proof");
   }
 });
-test("reads a legacy result without direct build proof", async () => {
+test("rejects a legacy result without direct build proof", async () => {
   await expect(
     read({ candidate: "/work", pendingPackage: {}, readFile: async () => "{}" }),
-  ).resolves.toEqual({});
+  ).rejects.toThrow("Missing Kubernetes package proof");
 });

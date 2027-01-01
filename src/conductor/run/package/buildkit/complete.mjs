@@ -69,7 +69,6 @@ export default async function completePackageBuild({
         PACKAGE_FORMAT: lane.format,
         CHANNEL: lane.channel,
         TARGET_OS: lane.distribution,
-        DEB_SUITE: lane.suite || "",
         SOURCE_REF: lane.sourceRef,
         PACKAGE_VERSION: lane.packageVersion,
         GLUSTER_VERSION: lane.version,

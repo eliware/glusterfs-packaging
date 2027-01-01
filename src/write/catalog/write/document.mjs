@@ -6,7 +6,6 @@ export default async function writeCatalogDocument({
   stable,
   previews,
   packages,
-  images,
   mkdir,
   writeMetadata,
 }) {
@@ -25,7 +24,6 @@ export default async function writeCatalogDocument({
         items: previews,
       },
       packages,
-      images,
     },
     { atomic: true },
   );

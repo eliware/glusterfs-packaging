@@ -9,10 +9,7 @@ export default function selectRunLanes({
   log,
 }) {
   const allLanes = buildLanes({ stableTag, sourceCommit, rollingCommit, date: dateStamp() });
-  const selectedLaneIds = env(
-    "CONDUCTOR_LANES",
-    "epel10-stable,debian-stable,ubuntu-stable,epel10-rolling,debian-rolling,ubuntu-rolling",
-  )
+  const selectedLaneIds = env("CONDUCTOR_LANES", "epel10-stable,epel10-rolling")
     .split(",")
     .map((lane) => lane.trim())
     .filter(Boolean);
@@ -25,13 +22,11 @@ export default function selectRunLanes({
     const checkpoint = previous?.checkpoints[lane.id];
     const pending = checkpoint?.package_candidate;
     const saved =
-      checkpoint?.status === "partial" && checkpoint.package?.status === "published"
-        ? checkpoint.package
-        : pending;
+      !pending && checkpoint?.package?.status === "published" ? checkpoint.package : pending;
 
     if (
       lane.channel !== "preview" ||
-      !["smoke2-passed", "published"].includes(saved?.status) ||
+      !["smoke1-passed", "smoke2-pending", "smoke2-passed", "published"].includes(saved?.status) ||
       saved.source_commit !== rollingCommit
     )
       return lane;

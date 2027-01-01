@@ -72,7 +72,7 @@ test("supports a dry run with complete smoke records", async () => {
     packageSmoke2Complete: () => true,
   });
   await completeLanePackage(input);
-  expect(input.logPlannedImages).toHaveBeenCalled();
+  expect(input.logPlannedImages).not.toHaveBeenCalled();
   expect(input.writeFile).not.toHaveBeenCalled();
 });
 
@@ -90,7 +90,7 @@ test("keeps candidate records without publication and supports DEB builds", asyn
 
 test("preserves the original smoke records during recovery", async () => {
   const input = setup({
-    result: { build: { provider: "buildkit" } },
+    result: { build: { provider: "kubernetes" } },
     checkpoint: { package_candidate: { status: "smoke2-passed" } },
     smoke2: [{}],
     packageSmoke2Complete: () => true,

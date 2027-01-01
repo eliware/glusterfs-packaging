@@ -13,7 +13,8 @@ export default function checkPod(actual, expected) {
     assert(!actual[key], key);
   assert.deepEqual(actual.securityContext, expected.securityContext);
   assert.deepEqual(actual.volumes, expected.volumes, "unexpected build volumes");
-  for (const kind of ["containers", "initContainers"]) {
+  assert.deepEqual(actual.initContainers ?? [], []);
+  for (const kind of ["containers"]) {
     assert.equal(actual[kind].length, 1);
     const [container] = actual[kind];
     const [wanted] = expected[kind];

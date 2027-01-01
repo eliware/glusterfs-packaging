@@ -18,7 +18,6 @@ export default function createSmokeJob(input) {
     workspacePvcSubPath,
     resultPvcSubPath,
     pvcName,
-    fuseDeviceName,
     image,
     nodeSelector,
     imagePullSecret,
@@ -87,15 +86,9 @@ export default function createSmokeJob(input) {
                 { name: "PACKAGE_FORMAT", value: lane.format },
                 { name: "PACKAGE_DIR", value: packageDir },
                 { name: "SMOKE_RESULT", value: "/result/validation.json" },
-                { name: "SMOKE_BRICK_ROOT", value: "/scratch/bricks" },
-                { name: "SMOKE_MOUNT_ROOT", value: "/scratch/mounts" },
                 {
                   name: "SMOKE_DISTRIBUTION",
-                  value:
-                    lane.distributionId ||
-                    (lane.format === "rpm"
-                      ? "centos-stream-10"
-                      : `${lane.distribution}-${lane.suite}`),
+                  value: lane.distributionId || "centos-stream-10",
                 },
                 { name: "CONDUCTOR_RUN_ID", value: runId },
                 { name: "CONDUCTOR_SMOKE_LANE", value: lane.id },
@@ -114,12 +107,15 @@ export default function createSmokeJob(input) {
                 privileged: false,
                 allowPrivilegeEscalation: false,
                 runAsUser: 0,
-                capabilities: { drop: ["ALL"], add: ["SYS_ADMIN", "DAC_OVERRIDE"] },
+                capabilities: {
+                  drop: ["ALL"],
+                  add: "SYS_CHROOT DAC_OVERRIDE CHOWN FOWNER SETUID SETGID SETFCAP".split(" "),
+                },
                 seccompProfile: { type: "RuntimeDefault" },
               },
               resources: {
-                requests: { cpu: "1", memory: "2Gi", [fuseDeviceName]: "1" },
-                limits: { cpu: "4", memory: "8Gi", [fuseDeviceName]: "1" },
+                requests: { cpu: "1", memory: "2Gi" },
+                limits: { cpu: "4", memory: "8Gi" },
               },
               volumeMounts: [
                 {

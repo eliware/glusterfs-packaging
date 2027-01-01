@@ -4,7 +4,7 @@ import path from "node:path";
 const root = path.join("/", "repository");
 const files = new Map([
   [path.join(root, "alpha.rpm"), "rpm payload"],
-  [path.join(root, "beta.deb"), "deb payload"],
+  [path.join(root, "beta.rpm"), "deb payload"],
   [path.join(root, "readme.txt"), "plain file"],
   [path.join(root, ".private"), "hidden"],
   [path.join(root, "publication.lock"), "ignored"],
@@ -25,7 +25,7 @@ const directoryEntries = new Map([
       "repository-index.json",
       "child dir",
       "alpha.rpm",
-      "beta.deb",
+      "beta.rpm",
       "metadata",
       "metadata.json",
       "provenance.json",
@@ -112,7 +112,7 @@ test("writes a recursive index with hashes, package details, and optional metada
     "child dir",
     "metadata",
     "alpha.rpm",
-    "beta.deb",
+    "beta.rpm",
     "metadata.json",
     "provenance.json",
     "readme.txt",
@@ -124,9 +124,9 @@ test("writes a recursive index with hashes, package details, and optional metada
       sha256: expect.any(String),
     }),
   );
-  expect(rootEntries.find((entry) => entry.name === "beta.deb").package).toEqual({
-    format: "deb",
-    filename: "beta.deb",
+  expect(rootEntries.find((entry) => entry.name === "beta.rpm").package).toEqual({
+    format: "rpm",
+    filename: "beta.rpm",
   });
   expect(rootEntries.find((entry) => entry.name === "child dir")).toEqual(
     expect.objectContaining({ type: "directory", size: null, href: "/child%20dir/" }),

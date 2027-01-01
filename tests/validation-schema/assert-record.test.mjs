@@ -1,6 +1,6 @@
 import { test, expect } from "@jest/globals";
 import method from "../../src/validation-schema/assert-record.mjs";
-import { CONTAINER_CHECKS, PACKAGE_CHECKS } from "../../src/validation-schema/checks.mjs";
+import { SIGNED_CHECKS, PACKAGE_CHECKS } from "../../src/validation-schema/checks.mjs";
 
 test("exposes the validation record method", () => expect(typeof method).toBe("function"));
 
@@ -23,16 +23,17 @@ test.each([undefined, null, []])("rejects invalid checks: %s", (checks) => {
 
 test.each(["missing", "failed"])("rejects required package check status %s", (status) => {
   const record = recordFor("package_core", PACKAGE_CHECKS);
-  if (status === "missing") delete record.checks.install;
-  else record.checks.install.status = "failed";
+  if (status === "missing") delete record.checks.package_identity;
+  else record.checks.package_identity.status = "failed";
   expect(() => method(record, { coreField: "package_core", label: "pkg" })).toThrow(
-    "pkg validation check failed or is missing: install",
+    "pkg validation check failed or is missing: package_identity",
   );
 });
 
-test("uses container checks for container core records", () => {
-  const record = recordFor("container_core", CONTAINER_CHECKS);
-  expect(method(record, { coreField: "container_core", label: "image" })).toBe(record);
+test("requires signed checks during installation", () => {
+  const record = recordFor("package_core", SIGNED_CHECKS);
+  record.stage = "smoke-2";
+  expect(method(record, { coreField: "package_core", label: "signed" })).toBe(record);
 });
 
 test("rejects records without distribution results", () => {
@@ -57,4 +58,12 @@ test("rejects a distribution whose core validation failed", () => {
   expect(() => method(record, { coreField: "package_core", label: "pkg" })).toThrow(
     "pkg core validation did not pass for every distribution",
   );
+});
+test("rejects header proof in place of signed installation proof", () => {
+  expect(() =>
+    method(
+      { ...recordFor("package_core", PACKAGE_CHECKS), stage: "smoke-2" },
+      { coreField: "package_core", label: "installation" },
+    ),
+  ).toThrow("install");
 });

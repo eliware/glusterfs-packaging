@@ -162,54 +162,27 @@ test("holds and releases a Kubernetes Lease during a cluster run", async () => {
   );
 });
 
-test("loads shared workers and passes their Lease runtime into lane execution", async () => {
-  const workers = [{ id: "buildkit-a", maxAttempts: 2, retryDelayMs: 10 }];
-  const request = jest.fn();
-  const reservation = jest.fn(async () => ({ id: "buildkit-a" }));
-  const dependencies = createDependencies({
-    processObject: {
-      argv: ["node", "bin/conductor.mjs"],
-      pid: 10,
-      kill: jest.fn(),
-      env: { CONDUCTOR_BUILD_WORKERS_CONFIG_FILE: "/config/workers.json" },
-    },
-    loadBuildWorkers: jest.fn(async () => workers),
-    createBuildWorkerRequest: jest.fn(async () => request),
-    reserveBuildWorker: reservation,
-  });
+test("uses the Kubernetes client without a shared BuildKit reservation", async () => {
+  const dependencies = createDependencies();
   await runConductor(dependencies);
-  expect(dependencies.loadBuildWorkers).toHaveBeenCalledWith(
-    expect.objectContaining({ environment: dependencies.processObject.env }),
-  );
+  expect(dependencies.loadBuildWorkers).not.toHaveBeenCalled();
+  expect(dependencies.reserveBuildWorker).not.toHaveBeenCalled();
   expect(dependencies.createBuildWorkerRequest).toHaveBeenCalledTimes(1);
-  const { dependencies: laneDependencies } = dependencies.createLaneExecution.mock.calls[0][0];
-  expect(laneDependencies).toMatchObject({ buildWorkers: workers, buildWorkerRequest: request });
-  expect(laneDependencies.reserveBuildWorker).toBe(reservation);
 });
-
-test("validates worker configuration during a dry run without creating a Lease client", async () => {
-  const workers = [{ id: "buildkit-a" }];
-  const dependencies = createDependencies({
-    options: { dryRun: true },
-    loadBuildWorkers: jest.fn(async () => workers),
-  });
+test("does not create a Job client during dry runs", async () => {
+  const dependencies = createDependencies({ options: { dryRun: true } });
   await runConductor(dependencies);
-  expect(dependencies.loadBuildWorkers).toHaveBeenCalledTimes(1);
   expect(dependencies.createBuildWorkerRequest).not.toHaveBeenCalled();
-  expect(dependencies.createLaneExecution.mock.calls[0][0].dependencies.buildWorkers).toBe(workers);
 });
-
-test("loads worker configuration when the process has no environment object", async () => {
+test("handles missing environment variables", async () => {
   const dependencies = createDependencies({
-    processObject: { argv: ["node", "bin/conductor.mjs"], pid: 10, kill: jest.fn() },
+    processObject: { argv: [], pid: 10, kill: jest.fn() },
   });
   await runConductor(dependencies);
-  expect(dependencies.loadBuildWorkers).toHaveBeenCalledWith({
-    environment: {},
-    readFile: dependencies.readFile,
-  });
+  expect(dependencies.createBuildWorkerRequest).toHaveBeenCalledWith(
+    expect.objectContaining({ environment: {} }),
+  );
 });
-
 test("stops before lane work when the conductor Lease is already lost", async () => {
   const dependencies = createDependencies({
     acquireConductorLease: jest.fn(async ({ controller }) => {

@@ -45,29 +45,6 @@ export default async function executeRunWorkflow({
     log,
     notifyFailure: runtime.notifyFailure,
     runId,
-    rebuildCatalog: async () => {
-      const publicationRoot = services.env("PUBLISH_ROOT", "/var/eliware/glusterfs-repository");
-      await services.runInteractive(
-        "node",
-        [
-          services.path.join(services.repoRoot, "bin/rebuild-catalog.mjs"),
-          "--publish-root",
-          publicationRoot,
-          "--output",
-          services.path.join(publicationRoot, "metadata/catalog.json"),
-        ],
-        { env: services.processEnv, silent: true, signal },
-      );
-      log("catalog rebuilt from publication records");
-    },
-    reconcileCatalog: () =>
-      services.reconcileCatalog({
-        publicationRoot: services.env("PUBLISH_ROOT", "/var/eliware/glusterfs-repository"),
-        metadataVersion: services.metadataVersion,
-        readFile: services.readFile,
-        atomicWrite: services.atomicWrite,
-        log,
-      }),
     validateFinalPublication: () =>
       services.validatePublishedArtifacts({
         results,
@@ -87,9 +64,7 @@ export default async function executeRunWorkflow({
     runId,
     dryRun,
     env: services.env,
-    hasRequiredImageFailure: services.hasRequiredImageFailure,
     log,
-    generateReleaseReport: services.generateReleaseReport,
     exists: services.exists,
     notifyConductor: services.notifyConductor,
     finalizePublication: async () => {

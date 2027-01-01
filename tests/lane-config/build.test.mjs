@@ -16,3 +16,7 @@ test("selects only stable and rolling EL10 RPMs without runtime targets", () => 
     expect(lane).not.toHaveProperty("imageTargets");
   }
 });
+test("can describe unselected lanes without fetching their sources", () => {
+  const lanes = buildLanes({ date: "2027.01.01" });
+  expect(lanes.every((lane) => !lane.sourceCommit)).toBe(true);
+});

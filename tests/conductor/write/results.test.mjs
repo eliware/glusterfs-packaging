@@ -70,3 +70,15 @@ test("finishes stable before rolling even on failure", async () => {
   expect(events).toEqual(["stable", "stable done", "rolling", "rolling done"]);
   expect(results.map((item) => item.status)).toEqual(["rejected", "fulfilled"]);
 });
+test("does not dispatch unresolved sources and continues the other lane", async () => {
+  const reason = new Error("source unavailable");
+  const runLane = jest.fn(async () => ({ changed: true }));
+  const results = await collectConductorResults({
+    lanes: [{ upstreamError: reason }, { id: "rolling" }],
+    runLane,
+    publicationErrors: [],
+  });
+  expect(results[0]).toEqual({ status: "rejected", reason });
+  expect(runLane).toHaveBeenCalledTimes(1);
+  expect(runLane).toHaveBeenCalledWith({ id: "rolling" });
+});

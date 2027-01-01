@@ -16,6 +16,7 @@ export default async function resolveRunContext({ options, runtime, dependencies
     assertMetadataVersion: services.assertMetadataVersion,
   });
   const resolvedInputs = await services.resolveConductorRunInputs({
+    dryRun: options.dryRun,
     env: dependencies.env,
     log: runtime.log,
     retryUpstream: runtime.retryUpstream,

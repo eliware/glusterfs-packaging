@@ -1,3 +1,4 @@
+import buildLanes from "../../../src/lane-config/build.mjs";
 import { fixture as gluster } from "../../../test-fixtures/gluster.mjs";
 import createLaneExecution from "../../../src/conductor/create-lane/execution.mjs";
 import { createInput } from "../../../test-fixtures/conductor/package-local.mjs";
@@ -34,7 +35,7 @@ const setup = (overrides = {}) => ({
   defaultBaseImages: { base: "repo:tag" },
   assertFloatingBaseImageReferences: jest.fn(),
   dateStamp: () => "20260101",
-  buildLanes: () => [{ id: "epel10-stable", baseKey: "base", version: "11.2" }],
+  buildLanes: () => [{ id: "epel10-stable", baseKey: "centos", version: "11.2" }],
   force: false,
   packageCheckpointInputsMatch: () => true,
   isImageCheckpointValid: jest.fn(() => true),
@@ -44,11 +45,11 @@ const setup = (overrides = {}) => ({
 test("resolves upstream inputs and selected lanes", async () => {
   const output = await resolveConductorRunInputs(setup());
   expect(output).toMatchObject({
-    inputs: { stableTag: "v11.2", sourceCommit: commit, rollingCommit: commit },
+    inputs: { stableTag: "v11.2", sourceCommit: commit },
     lanes: [{ id: "epel10-stable" }],
   });
-  expect(output.baseImageReference(output.lanes[0])).toBeUndefined();
-  expect(output.baseDigest(output.lanes[0])).toBeUndefined();
+  expect(output.baseImageReference(output.lanes[0])).toBe("ghcr.io/eliware/glusterfs-packaging");
+  expect(output.baseDigest(output.lanes[0])).toBe(packageNodeRuntimeDigest);
   expect(output.packageInputsMatch({}, output.lanes[0])).toBe(true);
 });
 
@@ -140,4 +141,61 @@ test("runs the local compiler without a Job client", async () => {
   await expect(
     laneContext.buildLocalPackage(resolvedInputs.lanes[0], fixture.fields),
   ).rejects.toThrow("local compile");
+});
+test.each(["epel10-stable", "epel10-rolling"])(
+  "only resolves the requested source for %s",
+  async (id) => {
+    const input = setup({ buildLanes });
+    const run = jest.fn(input.run);
+    const checkGitHubRateLimit = jest.fn(input.checkGitHubRateLimit);
+    const output = await resolveConductorRunInputs({
+      ...input,
+      run,
+      checkGitHubRateLimit,
+      env: (name, fallback) => (name === "CONDUCTOR_LANES" ? id : input.env(name, fallback)),
+    });
+    expect(output.lanes.map((l) => l.id)).toEqual([id]);
+    expect(output.lanes[0].sourceCommit).toBe(commit);
+    expect(checkGitHubRateLimit).toHaveBeenCalledTimes(id === "epel10-stable" ? 1 : 0);
+    expect(run.mock.calls.map(([, args]) => args.at(-1)).includes("refs/heads/devel")).toBe(
+      id === "epel10-rolling",
+    );
+  },
+);
+test("preserves rolling when stable lookup fails", async () => {
+  const input = setup({ buildLanes });
+  const error = new Error("quota");
+  const result = await resolveConductorRunInputs({
+    ...input,
+    env: (name, fallback) => (name === "CONDUCTOR_LANES" ? fallback : input.env(name, fallback)),
+    checkGitHubRateLimit: async () => {
+      throw error;
+    },
+  });
+  expect(result.lanes[0].upstreamError).toBe(error);
+  expect(result.lanes[1].sourceCommit).toBe(commit);
+});
+test("plans the available lane during the service dry run and retries both sources in the wet run", async () => {
+  const input = setup({ buildLanes });
+  const options = {
+    ...input,
+    env: (name, fallback) =>
+      name === "CONDUCTOR_SERVICE_CHILD"
+        ? "1"
+        : name === "CONDUCTOR_LANES"
+          ? fallback
+          : input.env(name, fallback),
+    run: jest.fn(async (command, args) => {
+      if (args.at(-1) === "refs/heads/devel") throw new Error("unavailable");
+      return input.run(command, args);
+    }),
+  };
+  const plan = await resolveConductorRunInputs({ ...options, dryRun: true });
+  expect(plan.lanes.map((l) => l.id)).toEqual(["epel10-stable"]);
+  expect(options.log).toHaveBeenCalledWith("source unavailable during preflight", "epel10-rolling");
+  const wet = await resolveConductorRunInputs({ ...options, dryRun: false });
+  expect(wet.lanes[1].upstreamError.message).toBe("unavailable");
+  expect(
+    options.run.mock.calls.filter(([, args]) => args.at(-1) === "refs/heads/devel"),
+  ).toHaveLength(2);
 });

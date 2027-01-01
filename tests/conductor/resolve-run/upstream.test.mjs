@@ -23,6 +23,7 @@ test("selects the latest stable release and resolves source commits", async () =
     stableTag: "v11.2",
     sourceCommit: commit,
     rollingCommit: commit,
+    failures: new Map(),
   });
 });
 
@@ -69,11 +70,13 @@ test.each(["refs/tags", "refs/heads/devel"])("rejects unresolved %s", async (mis
       return { stdout: args.some((arg) => String(arg).startsWith(missing)) ? "" : commit };
     },
   });
-  await expect(resolveUpstreamInputs(input)).rejects.toThrow("could not resolve Gluster");
+  const result = await resolveUpstreamInputs(input);
+  const failed = missing === "refs/tags" ? "epel10-stable" : "epel10-rolling";
+  expect(result.failures.get(failed).message).toContain("could not resolve Gluster");
 });
 
 test("rejects a response without stable release tags", async () => {
-  const input = setup({ run: async () => ({ stdout: "[]" }) });
+  const input = setup({ selected: ["epel10-stable"], run: async () => ({ stdout: "[]" }) });
   await expect(resolveUpstreamInputs(input)).rejects.toThrow("no stable GlusterFS release found");
 });
 

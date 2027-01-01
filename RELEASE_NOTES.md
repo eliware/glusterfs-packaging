@@ -4,6 +4,8 @@
 
 ### Fixed
 
+- Query only selected upstream sources. Keep the other lane available after a source lookup fails.
+
 - Include patch versions when selecting the latest stable GlusterFS release.
 - Reject invalid readiness timeouts before signing. Require a full source commit for catalog publication.
 - Stop Lease renewal at expiry. Reject a second acquisition with the same active holder ID.

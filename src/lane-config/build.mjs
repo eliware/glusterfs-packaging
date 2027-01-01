@@ -1,4 +1,4 @@
-export default function buildLanes({ stableTag, sourceCommit, rollingCommit, date }) {
+export default function buildLanes({ stableTag = "", sourceCommit, rollingCommit = "", date }) {
   const stableVersion = stableTag.slice(1);
   const rollingVersion = `${date}-${rollingCommit.slice(0, 12)}`;
   return [

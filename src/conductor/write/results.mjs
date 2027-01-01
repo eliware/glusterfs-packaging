@@ -12,6 +12,7 @@ export default async function collectConductorResults({
   const results = [];
   for (const lane of lanes) {
     try {
+      if (lane.upstreamError) throw lane.upstreamError;
       results.push({ status: "fulfilled", value: await runLane(lane) });
     } catch (reason) {
       results.push({ status: "rejected", reason });

@@ -40,3 +40,9 @@ If configuration fails, restore the previous settings before a retry. Preserve [
 
 With a signed provenance directory and the corresponding public key, run `npm run verify:provenance -- DIRECTORY`.
 Add `--tree-root PATH` when the package tree differs from that directory. If verification passes, the command exits with code 0.
+
+## Source availability
+
+The conductor queries only the selected sources. If one source fails, the container preflight checks the available lane.
+If all selected sources fail, the preflight stops. The wet run checks the selected sources again.
+A failed source blocks its lane and marks the run as failed. The other lane can continue while shared checks pass.

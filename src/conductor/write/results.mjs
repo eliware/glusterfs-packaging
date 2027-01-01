@@ -9,7 +9,14 @@ export default async function collectConductorResults({
   NoOpRun,
   log,
 }) {
-  const results = await Promise.allSettled(lanes.map(runLane));
+  const results = [];
+  for (const lane of lanes) {
+    try {
+      results.push({ status: "fulfilled", value: await runLane(lane) });
+    } catch (reason) {
+      results.push({ status: "rejected", reason });
+    }
+  }
   await publicationQueue;
   if (publicationErrors.length) {
     log("publication failures", publicationErrors.map(({ label }) => label).join(", "));

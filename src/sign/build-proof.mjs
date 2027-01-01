@@ -11,8 +11,8 @@ function keyFor(format, env) {
 }
 
 export default async function signBuildProof({ candidateDir, proof, format, env, run, writeFile }) {
-  if (!candidateDir || !proof || proof.provider !== "kubernetes")
-    throw new Error("direct Kubernetes proof is required for signing");
+  if (!candidateDir || !proof || proof.provider !== "conductor")
+    throw new Error("direct conductor proof is required for signing");
   const proofPath = path.join(candidateDir, proofFileName);
   const signaturePath = `${proofPath}.asc`;
   await writeFile(proofPath, `${JSON.stringify(proof, null, 2)}\n`);

@@ -30,7 +30,6 @@ test("passes worker Lease services and conductor dependencies to lane execution"
     createLaneDependencies({ dependencies, buildWorkers, buildWorkerRequest, conductorLease }),
   ).toEqual({
     ...dependencies,
-    buildWorkerRequest,
     conductorLease,
   });
 });

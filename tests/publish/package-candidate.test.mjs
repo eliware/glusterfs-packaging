@@ -120,13 +120,7 @@ afterEach(reset);
 
 test("signs, verifies, and publishes an RPM candidate with diagnostics", async () => {
   settings.PUBLICATION_DEBUG_LOG = "/logs/publication.log";
-  for (const file of [
-    path.join(root, "rpm"),
-
-    path.join(root, "validation.json"),
-    "/build.log",
-    path.join(root, "smoke-2.json"),
-  ])
+  for (const file of [path.join(root, "rpm"), path.join(root, "validation.json"), "/build.log"])
     present.add(file);
   const environment = { EXISTING: "value" };
   const log = jest.fn();

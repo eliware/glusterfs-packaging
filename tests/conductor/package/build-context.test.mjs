@@ -5,8 +5,8 @@ import createPackageBuildContext from "../../../src/conductor/package/build-cont
 const sourceRoot = "/checkout/source";
 const contextRoot = "/var/tmp/build-context";
 const commonInputs = [
-  "containers/package-job.sh",
-  "containers/save-workspace.sh",
+  "containers/build.sh",
+  "containers/restrict.sh",
   "bin/build-rpms.mjs",
   "src/python-patch.mjs",
   "patches/python312-version-detection.patch",
@@ -62,7 +62,7 @@ test("rejects unsafe paths, unsupported lanes, and missing inputs before copying
   ).rejects.toThrow("supported lane");
   const missing = createInput({ exists: jest.fn(async () => false) });
   await expect(createPackageBuildContext(missing)).rejects.toThrow(
-    "package build context input is missing: containers/package-job.sh",
+    "package build context input is missing: containers/build.sh",
   );
   expect(missing.cp).not.toHaveBeenCalled();
 });

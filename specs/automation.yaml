@@ -4,7 +4,8 @@ directives:
   - id: E-7001.1
     dos:
       - Use `bin/conductor.mjs` for local runs.
-      - Run `bin/conductor/service.mjs` as an unprivileged Kubernetes CronJob.
+      - Use the default image entrypoint as an unprivileged Kubernetes CronJob.
+      - Run stable first. Start rolling only after the stable lane finishes or fails safely.
       - For `--dry-run`, inspect inputs and report the plan without changing state.
       - For `--wet-run`, require valid configuration and existing authority before each operation.
       - Hold the global lock and refresh a separate conductor Lease during each scheduled live
@@ -23,7 +24,7 @@ directives:
       - Report failures without exposing URLs or secrets.
     donts:
       - Do not add destination-specific settings, routing or payload formats.
-      - Do not reserve workers, build, launch Jobs, publish or change outputs during a dry run.
+      - Do not build, publish or change outputs during a dry run.
       - Do not start, monitor or cancel Actions runs from the scheduled conductor.
       - Do not require Actions credentials, artifact downloads, ARC helpers or dedicated runners
         for daily work.
@@ -32,7 +33,7 @@ directives:
       - Check GitHub access and API quota before package work.
       - Resolve the latest stable tag and the current `devel` revision to exact GlusterFS commits.
       - Verify the conductor revision and the source checkout against the planned commits.
-      - Check the pinned builder digest and verify each source before starting its Job.
+      - Check the conductor digest and verify each source before compilation.
       - Limit retries for temporary upstream errors. Report failures by lane and stage.
     donts:
       - Do not retry invalid inputs or access denials as temporary network failures.

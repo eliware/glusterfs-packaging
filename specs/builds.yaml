@@ -1,11 +1,11 @@
 version: "27.0"
-description: Defines RPM candidates and builder inputs.
+description: Defines RPM candidates and conductor inputs.
 directives:
   - id: E-7001.6
     dos:
-      - Run isolated Kubernetes Jobs with the same approved builder digest for both lanes.
+      - Build both lanes in the root conductor image. Run stable first and rolling second.
       - Use the existing EL10 build options, source patches and pinned SELinux inputs.
-      - Verify the builder architecture and source commit. Apply E-7001.4 before cache access.
+      - Verify the conductor architecture and source commit. Apply E-7001.4 before cache access.
       - Use separate work and output directories. Preserve the prior cache until replacement passes.
     donts:
       - Do not require a Docker socket, a runtime image build or a separate smoke image.
@@ -16,7 +16,7 @@ directives:
       - Enforce file and total byte limits before allocation and during reads.
       - Check RPM headers, source version, release, architecture and required subpackages.
       - Include the source RPM and applicable architecture-independent packages.
-      - Match every result to the requested lane, revision, Job and `attempt`.
+      - Match every result to the requested lane, revision, request and `attempt`.
     donts:
       - Do not accept an incomplete package set or combine results from separate attempts.
   - id: E-7001.8
@@ -24,6 +24,6 @@ directives:
       - Stage each verified RPM set outside the served tree.
       - Sign RPMs before indexing. Calculate checksums from the final signed bytes.
       - Create YUM metadata and sign `repodata/repomd.xml` and `SHA256SUMS`.
-      - Verify the signatures against the configured public key before testing installation.
+      - Verify the signatures against the configured public key before publication.
     donts:
-      - Do not expose private signing material to the builder or publish unsigned replacements.
+      - Do not expose private signing material to the compiler or publish unsigned replacements.

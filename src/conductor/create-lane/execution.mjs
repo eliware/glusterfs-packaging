@@ -1,5 +1,4 @@
 import { lstat } from "node:fs/promises";
-import createQueue from "../package/jobs/queue.mjs";
 import dispatch from "../package/jobs/execute.mjs";
 import createLaneServices from "../lane-services.mjs";
 import createPackageWorkflowCheckpoints from "../package/workflow-checkpoints.mjs";
@@ -56,7 +55,6 @@ export default function createLaneExecution({
     packageRepositoryUrl: paths.packageRepositoryUrl,
     writePackage: services.writePackageProvenance,
   });
-  const schedule = createQueue();
   const buildLocalPackage = async (lane, fields, pendingBuild) => {
     if (options.dryRun) return { dry_run: true };
     await runtime.verifyAuthority?.();
@@ -66,11 +64,8 @@ export default function createLaneExecution({
       fields,
       sourceRoot: services.repoRoot,
       pendingBuild,
-      createBuildContext: (input) => services.createPackageBuildContext({ ...services, ...input }),
       dispatch,
-      schedule,
       inspect: lstat,
-      request: dependencies.buildWorkerRequest,
       signal: runtime.signal,
       verifyAuthority: runtime.verifyAuthority,
       refreshCandidateManifest: services.writeCandidateManifest,

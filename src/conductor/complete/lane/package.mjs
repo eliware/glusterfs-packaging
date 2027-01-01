@@ -1,5 +1,9 @@
 import path from "node:path";
 import createPackageRecord from "./package-record.mjs";
+import verifySmoke from "../../../package/validation/smoke.mjs";
+import waitForCandidate from "../../../candidate-readiness/wait.mjs";
+import signPackageCandidate from "../../../sign/package-candidate.mjs";
+import env from "../../../lib/env.mjs";
 
 export default async function completeLanePackage({
   lane,
@@ -9,107 +13,51 @@ export default async function completeLanePackage({
   smoke,
   candidate,
   validationFile,
-  smoke2,
-  workspaceRoot,
-  runId,
-  runPackageSmoke2,
-  packageSmoke2Complete,
   saveStageCheckpoint,
   baseImageReference,
   baseDigest,
-  mergePackageValidation,
   dryRun,
   skipPublication,
-  localStatus,
-  withLocalStageLock,
-  log,
-  repoRoot,
-  mkdir,
-  writeFile,
   writeProvenance,
   packageRepositoryUrl,
+  wait = waitForCandidate,
+  sign = signPackageCandidate,
 }) {
-  const smokeWorkspace = candidate || path.join(workspaceRoot, runId, lane.id, "smoke-2");
-  if (!smoke2.length || !packageSmoke2Complete({ smoke2 }, lane)) {
-    smoke2 = await runPackageSmoke2({
-      lane,
-      packageRoot: candidate || packageCheckpoint.published_root,
-      smokeWorkspace,
-      candidateRoot: candidate,
-      priorRecords: smoke2,
-      requestId: result.request_id,
-      attempt: result.attempt ?? result.run_attempt,
-      onResult: async (record, records) => {
-        if (!candidate || dryRun || skipPublication) return;
-        await saveStageCheckpoint(lane, {
-          ...checkpoint,
-          package_candidate: {
-            status: "smoke2-pending",
-            source_commit: lane.sourceCommit,
-            base_image: baseImageReference(lane),
-            base_image_digest: baseDigest(lane),
-            candidate_run_id: path.basename(path.dirname(candidate)),
-            validation: mergePackageValidation(smoke, [record]),
-            smoke2: records,
-            build: result,
-          },
-        });
-      },
-      dryRun,
-      localStatus,
-      withLocalStageLock,
-      log,
-      repoRoot,
-      runId: result.build?.inputs?.job?.run_id ?? runId,
+  if (dryRun || packageCheckpoint) return { checkpoint, smoke, validationFile };
+  verifySmoke(lane, result, smoke);
+  if (checkpoint.package_candidate?.status !== "publication-ready") {
+    await wait({
+      candidateDir: candidate,
+      packageDir: candidate,
+      timeoutMs: Number(env("CONDUCTOR_CANDIDATE_READY_TIMEOUT_MS", "120000")),
     });
-  }
-  let packageRecord;
-  if (!dryRun) {
-    const recovered =
-      candidate &&
-      checkpoint.package_candidate?.status === "smoke2-passed" &&
-      result.build?.provider === "kubernetes";
-    if (!recovered) {
-      smoke = mergePackageValidation(smoke, smoke2);
-      validationFile = validationFile || path.join(smokeWorkspace, "validation.json");
-      await mkdir(path.dirname(validationFile), { recursive: true });
-      await writeFile(validationFile, JSON.stringify(smoke, null, 2) + "\n");
-      if (candidate) {
-        await writeFile(
-          path.join(candidate, "smoke-2.json"),
-          JSON.stringify(smoke2, null, 2) + "\n",
-        );
-        if (!skipPublication)
-          await writeProvenance(lane, candidate, result, validationFile, smoke2);
-        if (!skipPublication) {
-          checkpoint = {
-            ...checkpoint,
-            package_candidate: {
-              status: "smoke2-passed",
-              source_commit: lane.sourceCommit,
-              base_image: baseImageReference(lane),
-              base_image_digest: baseDigest(lane),
-              candidate_run_id: path.basename(path.dirname(candidate)),
-              validation: smoke,
-              smoke2,
-              build: result,
-            },
-          };
-          await saveStageCheckpoint(lane, checkpoint);
-        }
-      }
+    await sign({ candidateRoot: candidate, packageDir: candidate, format: lane.format });
+    if (!skipPublication) {
+      await writeProvenance(lane, candidate, result, validationFile);
+      checkpoint = {
+        ...checkpoint,
+        package_candidate: {
+          status: "publication-ready",
+          source_commit: lane.sourceCommit,
+          base_image: baseImageReference(lane),
+          base_image_digest: baseDigest(lane),
+          candidate_run_id: path.basename(path.dirname(candidate)),
+          validation: smoke,
+          build: result,
+        },
+      };
+      await saveStageCheckpoint(lane, checkpoint);
     }
-    packageRecord = await createPackageRecord({
-      packageCheckpoint,
-      skipPublication,
-      lane,
-      baseImageReference,
-      baseDigest,
-      packageRepositoryUrl,
-      smoke,
-      result,
-      smoke2,
-    });
   }
-  return { checkpoint, smoke, smoke2, validationFile, packageRecord };
+  const packageRecord = await createPackageRecord({
+    packageCheckpoint,
+    skipPublication,
+    lane,
+    baseImageReference,
+    baseDigest,
+    packageRepositoryUrl,
+    smoke,
+    result,
+  });
+  return { checkpoint, smoke, validationFile, packageRecord };
 }

@@ -38,7 +38,7 @@ test("uses the default environment when no overrides are passed", async () => {
 test("adds the Kubernetes service account CA for API calls", async () => {
   const environment = { KUBERNETES_SERVICE_HOST: "10.0.0.1" };
   const run = jest.fn(async () => {});
-  await startConductorContainer({ environment, run });
+  await startConductorContainer({ prepareSigning: jest.fn(), environment, run });
   expect(environment.NODE_EXTRA_CA_CERTS).toBe(
     "/var/run/secrets/kubernetes.io/serviceaccount/ca.crt",
   );
@@ -53,7 +53,11 @@ test("keeps an explicit Kubernetes CA path", async () => {
     KUBERNETES_SERVICE_HOST: "10.0.0.1",
     NODE_EXTRA_CA_CERTS: "/custom/cluster-ca.crt",
   };
-  await startConductorContainer({ environment, run: jest.fn(async () => {}) });
+  await startConductorContainer({
+    prepareSigning: jest.fn(),
+    environment,
+    run: jest.fn(async () => {}),
+  });
   expect(environment.NODE_EXTRA_CA_CERTS).toBe("/custom/cluster-ca.crt");
 });
 
@@ -61,4 +65,10 @@ test("forwards cancellation to the child process", async () => {
   const shutdown = new AbortController();
   await startConductorContainer({ shutdown, environment: {}, run: defaultRun });
   expect(defaultRun.mock.calls[0][2].signal).toBe(shutdown.signal);
+});
+test("stops before starting a service with invalid credentials", async () => {
+  await expect(
+    startConductorContainer({ environment: { RPM_SIGNING_KEY: "invalid" } }),
+  ).rejects.toThrow("fingerprint");
+  expect(defaultRun).not.toHaveBeenCalled();
 });

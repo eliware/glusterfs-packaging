@@ -1,6 +1,6 @@
 import { test, expect, jest } from "@jest/globals";
 import read from "../../../src/conductor/package/read-candidate.mjs";
-import { createInput, lane } from "../../../test-fixtures/conductor/package-buildkit.mjs";
+import { createInput, lane } from "../../../test-fixtures/conductor/package-local.mjs";
 import build from "../../../src/conductor/run/package/job.mjs";
 
 test("compares signed proof with the saved build and current conductor", async () => {
@@ -8,7 +8,7 @@ test("compares signed proof with the saved build and current conductor", async (
   const options = {
     lane,
     candidate: "/work",
-    pendingPackage: { candidate_run_id: "555", build: result },
+    pendingPackage: { candidate_run_id: "555", build: result, validation: result.validation },
     verifyBuildProof: jest.fn(),
     env: () => result.conductor_revision,
     readFile: async (file) => JSON.stringify(file.endsWith("proof.json") ? result.build : result),
@@ -26,5 +26,5 @@ test("compares signed proof with the saved build and current conductor", async (
 test("rejects a legacy result without direct build proof", async () => {
   await expect(
     read({ candidate: "/work", pendingPackage: {}, readFile: async () => "{}" }),
-  ).rejects.toThrow("Missing Kubernetes package proof");
+  ).rejects.toThrow("Missing conductor package proof");
 });

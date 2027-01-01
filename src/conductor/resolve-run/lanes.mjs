@@ -13,7 +13,9 @@ export default function selectRunLanes({
     .split(",")
     .map((lane) => lane.trim())
     .filter(Boolean);
-  const lanes = allLanes.filter((lane) => selectedLaneIds.includes(lane.id));
+  const lanes = allLanes
+    .filter((lane) => selectedLaneIds.includes(lane.id))
+    .sort((a, b) => Number(a.channel === "preview") - Number(b.channel === "preview"));
   if (!lanes.length) throw new Error(`no conductor lanes selected: ${selectedLaneIds.join(",")}`);
   const unknown = selectedLaneIds.filter((id) => !allLanes.some((lane) => lane.id === id));
   if (unknown.length) throw new Error(`unknown conductor lanes: ${unknown.join(",")}`);
@@ -26,7 +28,7 @@ export default function selectRunLanes({
 
     if (
       lane.channel !== "preview" ||
-      !["smoke1-passed", "smoke2-pending", "smoke2-passed", "published"].includes(saved?.status) ||
+      !["smoke-test-passed", "publication-ready", "published"].includes(saved?.status) ||
       saved.source_commit !== rollingCommit
     )
       return lane;

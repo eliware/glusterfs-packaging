@@ -2,23 +2,20 @@ import exchange from "../../package/jobs/exchange.mjs";
 import path from "node:path";
 import listCandidateFiles from "../../workflow/candidate-files.mjs";
 import resolvePackageBuilder from "../../package/builder.mjs";
-import completePackageBuild from "./buildkit/complete.mjs";
-import verifyPackageFiles from "./buildkit/verify/files.mjs";
-import verifyPackageMetadata from "./buildkit/verify/package/metadata.mjs";
+import completePackageBuild from "./local/complete.mjs";
+import verifyPackageFiles from "./local/verify/files.mjs";
+import verifyPackageMetadata from "./local/verify/package/metadata.mjs";
 
 export default async function runPackageJob(options) {
   const {
     lane,
     fields,
-    sourceRoot = "/app",
     env,
     createRequestId,
     pendingBuild,
     verifyAuthority,
     verifyStorage = exchange,
-    schedule,
     dispatch,
-    createBuildContext,
     run,
     mkdir,
     exists,
@@ -49,9 +46,8 @@ export default async function runPackageJob(options) {
   if (!/^\d+$/.test(requestId || "")) throw new Error("package build request ID must be decimal");
   const output = `${fields.candidate_dir}.build-${requestId}-${attempt}`;
 
-  const contextRoot = path.join(fields.workspace_dir, "contexts", requestId, String(attempt));
   const buildArgs = [
-    `BUILDER_IMAGE=${builderImage}`,
+    `CONDUCTOR_IMAGE=${builderImage}`,
     `PACKAGE_FORMAT=${lane.format}`,
     `CHANNEL=${fields.channel}`,
     `SOURCE_REF=${lane.sourceRef}`,
@@ -60,7 +56,6 @@ export default async function runPackageJob(options) {
     `PACKAGE_VERSION=${lane.packageVersion}`,
     `TARGET_OS=${lane.distribution}`,
   ];
-  const buildContext = await createBuildContext({ sourceRoot, contextRoot, lane });
   if (await exists(output))
     throw new Error(`${lane.id} build output already exists and needs recovery`);
   verifyStorage();
@@ -71,39 +66,34 @@ export default async function runPackageJob(options) {
     if (!(await exists(fields.candidate_dir))) await recordFailedBuild?.(pending);
   };
   let files, job;
-  let stopped = false;
+
   try {
-    job = await schedule(() =>
-      dispatch({
-        ...options,
-        ...pending,
-        verifyStorage,
-        verifyAuthority,
-        context: buildContext.context,
-        output,
-        buildArgs,
-        record: async (identity) => {
-          pending.job = identity;
-          await recordPendingBuild(pending);
-        },
-      }),
-    );
-    stopped = true;
+    job = await dispatch({
+      ...options,
+      ...pending,
+      verifyStorage,
+      verifyAuthority,
+      output,
+      buildArgs,
+      record: async (identity) => {
+        pending.job = identity;
+        await recordPendingBuild(pending);
+      },
+    });
+
     files = await listCandidateFiles({ root: output, readdir, stat, readFile });
     files.sort((left, right) => left.name.localeCompare(right.name));
     verifyPackageFiles(lane, files);
     await verifyPackageMetadata({ lane, root: output, files, run });
     await verifyAuthority();
   } catch (error) {
-    if (stopped || error.remoteBuildMayBeRunning === false) {
+    if (!options.signal?.aborted) {
+      await verifyAuthority();
       verifyStorage();
       await rm(output, { recursive: true, force: true });
       await retire();
     }
     throw error;
-  } finally {
-    verifyStorage();
-    await rm(contextRoot, { recursive: true, force: true });
   }
   verifyStorage();
   return completePackageBuild({
@@ -128,7 +118,7 @@ export default async function runPackageJob(options) {
     recordSmokePassed,
   }).catch(async (error) => {
     if (error.terminalSmokeFailure === true)
-      await recordFailedBuild({ ...pending, stage: "smoke-1" });
+      await recordFailedBuild({ ...pending, stage: "smoke-test" });
     else await retire();
     throw error;
   });

@@ -1,4 +1,3 @@
-// The builder runs this same check before the package context exists.
 export default function storage(fs, source, mounts) {
   if (typeof source !== "string" || !/^[a-zA-Z0-9._-]+:\/[a-zA-Z0-9_-]+$/.test(source))
     throw new Error("GLUSTER_EXPECTED_SOURCE must specify the approved Gluster source");
@@ -23,10 +22,7 @@ export default function storage(fs, source, mounts) {
       row[split + 2] !== source
     )
       throw new Error("Gluster mount identity mismatch at " + point);
-    fs.accessSync(
-      point,
-      fs.constants.R_OK | fs.constants.X_OK | (point === "/input" ? 0 : fs.constants.W_OK),
-    );
+    fs.accessSync(point, fs.constants.R_OK | fs.constants.X_OK | fs.constants.W_OK);
   }
   return source;
 }

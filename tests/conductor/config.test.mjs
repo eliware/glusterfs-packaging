@@ -12,7 +12,6 @@ const environmentNames = [
   "CONDUCTOR_STATE_FILE",
   "CONDUCTOR_LOG_ROOT",
   "CONDUCTOR_SCRATCH_ROOT",
-  "CONDUCTOR_SMOKE_RESULT_ROOT",
   "GLUSTER_LIVE_REPOSITORY_ROOT",
 ];
 const originalEnvironment = Object.fromEntries(
@@ -42,7 +41,6 @@ test("uses default paths and disables optional publication steps", () => {
   expect(config.lockDir).toMatch(/[\\/]lock$/);
   expect(config.stateFile).toBe(path.join(config.stateRoot, "rpm-conductor-state.json"));
   expect(config.workspaceRoot).toBe("/var/lib/gluster-packaging/workspaces");
-  expect(config.smokeResultRoot).toBe("/var/lib/gluster-packaging/smoke-results");
 });
 
 test("applies CLI paths, environment values, and boolean overrides", () => {

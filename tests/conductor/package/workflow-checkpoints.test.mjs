@@ -51,7 +51,7 @@ test("records pending direct build identity before work starts", async () => {
   );
 });
 
-test("records Smoke-1 evidence and falls back to the previous checkpoint", async () => {
+test("records smoke-test evidence and falls back to the previous checkpoint", async () => {
   const previous = { checkpoints: { [lane.id]: { package_candidate: { status: "old" } } } };
   const stageCheckpoints = new Map();
   const save = jest.fn(async (_lane, checkpoint) => stageCheckpoints.set(lane.id, checkpoint));
@@ -63,11 +63,10 @@ test("records Smoke-1 evidence and falls back to the previous checkpoint", async
   });
   expect(stageCheckpoints.get(lane.id)).toMatchObject({
     package_candidate: {
-      status: "smoke1-passed",
+      status: "smoke-test-passed",
       candidate_run_id: "run-1",
       validation: { run_id: "run-1" },
       build: { source_commit: lane.sourceCommit },
-      smoke2: [],
     },
   });
 });

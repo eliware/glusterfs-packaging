@@ -1,10 +1,11 @@
 import { test, expect } from "@jest/globals";
 import method from "../../src/validation-schema/assert-record.mjs";
-import { SIGNED_CHECKS, PACKAGE_CHECKS } from "../../src/validation-schema/checks.mjs";
+import { PACKAGE_CHECKS } from "../../src/validation-schema/checks.mjs";
 
 test("exposes the validation record method", () => expect(typeof method).toBe("function"));
 
 const recordFor = (coreField, requiredChecks) => ({
+  stage: "smoke-test",
   checks: Object.fromEntries(requiredChecks.map((check) => [check, { status: "passed" }])),
   distributions: [{ [coreField]: { status: "passed" } }],
 });
@@ -30,12 +31,6 @@ test.each(["missing", "failed"])("rejects required package check status %s", (st
   );
 });
 
-test("requires signed checks during installation", () => {
-  const record = recordFor("package_core", SIGNED_CHECKS);
-  record.stage = "smoke-2";
-  expect(method(record, { coreField: "package_core", label: "signed" })).toBe(record);
-});
-
 test("rejects records without distribution results", () => {
   const record = recordFor("package_core", PACKAGE_CHECKS);
   record.distributions = [];
@@ -59,11 +54,11 @@ test("rejects a distribution whose core validation failed", () => {
     "pkg core validation did not pass for every distribution",
   );
 });
-test("rejects header proof in place of signed installation proof", () => {
+test.each([undefined, "install"])("rejects an invalid stage %s", (stage) => {
   expect(() =>
     method(
-      { ...recordFor("package_core", PACKAGE_CHECKS), stage: "smoke-2" },
-      { coreField: "package_core", label: "installation" },
+      { ...recordFor("package_core", PACKAGE_CHECKS), stage },
+      { coreField: "package_core", label: "package" },
     ),
-  ).toThrow("install");
+  ).toThrow("smoke-test");
 });

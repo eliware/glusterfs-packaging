@@ -15,7 +15,6 @@ const base = (overrides = {}) => ({
   candidate: "/candidate",
   result: { run_id: 7 },
   validationFile: "/candidate/validation.json",
-  smoke2: [],
   runId: "run1",
   repoRoot: "/repo",
   run: async () => ({ stdout: "def\n" }),

@@ -8,9 +8,8 @@ export default async function createPackageRecord({
   run,
   packageRepository,
   validation,
-  smoke2,
 }) {
-  const directBuild = result.build?.provider === "kubernetes";
+  const directBuild = result.build?.provider === "conductor";
   return {
     kind: "package",
     run_id: runId,
@@ -33,6 +32,5 @@ export default async function createPackageRecord({
             : null,
         }),
     validation,
-    smoke2,
   };
 }

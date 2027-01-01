@@ -13,7 +13,7 @@ The default selects both. See [the environment example](../.env.example) for the
 ## Check the project
 
 Run `npm test` for aggregate validation. Run `npm run verify:contexts` to verify both build contexts.
-With the pinned builder available locally, run `bash scripts/verify-package-jobs.sh "$RPM_BUILDER_IMAGE"` for isolated cache and recovery checks.
+Run `npm run verify:gluster` for isolated storage checks. See [the configuration guide](CLUSTER-BOUNDARIES.md) for the local compiler and signing mounts.
 
 ## Run modes
 

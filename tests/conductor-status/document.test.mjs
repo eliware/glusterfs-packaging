@@ -4,7 +4,7 @@ test("creates a normalized local status document", () => {
   expect(
     createStatusDocumentMoved({
       label: "lane",
-      stage: "smoke-2",
+      stage: "smoke-test",
       runId: "run-1",
       updated: "now",
       status: {
@@ -14,8 +14,8 @@ test("creates a normalized local status document", () => {
     }),
   ).toEqual({
     label: "lane",
-    sort_key: "lane:smoke-2",
-    stage: "smoke-2",
+    sort_key: "lane:smoke-test",
+    stage: "smoke-test",
     run_id: "run-1",
     updated: "now",
     state: "queued",

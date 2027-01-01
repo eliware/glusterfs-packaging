@@ -1,9 +1,7 @@
 export default function createConductorRuntime({
   env,
   notifyConductor,
-  createLocalStageLock,
   retryUpstreamOperation,
-  stateRoot,
   consoleObject,
 }) {
   const log = (message, details = "") => {
@@ -20,7 +18,6 @@ export default function createConductorRuntime({
   const attempts = Number(env("CONDUCTOR_UPSTREAM_ATTEMPTS", "6"));
   const backoffMs = Number(env("CONDUCTOR_UPSTREAM_BACKOFF_MS", "3000"));
   const sleep = (milliseconds) => new Promise((resolve) => setTimeout(resolve, milliseconds));
-  const withLocalStageLock = createLocalStageLock({ stateRoot, log });
   class NoOpRun extends Error {
     constructor(runId, inputs, results) {
       super("no upstream or build inputs changed");
@@ -40,5 +37,5 @@ export default function createConductorRuntime({
       log,
       notifyFailure,
     });
-  return { log, notifyFailure, withLocalStageLock, NoOpRun, retryUpstream };
+  return { log, notifyFailure, NoOpRun, retryUpstream };
 }

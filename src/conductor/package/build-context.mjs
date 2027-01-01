@@ -1,8 +1,8 @@
 import path from "node:path";
 
 const sharedFiles = [
-  "containers/package-job.sh",
-  "containers/save-workspace.sh",
+  "containers/build.sh",
+  "containers/restrict.sh",
   "bin/build-rpms.mjs",
   "src/python-patch.mjs",
   "patches/python312-version-detection.patch",

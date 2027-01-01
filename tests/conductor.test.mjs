@@ -14,14 +14,12 @@ const createDependencies = (overrides = {}) => {
       skipPublication: false,
       stateFile: "state.json",
       stateRoot: "state",
-      smokeResultRoot: "smoke-results",
     },
     ...optionOverrides,
   };
   const runtime = {
     log: jest.fn(),
     notifyFailure: jest.fn(),
-    withLocalStageLock: jest.fn(),
     NoOpRun: class NoOpRun extends Error {},
     retryUpstream: jest.fn(),
   };
@@ -158,16 +156,16 @@ test("holds and releases a Kubernetes Lease during a cluster run", async () => {
   expect(lease.release).toHaveBeenCalledTimes(1);
   expect(lease.verify).toHaveBeenCalledTimes(1);
   expect(dependencies.validateConductorRoots).toHaveBeenCalledWith(
-    expect.objectContaining({ smokeResults: "smoke-results" }),
+    expect.objectContaining({ ram: "/workspace" }),
   );
 });
 
-test("uses the Kubernetes client without a shared BuildKit reservation", async () => {
+test("runs without a build client", async () => {
   const dependencies = createDependencies();
   await runConductor(dependencies);
   expect(dependencies.loadBuildWorkers).not.toHaveBeenCalled();
   expect(dependencies.reserveBuildWorker).not.toHaveBeenCalled();
-  expect(dependencies.createBuildWorkerRequest).toHaveBeenCalledTimes(1);
+  expect(dependencies.createBuildWorkerRequest).not.toHaveBeenCalled();
 });
 test("does not create a Job client during dry runs", async () => {
   const dependencies = createDependencies({ options: { dryRun: true } });
@@ -179,9 +177,7 @@ test("handles missing environment variables", async () => {
     processObject: { argv: [], pid: 10, kill: jest.fn() },
   });
   await runConductor(dependencies);
-  expect(dependencies.createBuildWorkerRequest).toHaveBeenCalledWith(
-    expect.objectContaining({ environment: {} }),
-  );
+  expect(dependencies.createBuildWorkerRequest).not.toHaveBeenCalled();
 });
 test("stops before lane work when the conductor Lease is already lost", async () => {
   const dependencies = createDependencies({

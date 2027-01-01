@@ -9,7 +9,6 @@ test("runs package preparation, smoke, and publication stages", async () => {
     smoke: {},
     candidate: "/candidate",
     validationFile: "/candidate/validation.json",
-    smoke2: [],
   };
   const complete = {
     checkpoint: { completed: true },
@@ -35,14 +34,10 @@ test("runs package preparation, smoke, and publication stages", async () => {
     tempDir: jest.fn(),
     writeFile: jest.fn(),
     attachPublishedPackageCheckpoint: jest.fn(),
-    runPackageSmoke2: jest.fn(),
-    packageSmoke2Complete: jest.fn(),
     saveStageCheckpoint: jest.fn(),
     baseImageReference: jest.fn(),
     baseDigest: jest.fn(),
-    mergePackageValidation: jest.fn(),
     localStatus: jest.fn(),
-    withLocalStageLock: jest.fn(),
     repoRoot: "/repo",
     logPlannedImages: jest.fn(),
     imageInputsMatch: jest.fn(),

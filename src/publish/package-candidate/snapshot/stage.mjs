@@ -20,7 +20,6 @@ export default async function stageSnapshot({
     "build-proof.json.asc",
     ".packages-signed",
     "validation.json",
-    "smoke-2.json",
     ".provenance-record.json",
   ])
     await writeFile(path.join(scratch, name), files.get(name).data);

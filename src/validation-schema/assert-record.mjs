@@ -1,11 +1,11 @@
-import { SIGNED_CHECKS, PACKAGE_CHECKS } from "./checks.mjs";
+import { PACKAGE_CHECKS } from "./checks.mjs";
 export default function assertValidationRecord(record, { coreField, label }) {
   if (!record || typeof record !== "object")
     throw new Error(`${label} validation record is missing`);
   if (!record.checks || Array.isArray(record.checks))
     throw new Error(`${label} validation checks must be an object`);
-  const requiredChecks = record.stage === "smoke-2" ? SIGNED_CHECKS : PACKAGE_CHECKS;
-  for (const check of requiredChecks)
+  if (record.stage !== "smoke-test") throw new Error(label + " requires smoke-test evidence");
+  for (const check of PACKAGE_CHECKS)
     if (record.checks[check]?.status !== "passed")
       throw new Error(`${label} validation check failed or is missing: ${check}`);
   const distributions = Array.isArray(record.distributions) ? record.distributions : [];

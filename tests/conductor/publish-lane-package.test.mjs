@@ -114,7 +114,7 @@ test("logs when publication is disabled without a package checkpoint", async () 
 test("reads direct RPM metadata from the signed root", async () => {
   const input = base({
     lane: { id: "epel10-stable", format: "rpm", sourceCommit: "abc" },
-    packageRecord: { build: { build: { provider: "kubernetes" } } },
+    packageRecord: { build: { build: { provider: "conductor" } } },
     run: jest.fn(async () => ({ stdout: "hash" })),
   });
   await publishLanePackage(input);

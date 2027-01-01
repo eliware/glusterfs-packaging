@@ -7,7 +7,6 @@ export default async function writePackageProvenance({
   candidate,
   result,
   validationFile,
-  smoke2,
   runId,
   repoRoot,
   run,
@@ -29,7 +28,6 @@ export default async function writePackageProvenance({
     run,
     packageRepository,
     validation,
-    smoke2,
   });
   await writeFile(
     path.join(candidate, ".provenance-record.json"),

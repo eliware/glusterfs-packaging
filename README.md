@@ -21,7 +21,8 @@ Builds, validates and signs stable and rolling GlusterFS RPMs for CentOS Stream 
 
 ## Features
 
-The conductor builds stable releases and rolling previews with one pinned builder. It verifies package signatures and tests installation before publication.
+One conductor image builds stable RPMs and then rolling previews in RAM. Each lane keeps its own checkout and compiler cache.
+The conductor runs one local `smoke-test`, signs RPMs and verifies repository signatures before publication.
 
 ## Requirements
 

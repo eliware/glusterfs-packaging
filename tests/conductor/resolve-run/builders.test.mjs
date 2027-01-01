@@ -5,6 +5,6 @@ test("requires a single pinned RPM builder", () => {
   const env = jest.fn(() => pin);
   expect(assign([{}, {}], env)).toEqual([{ builderImage: pin }, { builderImage: pin }]);
   expect(env).toHaveBeenCalledTimes(1);
-  expect(env).toHaveBeenCalledWith("RPM_BUILDER_IMAGE", "");
+  expect(env).toHaveBeenCalledWith("CONDUCTOR_IMAGE", "");
   expect(() => assign([{}], () => "builder:latest")).toThrow("pinned digest");
 });

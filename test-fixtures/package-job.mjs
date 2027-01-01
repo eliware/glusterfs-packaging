@@ -1,5 +1,5 @@
 import { jest } from "@jest/globals";
-import { lane, builderImage } from "./conductor/package-buildkit.mjs";
+import { lane, builderImage } from "./conductor/package-local.mjs";
 import manifest from "../src/conductor/package/jobs/manifest.mjs";
 
 export const args = {

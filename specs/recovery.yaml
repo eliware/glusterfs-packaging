@@ -5,11 +5,11 @@ directives:
     dos:
       - Keep canonical checkpoints under `CONDUCTOR_STATE_ROOT` outside both repository checkouts.
       - Keep locks and temporary status files under the local state root.
-      - Store lane workspaces, caches and retained logs under `CONDUCTOR_WORKSPACE_ROOT`.
+      - Store checkouts and caches under /lanes. Keep candidates under `CONDUCTOR_WORKSPACE_ROOT`.
       - Keep a separate RPM checkpoint for each lane.
       - Record the initial run ID, request ID, `attempt`, lane and source for each
         direct build checkpoint.
-      - Link each checkpoint to its source, conductor revision, builder digest and input hash.
+      - Link each checkpoint to its source, conductor revision, conductor digest and input hash.
       - On recovery, match saved proof against the checkpoint and its `attempt` before reusing it.
       - When you repeat a build, increase `attempt` and require new smoke results.
       - Link later proof to the accepted artifact digest.

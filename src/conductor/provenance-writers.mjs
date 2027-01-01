@@ -8,13 +8,12 @@ export default function createLaneProvenanceWriters({
   packageRepositoryUrl,
   writePackage,
 }) {
-  const writeProvenance = (lane, candidate, result, validationFile, smoke2 = []) =>
+  const writeProvenance = (lane, candidate, result, validationFile) =>
     writePackage({
       lane,
       candidate,
       result,
       validationFile,
-      smoke2,
       runId: result.build?.inputs?.job?.run_id ?? runId,
       repoRoot,
       run,

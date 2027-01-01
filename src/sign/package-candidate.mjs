@@ -20,7 +20,11 @@ export default async function signPackageCandidate({ candidateRoot, packageDir, 
   if (!publicKey.trim()) throw new Error("could not export package signing key");
   const keyFile = path.join(packageDir, "RPM-GPG-KEY-ELIWARE-GLUSTER");
   await writeFile(keyFile, publicKey);
-  await runInteractive("rpm", ["--import", keyFile]);
+  await runInteractive("rpm", [
+    ...(process.env.GNUPGHOME === "/run/signing/gnupg" ? ["--dbpath", "/run/signing/rpmdb"] : []),
+    "--import",
+    keyFile,
+  ]);
   if (packageDir === candidateRoot)
     await signRpmArtifacts({
       versionDir: packageDir,

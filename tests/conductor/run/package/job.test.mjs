@@ -5,9 +5,9 @@ import {
   createInput,
   entry,
   lane,
-} from "../../../../test-fixtures/conductor/package-buildkit.mjs";
+} from "../../../../test-fixtures/conductor/package-local.mjs";
 
-test("builds a direct package candidate with a complete Kubernetes proof", async () => {
+test("builds a direct package candidate with a complete conductor proof", async () => {
   const input = createInput();
   const result = await runPackageJob(input);
   expect(input.createRequestId).toHaveBeenCalledTimes(1);
@@ -24,7 +24,7 @@ test("builds a direct package candidate with a complete Kubernetes proof", async
     expect.objectContaining({ requestId: "123", attempt: 1, candidateDir: "/tmp/candidate" }),
   );
   expect(result.build).toMatchObject({
-    provider: "kubernetes",
+    provider: "conductor",
     request_id: "123",
     lane: lane.id,
     attempt: 1,
@@ -54,9 +54,6 @@ test("uses the image source root and no-op checkpoint callbacks by default", asy
     recordSmokePassed: undefined,
   });
   await expect(runPackageJob(input)).resolves.toMatchObject({ request_id: "123" });
-  expect(input.createBuildContext).toHaveBeenCalledWith(
-    expect.objectContaining({ sourceRoot: "/app" }),
-  );
 });
 
 test("rejects invalid source, request, output, and package metadata before promotion", async () => {
@@ -103,13 +100,13 @@ test("rejects invalid source, request, output, and package metadata before promo
   await expect(runPackageJob(missingMetadata)).rejects.toThrow("no RPM repository metadata");
 });
 
-test("retains uncertain attempts without touching shared workers", async () => {
+test("stops before signing after a local failure", async () => {
   const input = createInput({
     dispatch: async () => {
-      throw new Error("lost Pod");
+      throw new Error("build interrupted");
     },
   });
-  await expect(runPackageJob(input)).rejects.toThrow("lost Pod");
+  await expect(runPackageJob(input)).rejects.toThrow("build interrupted");
   expect(input.reserveBuildWorker).not.toHaveBeenCalled();
   expect(input.signBuildProof).not.toHaveBeenCalled();
 });

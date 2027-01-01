@@ -37,7 +37,7 @@ export default function createPackageWorkflowCheckpoints({
     save(lane, {
       ...current(),
       package_candidate: {
-        status: "smoke1-passed",
+        status: "smoke-test-passed",
         source_commit: lane.sourceCommit,
         candidate_run_id: completed.conductorRunId,
         request_id: completed.requestId,
@@ -46,7 +46,6 @@ export default function createPackageWorkflowCheckpoints({
         candidate_dir: completed.candidateDir,
         validation: completed.validation,
         build: completed.result,
-        smoke2: [],
       },
     });
   return {

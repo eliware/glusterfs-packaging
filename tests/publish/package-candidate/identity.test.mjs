@@ -9,19 +9,13 @@ for (const distribution of ["epel10"])
       expect(check(input).lane).toEqual(input.lane);
       expect(check({ ...input, pending: undefined }).lane).toEqual(input.lane);
       expect(() => check({ ...input, candidate: "other" })).toThrow();
-      for (const change of [
-        { candidate_run_id: "999" },
-        { validation: {} },
-        { smoke2: [] },
-        { build: {} },
-      ])
+      for (const change of [{ candidate_run_id: "999" }, { validation: {} }, { build: {} }])
         expect(() => check({ ...input, pending: { ...input.pending, ...change } })).toThrow();
       for (const file of [
         "result.json",
         "build-proof.json",
         "bundle.json",
         ".provenance-record.json",
-        "smoke-2.json",
         "validation.json",
       ]) {
         const bad = fixture(distribution, mode);
@@ -34,7 +28,7 @@ for (const distribution of ["epel10"])
       }
     });
   }
-test("binds Kubernetes records to the original run across all lanes", () => {
+test("binds conductor records to the original run across all lanes", () => {
   const job = { job_uid: "job", pod_uid: "pod", run_id: "1234", bundle_sha256: "a".repeat(64) };
   for (const distribution of ["epel10"])
     for (const mode of ["stable", "preview"]) {

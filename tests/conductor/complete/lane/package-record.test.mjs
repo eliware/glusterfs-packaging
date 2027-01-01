@@ -10,7 +10,6 @@ const setup = (overrides = {}) => ({
   packageRepositoryUrl: () => "/repo/stable/",
   smoke: { status: "passed" },
   result: { validation: { status: "passed" } },
-  smoke2: [{ status: "passed" }],
   ...overrides,
 });
 

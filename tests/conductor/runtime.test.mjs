@@ -1,10 +1,9 @@
 import { test, expect, jest } from "@jest/globals";
 import createConductorRuntime from "../../src/conductor/runtime.mjs";
 
-test("creates shared logging, notifications, locks, and retries", async () => {
+test("creates shared logging, notifications and retries", async () => {
   const consoleObject = { log: jest.fn() };
   const notifyConductor = jest.fn(async () => {});
-  const createLocalStageLock = jest.fn((options) => options);
   const retryUpstreamOperation = jest.fn(async (options) => {
     await options.sleep(0);
     options.random();
@@ -13,7 +12,6 @@ test("creates shared logging, notifications, locks, and retries", async () => {
   const runtime = createConductorRuntime({
     env: (_name, fallback) => fallback,
     notifyConductor,
-    createLocalStageLock,
     retryUpstreamOperation,
     stateRoot: "/state",
     consoleObject,
@@ -27,7 +25,6 @@ test("creates shared logging, notifications, locks, and retries", async () => {
   expect(notifyConductor).toHaveBeenCalledWith(
     expect.objectContaining({ description: "failed", fields: [] }),
   );
-  expect(createLocalStageLock).toHaveBeenCalledWith({ stateRoot: "/state", log: runtime.log });
   await expect(runtime.retryUpstream("check", async () => "ready")).resolves.toBe("ready");
   expect(retryUpstreamOperation).toHaveBeenCalledWith(
     expect.objectContaining({ attempts: 6, backoffMs: 3000 }),
@@ -46,7 +43,6 @@ test("reads configured retry values", () => {
           ? "5"
           : fallback,
     notifyConductor: jest.fn(),
-    createLocalStageLock: () => {},
     retryUpstreamOperation: jest.fn(),
     stateRoot: "/state",
     consoleObject: {

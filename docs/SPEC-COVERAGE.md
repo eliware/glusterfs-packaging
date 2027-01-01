@@ -3,8 +3,8 @@
 Use [the specifications](../specs/README.md) as the authority.
 
 - Lane selection and checkpoints use `src/conductor/resolve-run/` and `src/package/validation/`.
-- Storage guards and package Jobs use `src/conductor/package/jobs/`.
-- Package checks use `src/package/smoke/` and `src/conductor/kubernetes/smoke/`.
+- Storage guards and local compilation use `src/conductor/package/jobs/`.
+- Package checks use `bin/smoke-test.mjs` and `src/package/validation/`.
 - Signing uses `src/sign/`. Publication uses `src/publish/` and `src/write/`.
 - Recovery uses `src/conductor/package/recover.mjs` and the publication queue.
 

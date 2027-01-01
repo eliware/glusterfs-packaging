@@ -12,8 +12,8 @@ export default async function readCandidate({
 }) {
   const result = JSON.parse(await readFile(path.join(candidate, "result.json"), "utf8"));
   const saved = pendingPackage.build;
-  if (!saved || !result.build) throw new Error("Missing Kubernetes package proof");
-  if (pendingPackage.status === "smoke2-passed") {
+  if (!saved || !result.build) throw new Error("Missing conductor package proof");
+  if (pendingPackage.status === "publication-ready") {
     const { default: snapshot } = await import("../../publish/package-candidate/snapshot.mjs");
     if (
       saved.source_commit !== lane.sourceCommit ||
@@ -38,10 +38,11 @@ export default async function readCandidate({
   const proof = JSON.parse(await readFile(path.join(candidate, "build-proof.json"), "utf8"));
   const revision = env("CONDUCTOR_SOURCE_REVISION", "");
   if (
-    proof.provider !== "kubernetes" ||
+    proof.provider !== "conductor" ||
     proof.inputs.job.run_id !== pendingPackage.candidate_run_id ||
     !isDeepStrictEqual(proof, result.build) ||
     !isDeepStrictEqual(proof, saved.build) ||
+    !isDeepStrictEqual(result.validation, pendingPackage.validation) ||
     !/^[a-f0-9]{40}$/.test(revision) ||
     proof.packaging_commit !== revision ||
     proof.source_commit !== lane.sourceCommit ||
@@ -64,5 +65,6 @@ export default async function readCandidate({
     request_id: proof.request_id,
     attempt: proof.attempt,
     conductor_revision: revision,
+    candidate_digest: pendingPackage.validation?.candidate_digest,
   };
 }

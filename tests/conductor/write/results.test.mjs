@@ -18,7 +18,7 @@ test("collects lane results after publication work completes", async () => {
       log: jest.fn(),
     }),
   ).resolves.toMatchObject([{ status: "fulfilled", value: { changed: true } }]);
-  expect(runLane).toHaveBeenCalledWith(lane, 0, [lane]);
+  expect(runLane).toHaveBeenCalledWith(lane);
 });
 
 test("marks publication failures and rejects a no-op run", async () => {
@@ -53,4 +53,20 @@ test("marks publication failures and rejects a no-op run", async () => {
   } finally {
     process.exitCode = oldExitCode;
   }
+});
+test("finishes stable before rolling even on failure", async () => {
+  const events = [];
+  const results = await collectConductorResults({
+    lanes: ["stable", "rolling"],
+    publicationErrors: [],
+    runLane: async (lane) => {
+      events.push(lane);
+      await Promise.resolve();
+      events.push(lane + " done");
+      if (lane === "stable") throw new Error("failure");
+      return { changed: true };
+    },
+  });
+  expect(events).toEqual(["stable", "stable done", "rolling", "rolling done"]);
+  expect(results.map((item) => item.status)).toEqual(["rejected", "fulfilled"]);
 });

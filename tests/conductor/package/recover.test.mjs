@@ -3,7 +3,7 @@ import recover from "../../../src/conductor/package/recover.mjs";
 import prepare from "../../../src/conductor/prepare-lane/package.mjs";
 import checkpoints from "../../../src/conductor/package/workflow-checkpoints.mjs";
 import build from "../../../src/conductor/run/package/job.mjs";
-import { lane, createInput } from "../../../test-fixtures/conductor/package-buildkit.mjs";
+import { lane, createInput } from "../../../test-fixtures/conductor/package-local.mjs";
 const pending = {
   status: "package-build-pending",
   request_id: "123",
@@ -115,7 +115,7 @@ test("archives confirmed build and signing failures across revisions", async () 
     expect(state.package_candidate).toBeNull();
     expect(state.package_failures.at(-1)).toMatchObject({
       ...evidence,
-      stage: step === "runSmokePackage" ? "smoke-1" : "build",
+      stage: step === "runSmokePackage" ? "smoke-test" : "build",
       status: "package-build-failed",
     });
     const next = createInput({
@@ -147,6 +147,7 @@ test("keeps uncertain work and candidate evidence", async () => {
       dispatch: async () => {
         throw new Error("unknown");
       },
+      signal: AbortSignal.abort(),
     },
     {
       signBuildProof: async () => {

@@ -1,8 +1,7 @@
-import packageSmoke2Complete from "./complete.mjs";
-import assertValidationRecord from "../../validation-schema/assert-record.mjs";
+import verifySmoke from "./smoke.mjs";
 export default function packageCheckpointInputsMatch(checkpoint, lane) {
   try {
-    assertValidationRecord(checkpoint?.smoke1, { coreField: "package_core", label: "Smoke-1" });
+    verifySmoke(lane, checkpoint.build, checkpoint.validation);
   } catch {
     return false;
   }
@@ -13,7 +12,6 @@ export default function packageCheckpointInputsMatch(checkpoint, lane) {
     typeof checkpoint.candidate_id === "string" &&
     checkpoint.candidate_id.length > 0 &&
     typeof checkpoint.provenance === "string" &&
-    checkpoint.provenance.length > 0 &&
-    packageSmoke2Complete(checkpoint, lane)
+    checkpoint.provenance.length > 0
   );
 }

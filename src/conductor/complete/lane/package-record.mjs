@@ -7,7 +7,6 @@ export default async function createPackageRecord({
   packageRepositoryUrl,
   smoke,
   result,
-  smoke2,
 }) {
   if (packageCheckpoint) return undefined;
   const record = {
@@ -21,8 +20,6 @@ export default async function createPackageRecord({
     candidate_id: `${lane.id}-${lane.version}`,
     provenance: `${packageRepositoryUrl(lane)}provenance.json`,
     validation: smoke,
-    smoke1: result.validation || null,
-    smoke2,
     build: result,
   };
   return record;

@@ -28,7 +28,6 @@ import { default as isoTimestamp } from "../../serialization/iso-timestamp.mjs";
 import { default as parseJson } from "../../serialization/parse-json.mjs";
 import { default as stringifyJson } from "../../serialization/stringify-json.mjs";
 import { CONDUCTOR_HELP } from "../cli.mjs";
-import createLocalStageLock from "../stage/lock.mjs";
 import validatePublishedArtifacts from "../final-validation.mjs";
 import writeConductorRunState from "../write/run-state.mjs";
 import createLaneExecution from "../create-lane/execution.mjs";
@@ -49,7 +48,6 @@ import validateConductorRoots from "../validate/roots.mjs";
 import createKubernetesClient from "../kubernetes/client.mjs";
 import acquireKubernetesLease from "../kubernetes/lease.mjs";
 import acquireConductorLease from "../kubernetes/acquire-conductor-lease.mjs";
-import createBuildWorkerRequest from "../workers/request.mjs";
 import { createSnowflakeGenerator } from "@eliware/common";
 
 export default function createConductorDefaults() {
@@ -82,7 +80,6 @@ export default function createConductorDefaults() {
     parseJson,
     stringifyJson,
     CONDUCTOR_HELP,
-    createLocalStageLock,
     validatePublishedArtifacts,
     writeConductorRunState,
     createLaneExecution,
@@ -117,7 +114,6 @@ export default function createConductorDefaults() {
       processId: 3,
     }),
     acquireConductorLease,
-    createBuildWorkerRequest,
     createRequestId: createSnowflakeGenerator({
       workerId: Number(process.env.CONDUCTOR_SNOWFLAKE_WORKER_ID || 0),
       processId: 2,

@@ -41,20 +41,10 @@ test("builds lane services and invokes local package and lane stages", async () 
     atomicWrite: jest.fn(),
     createActionsClient: jest.fn(() => actionsClient),
     reserveBuildWorker: jest.fn(async (input) => input),
-    createPackageBuildContext: jest.fn(async (input) => input),
     createKubernetesClient: jest.fn(() => jest.fn()),
     runKubernetesSmokeJob: jest.fn(async () => ({ smoke: true })),
     runPackageJob: jest.fn(async (input) => {
-      await input.createBuildContext({ contextRoot: "/context", lane: { id: "lane" } });
-      const validation = await input.runSmokePackage({
-        lane: { id: "lane", format: "deb", distribution: "debian", suite: "bookworm" },
-        runId: "run-1",
-        requestId: "12345678-1234-1234-1234-123456789abc",
-        candidateDigest: `sha256:${"a".repeat(64)}`,
-        candidateDir: "/work/run-1/candidate",
-        builderImage: `ghcr.io/eliware/builder@sha256:${"b".repeat(64)}`,
-      });
-      expect(validation).toEqual({ smoke: true });
+      expect(input.runSmokePackage).toEqual(expect.any(Function));
       return { built: true };
     }),
   };
@@ -65,7 +55,6 @@ test("builds lane services and invokes local package and lane stages", async () 
       stateFile: "state",
       skipPublication: true,
       workspaceRoot: "/work",
-      smokeResultRoot: "/state/smoke",
     },
   };
   const runContext = {
@@ -86,7 +75,6 @@ test("builds lane services and invokes local package and lane stages", async () 
   const runtime = {
     log: jest.fn(),
     notifyFailure: jest.fn(),
-    withLocalStageLock: jest.fn(async (_stage, task) => task()),
     verifyAuthority: jest.fn(async () => {}),
   };
   const execution = createLaneExecution({
@@ -147,27 +135,12 @@ test("builds lane services and invokes local package and lane stages", async () 
   expect(services.runPackageJob).toHaveBeenNthCalledWith(
     1,
     expect.objectContaining({
-      createBuildContext: expect.any(Function),
       runSmokePackage: expect.any(Function),
     }),
   );
   expect(runtime.verifyAuthority).toHaveBeenCalledTimes(4);
-  expect(services.createPackageBuildContext).toHaveBeenCalledWith(
-    expect.objectContaining({ contextRoot: "/context", lane: { id: "lane" } }),
-  );
-  expect(services.createKubernetesClient).toHaveBeenCalledWith({
-    apiRoot: "https://kubernetes.default.svc:443",
-    token: "service-token",
-  });
-  expect(services.runKubernetesSmokeJob).toHaveBeenCalledWith(
-    expect.objectContaining({
-      runId: "run-1",
-      candidateDir: "/work/run-1/candidate",
-      workspaceRoot: "/work",
-      smokeResultRoot: "/state/smoke",
-    }),
-  );
-  expect(runtime.withLocalStageLock).not.toHaveBeenCalled();
+  expect(services.createKubernetesClient).not.toHaveBeenCalled();
+  expect(services.runKubernetesSmokeJob).not.toHaveBeenCalled();
   await expect(execution.runLane("lane")).resolves.toBe("lane result");
   expect(runtime.verifyAuthority).toHaveBeenCalledTimes(6);
   await expect(execution.publicationQueue()).resolves.toBe("queued");

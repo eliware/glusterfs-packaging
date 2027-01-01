@@ -93,7 +93,7 @@ for (const distribution of ["epel10"]) {
         saveStageCheckpoint: checkpoint,
         notifyConductor: jest.fn(),
       });
-    for (const i of [0, 1]) {
+    for (const i of [0, 1, 2]) {
       const correct = rows[i];
       rows[i] = correct.replace(source, "wrong:/other");
       await expect(resume()).rejects.toThrow("Gluster mount");

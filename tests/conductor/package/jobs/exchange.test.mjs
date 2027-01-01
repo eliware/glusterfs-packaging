@@ -40,7 +40,7 @@ test("stops before initialization or recovery can write", async () => {
 test("rejects missing trusted configuration before setup, dispatch or reuse", async () => {
   const previous = process.env;
   const write = jest.fn();
-  const pending = { status: "smoke2-passed", build: {}, candidate_run_id: "123" };
+  const pending = { status: "publication-ready", build: {}, candidate_run_id: "123" };
   const options = {
     previousCheckpoint: { package_candidate: pending },
     publishedPackage: write,
@@ -57,4 +57,13 @@ test("rejects missing trusted configuration before setup, dispatch or reuse", as
   } finally {
     process.env = previous;
   }
+});
+test("requires exact markers and a dedicated RAM disk", () => {
+  const { files, verifyStorage, rows } = fixture();
+  const stat = files.lstatSync;
+  files.lstatSync = () => ({ isFile: () => false });
+  expect(verifyStorage).toThrow("marker");
+  files.lstatSync = stat;
+  rows.pop();
+  expect(verifyStorage).toThrow("tmpfs");
 });

@@ -4,10 +4,13 @@
 
 ### Changed
 
+- Use the root Dockerfile for one conductor image. Build stable before rolling without child Jobs or BuildKit.
+- Keep separate checkouts and compiler caches. Compile each lane on a 2 GiB RAM disk.
+- Import the mounted signing key into memory and verify its fingerprint. Control compiler access with Landlock.
 - Update the package version and conductor reference to 27.0.17. Refresh indirect dependencies.
-- Define two signed CentOS Stream 10 RPM lanes in the specifications. Require clean YUM repositories and isolated DNF tests.
+- Define two signed CentOS Stream 10 RPM lanes in the specifications. Require clean YUM repositories.
 - Preserve the existing stable, versioned and preview YUM paths. Keep separate RPM generations and signed source records.
-- Verify RPM headers and signed installations with the pinned builder. Keep build logs and checkpoints private.
+- Run one local `smoke-test` for package identity, hashes and headers. Remove the signed installation stage. Keep build logs and checkpoints private.
 - Remove DEB builds, runtime image publication, registry repair and release cards. Start with an empty RPM repository and new checkpoints.
 - Align the package description and keywords with RPM builds. Remove the obsolete workflow exemption.
 

@@ -42,11 +42,7 @@ export default async function publishLanePackage({
               PACKAGE_PROOF_HASH: packageRecord?.build?.build
                 ? hash(
                     "sha256",
-                    JSON.stringify([
-                      packageRecord.build.build,
-                      packageRecord.validation,
-                      packageRecord.smoke2,
-                    ]),
+                    JSON.stringify([packageRecord.build.build, packageRecord.validation]),
                   )
                 : "",
             },
@@ -69,7 +65,7 @@ export default async function publishLanePackage({
     if (lane.format === "rpm" && packageRecord) {
       const metadata = path.join(
         candidate,
-        packageRecord.build?.build?.provider === "kubernetes"
+        packageRecord.build?.build?.provider === "conductor"
           ? "repodata/repomd.xml"
           : "rpm/repodata/repomd.xml",
       );
@@ -89,7 +85,7 @@ export default async function publishLanePackage({
   await saveStageCheckpoint(lane, publishedCheckpoint);
   await notifyConductor({
     title: `${lane.id} package checkpoint passed`,
-    description: "Package build, smoke test, provenance, signing, and publication completed.",
+    description: "Package build, smoke-test, provenance, signing, and publication completed.",
     status: "success",
     fields: [
       { name: "Version", value: lane.version },

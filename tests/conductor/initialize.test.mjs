@@ -18,7 +18,6 @@ const setup = (dryRun) => {
       workspaceRoot: "/work",
       logRoot: "/logs",
       scratchRoot: "/scratch",
-      smokeResultRoot: "/smoke",
       publicationRoot: "/staging",
       liveRoot: "/live",
     },
@@ -34,7 +33,9 @@ test("validates read-only roots and skips state, lock, and lease setup for dry r
     state: "/state",
     logs: "/logs",
     scratch: "/scratch",
-    smokeResults: "/smoke",
+    ram: "/workspace",
+    stable: "/lanes/epel10-stable",
+    rolling: "/lanes/epel10-rolling",
     staging: "/staging",
     live: "/live",
   });

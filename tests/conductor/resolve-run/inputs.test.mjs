@@ -1,6 +1,6 @@
 import { fixture as gluster } from "../../../test-fixtures/gluster.mjs";
 import createLaneExecution from "../../../src/conductor/create-lane/execution.mjs";
-import { createInput } from "../../../test-fixtures/conductor/package-buildkit.mjs";
+import { createInput } from "../../../test-fixtures/conductor/package-local.mjs";
 import { test, expect, jest } from "@jest/globals";
 import resolveConductorRunInputs from "../../../src/conductor/resolve-run/inputs.mjs";
 
@@ -14,8 +14,8 @@ const commit = "a".repeat(40);
 const packageNodeRuntimeDigest = `sha256:${"d".repeat(64)}`;
 const setup = (overrides = {}) => ({
   env: (name, fallback) =>
-    name === "RPM_BUILDER_IMAGE"
-      ? "ghcr.io/eliware/glusterfs-el10-package-builder@" + packageNodeRuntimeDigest
+    name === "CONDUCTOR_IMAGE"
+      ? "ghcr.io/eliware/glusterfs-packaging@" + packageNodeRuntimeDigest
       : name === "CONDUCTOR_LANES"
         ? "epel10-stable"
         : fallback,
@@ -84,11 +84,11 @@ test("rejects missing releases and empty lane selections", async () => {
   ).rejects.toThrow("no conductor lanes selected");
 });
 
-test("uses only the pinned RPM builder without reserving BuildKit", async () => {
+test("runs the local compiler without a Job client", async () => {
   const settings = {
     CONDUCTOR_LANES: "epel10-stable",
     CONDUCTOR_SOURCE_REVISION: commit,
-    RPM_BUILDER_IMAGE: `ghcr.io/eliware/glusterfs-el10-package-builder@sha256:${"b".repeat(64)}`,
+    CONDUCTOR_IMAGE: `ghcr.io/eliware/glusterfs-packaging@sha256:${"b".repeat(64)}`,
   };
   const env = (name, fallback) => settings[name] ?? fallback;
   const resolvedInputs = await resolveConductorRunInputs(
@@ -111,19 +111,9 @@ test("uses only the pinned RPM builder without reserving BuildKit", async () => 
   );
   const fixture = createInput();
   const run = jest.fn();
-  const request = jest.fn(async (url, { body }) => {
-    if (url.endsWith("/jobs")) {
-      expect(body.spec.template.spec.initContainers).toBeUndefined();
-      expect(body.spec.template.spec.containers[0].image).toBe(settings.RPM_BUILDER_IMAGE);
-      expect(body.spec.template.spec.containers[0].env).toEqual(
-        expect.arrayContaining([
-          { name: "GLUSTER_EXPECTED_SOURCE", value: "fixture:/volume" },
-          { name: "GLUSTER_RUN_ID", value: "555" },
-        ]),
-      );
-      throw new Error("intercepted package Job");
-    }
-    return { metadata: { uid: "lease" }, spec: { holderIdentity: "package-123-1" } };
+  const request = jest.fn();
+  const build = jest.fn(async () => {
+    throw new Error("local compile");
   });
   const { laneContext } = createLaneExecution({
     options: { dryRun: false, config: { skipPublication: true } },
@@ -133,6 +123,8 @@ test("uses only the pinned RPM builder without reserving BuildKit", async () => 
     dependencies: {
       env,
       buildWorkerRequest: request,
+      build,
+      cache: async () => jest.fn(),
       verifyStorage: gluster().verifyStorage,
       readFile: fixture.readFile,
       writeFile: fixture.writeFile,
@@ -151,7 +143,7 @@ test("uses only the pinned RPM builder without reserving BuildKit", async () => 
   });
   await expect(
     laneContext.buildLocalPackage(resolvedInputs.lanes[0], fixture.fields),
-  ).rejects.toThrow("intercepted package Job");
-  expect(run.mock.calls.map(([command]) => command)).toEqual(["tar"]);
+  ).rejects.toThrow("local compile");
+  expect(request).not.toHaveBeenCalled();
   expect(fixture.reserveBuildWorker).not.toHaveBeenCalled();
 });

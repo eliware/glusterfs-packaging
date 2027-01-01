@@ -1,32 +1,27 @@
 version: "27.0"
-description: Defines isolated RPM and YUM checks.
+description: Defines the local RPM smoke-test and publication checks.
 directives:
   - id: E-7001.9
     dos:
-      - Use the retained builder with a clean CentOS Stream 10 DNF install root for each test.
-      - Use the staged repository and the usual OS dependencies with CRB and EPEL.
-      - Require `gpgcheck=1` and `repo_gpgcheck=1`. Verify the expected key fingerprint.
-      - Refresh metadata and install the server and client from the requested lane.
-      - Verify package versions, source, dependencies and installed commands in the test root.
+      - Run one local smoke-test for each new RPM candidate before signing packages.
+      - Match the lane, source, run, request, `attempt` and digest to the build record.
+      - Check bundle files, byte counts, checksums, required packages and RPM headers.
+      - Save the result in validation.json and keep its identity during recovery.
     donts:
-      - Do not use the live GlusterFS repository or cached packages as candidate proof.
-      - Do not require runtime images, registry staging, FUSE devices or production volumes.
+      - Do not install packages, request a separate Job or require a FUSE device.
   - id: E-7001.10
     dos:
-      - Test upgrades from the prior signed release when a newer package exists.
-      - If versions match, verify that DNF requires no changes. Record the initial versions.
+      - Verify signed RPMs, checksums, repository metadata and provenance before publication.
+      - Reject missing, failed or mismatched smoke-test results before signing or publication.
       - Test stable as the default and rolling only by explicit selection.
-      - Verify that DNF rejects damaged RPMs and invalid signatures in isolated tests.
-      - Record commands, expected and actual results, tested digest and sanitized output.
     donts:
-      - Do not accept tool versions, metadata checks or an expected error as installation proof.
+      - Do not run a second smoke-test after signing or use header checks as installation proof.
   - id: E-7001.11
     dos:
-      - Before checklist submission, prove both lanes from source through isolated YUM installation.
+      - Before checklist submission, verify both lanes in the same conductor image.
       - Test first publication to an empty tree and later updates under the new schema.
       - Verify an unchanged rerun, a rolling failure and recovery without duplicate publication.
       - Verify that an incorrect volume stops writes. Test recovery after interrupted publication.
-      - Record developer proof on the checklist. Keep live migration checks on the release
-        checklist.
+      - Record development proof and separate migration checks on the release checklist.
     donts:
       - Do not update live references or change an installed host during development tests.

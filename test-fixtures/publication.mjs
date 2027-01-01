@@ -1,10 +1,8 @@
 import { hash } from "node:crypto";
 import { gzipSync, zstdCompressSync } from "node:zlib";
-import build from "../src/conductor/run/package/buildkit/proof.mjs";
-import targets from "../src/package/validation/targets.mjs";
-import merge from "../src/package/validation/merge/validation.mjs";
+import build from "../src/conductor/run/package/local/proof.mjs";
 import paths from "../src/conductor/package/paths.mjs";
-import { SIGNED_CHECKS, PACKAGE_CHECKS } from "../src/validation-schema/checks.mjs";
+import { PACKAGE_CHECKS } from "../src/validation-schema/checks.mjs";
 
 export default function fixture(
   distribution = "debian",
@@ -91,28 +89,17 @@ export default function fixture(
   const passed = { status: "passed" };
   const checks = Object.fromEntries(PACKAGE_CHECKS.map((key) => [key, passed]));
   const identity = { ...common, run_id: "1234", source_commit: lane.sourceCommit };
-  const smoke2 = targets(lane).map((target_os) => ({
-    ...identity,
-    target_os,
-    stage: "smoke-2",
-    validation: {
-      run_id: "1234",
-      stage: "smoke-2",
-      checks: Object.fromEntries(SIGNED_CHECKS.map((key) => [key, passed])),
-      distributions: [{ id: target_os, package_core: passed }],
-    },
-  }));
   const first = {
     ...identity,
     distribution,
     lane: id,
-    stage: "smoke-1",
+    stage: "smoke-test",
     package_format: format,
     candidate_digest: "sha256:" + sha(JSON.stringify(outputs)),
     checks,
-    distributions: smoke2[0].validation.distributions,
+    distributions: [{ id: "centos-stream-10", package_core: passed }],
   };
-  const validation = merge(first, smoke2);
+  const validation = first;
   const result = {
     package_format: format,
     channel: mode,
@@ -123,7 +110,7 @@ export default function fixture(
     source_ref: lane.sourceRef,
     source_commit: lane.sourceCommit,
     builder_image,
-    smoke_stage: "smoke-1",
+    smoke_stage: "smoke-test",
     validation: first,
     build: proof,
   };
@@ -141,14 +128,12 @@ export default function fixture(
     packaging_commit: revision,
     build: proof,
     validation,
-    smoke2,
   };
   const pending = {
-    status: "smoke2-passed",
+    status: "publication-ready",
     source_commit: lane.sourceCommit,
     candidate_run_id: "1234",
     validation,
-    smoke2,
     build: {
       ...result,
       ...common,
@@ -179,7 +164,6 @@ export default function fixture(
   });
   add(".packages-signed", format);
   add(".provenance-record.json", record);
-  add("smoke-2.json", smoke2);
   return {
     files,
     add,

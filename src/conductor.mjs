@@ -1,6 +1,5 @@
 import createConductorDependencies from "./conductor/dependencies.mjs";
 import initializeConductor from "./conductor/initialize.mjs";
-import createBuildWorkerRuntime from "./conductor/workers/runtime.mjs";
 import createLaneDependencies from "./conductor/create-lane/dependencies.mjs";
 export default async function runConductor(overrides) {
   const dependencies = { ...createConductorDependencies(), ...overrides };
@@ -34,13 +33,6 @@ export default async function runConductor(overrides) {
         createReservationId: dependencies.createReservationId,
         controller: leaseController,
       });
-    const { request: buildWorkerRequest } = await createBuildWorkerRuntime({
-      dryRun,
-      environment: dependencies.processObject.env || {},
-      readFile: dependencies.readFile,
-      createBuildWorkerRequest: dependencies.createBuildWorkerRequest,
-      createKubernetesClient: dependencies.createKubernetesClient,
-    });
     const signal = leaseController.signal;
     const verifyAuthority = async () => {
       if (signal.aborted) throw signal.reason;
@@ -62,7 +54,6 @@ export default async function runConductor(overrides) {
       runtime: { ...runtime, signal, verifyAuthority },
       dependencies: createLaneDependencies({
         dependencies,
-        buildWorkerRequest,
         conductorLease: kubernetesLease,
       }),
     });

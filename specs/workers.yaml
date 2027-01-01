@@ -1,21 +1,22 @@
 version: "27.0"
-description: Defines RPM Job ownership and storage checks.
+description: Defines local RPM execution and storage checks.
 directives:
   - id: E-7001.4
     dos:
-      - Link each request to one Kubernetes Job and Pod. Verify both identities before writes.
-      - Check the expected Gluster volume, mounted path and lane marker for each shared path.
-      - Run these checks in the conductor before shared writes and in the builder before use.
-      - Reject local directories and incorrect volumes when a marker matches.
-      - Keep requests, compiler caches and results separate by lane.
+      - Verify the Gluster source and root for the candidate and lane volumes.
+      - Match each .lane marker exactly. Reject nested mounts and other filesystems.
+      - Require a dedicated memory volume at /workspace. Build stable before rolling.
+      - Restore each checkout and its compatible compiler cache into RAM.
+      - Check ownership and storage before export, cache replacement and publication.
+      - Save changes in a new generation and verify them before switching the current link.
     donts:
-      - Do not reserve shared BuildKit workers for runtime images or change other projects' Leases.
-      - Do not write to unverified storage or use a local path as a fallback.
+      - Do not build directly on Gluster or share mutable files between lanes.
+      - Do not start build or smoke Jobs or use a BuildKit worker.
   - id: E-7001.5
     dos:
-      - Verify conductor ownership before each Job and before accepting results.
-      - Limit Job time and retries. Cancel outstanding Jobs after ownership loss.
-      - Before a retry, confirm termination and use a new `attempt` value with an empty output path.
-      - If termination remains uncertain, keep the workspace unavailable.
+      - Check the Lease before accepting results. Cancel the build group on ownership loss.
+      - Limit the build time. Use a new `attempt` and an empty output path for retries.
+      - Keep signing credentials outside the build environment and its allowed filesystem paths.
+      - Control compiler access with Landlock and fail if the kernel cannot enforce the rules.
     donts:
       - Do not accept late results, release a different holder's lock or delete active work.

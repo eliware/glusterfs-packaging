@@ -39,7 +39,6 @@ test("prepares lane output from a published package checkpoint", async () => {
   const packageCheckpoint = {
     build: { id: 1 },
     validation: { status: "passed" },
-    smoke2: [{ status: "passed" }],
     published_root: "/repo",
   };
   const buildLocalPackage = jest.fn(async () => ({ validation: { status: "passed" } }));
@@ -61,7 +60,7 @@ test("prepares lane output from a published package checkpoint", async () => {
 
 test("rejects pending packages without signed build records", async () => {
   const pending = {
-    status: "smoke2-passed",
+    status: "publication-ready",
     source_commit: lane.sourceCommit,
     candidate_run_id: "123",
     candidate_dir: path.join("/work", "123", lane.id),
@@ -70,11 +69,11 @@ test("rejects pending packages without signed build records", async () => {
     prepareLanePackage(
       setup({ previousCheckpoint: { package_candidate: pending }, exists: async () => true }),
     ),
-  ).rejects.toThrow("Missing Kubernetes package proof");
+  ).rejects.toThrow("Missing conductor package proof");
 });
-test("resumes a candidate after Smoke-1 passed", async () => {
+test("resumes a candidate after smoke-test passed", async () => {
   const proof = {
-    provider: "kubernetes",
+    provider: "conductor",
     packaging_commit: "c".repeat(40),
     source_commit: lane.sourceCommit,
     lane: lane.id,
@@ -90,13 +89,14 @@ test("resumes a candidate after Smoke-1 passed", async () => {
   };
   const result = {
     build: proof,
+    validation: { run_id: "100" },
     source_commit: lane.sourceCommit,
     package_version: lane.packageVersion,
   };
   const pending = {
     request_id: "123",
     attempt: 1,
-    status: "smoke1-passed",
+    status: "smoke-test-passed",
     source_commit: lane.sourceCommit,
     candidate_run_id: "100",
     candidate_dir: path.join("/work", "100", lane.id),
@@ -131,7 +131,7 @@ test("rejects a pending candidate with an invalid run identifier", async () => {
     setup({
       previousCheckpoint: {
         package_candidate: {
-          status: "smoke2-passed",
+          status: "publication-ready",
           source_commit: lane.sourceCommit,
           candidate_run_id: "../outside",
         },
@@ -173,7 +173,6 @@ test("uses defaults for sparse checkpoints and preview dispatch", async () => {
     }),
   );
   expect(published.result).toEqual({});
-  expect(published.smoke2).toEqual([]);
   const previewLane = { ...lane, channel: "preview" };
   let fields;
   await prepareLanePackage(
@@ -194,7 +193,7 @@ test("preserves unresolved publication evidence", async () => {
   await expect(
     prepareLanePackage(
       setup({
-        previousCheckpoint: { package_candidate: { status: "smoke2-passed", build: {} } },
+        previousCheckpoint: { package_candidate: { status: "publication-ready", build: {} } },
         buildLocalPackage,
       }),
     ),

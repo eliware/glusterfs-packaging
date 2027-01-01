@@ -11,6 +11,7 @@ import { PACKAGE_CHECKS as m_src_validation_schema_mjs_PACKAGE_CHECKS } from "..
 import { default as m_src_validation_schema_mjs_markPublicationVerified } from "../../src/validation-schema/publication-status.mjs";
 import { default as m_src_validation_schema_mjs_assertValidationRecord } from "../../src/validation-schema/assert-record.mjs";
 const m_src_validation_schema_mjs_record = (checks, coreField) => ({
+  stage: "smoke-test",
   checks: Object.fromEntries(
     checks.map((check) => [
       check,
@@ -45,6 +46,7 @@ m_src_validation_schema_mjs_test(
   "publication verification is recorded for every distribution",
   () => {
     const verified = m_src_validation_schema_mjs_markPublicationVerified({
+      stage: "smoke-test",
       checks: {
         package_identity: {
           status: "passed",

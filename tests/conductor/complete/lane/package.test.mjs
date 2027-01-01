@@ -1,102 +1,82 @@
 import { test, expect, jest } from "@jest/globals";
-import completeLanePackage from "../../../../src/conductor/complete/lane/package.mjs";
+import complete from "../../../../src/conductor/complete/lane/package.mjs";
+import fixture from "../../../../test-fixtures/publication.mjs";
+import matches from "../../../../src/package/validation/checkpoint-inputs-match.mjs";
 
-const setup = (overrides = {}) => ({
-  lane: { id: "lane1", format: "rpm", version: "1", packageVersion: "1-1", sourceCommit: "abc" },
-  checkpoint: {},
-  packageCheckpoint: null,
-  result: { validation: { status: "passed" }, request_id: "1234567890124", attempt: 2 },
-  smoke: { status: "passed" },
-  candidate: "/candidate",
-  validationFile: "/candidate/validation.json",
-  smoke2: [],
-  workspaceRoot: "/work",
-  runId: "run1",
-  runPackageSmoke2: jest.fn(async ({ onResult }) => {
-    await onResult({ status: "passed" }, [{ status: "passed" }]);
-    return [{ status: "passed" }];
-  }),
-  packageSmoke2Complete: () => false,
-  saveStageCheckpoint: jest.fn(async () => {}),
-  baseImageReference: () => "base",
-  baseDigest: () => "sha256:base",
-  mergePackageValidation: (value) => value,
-  dryRun: false,
-  skipPublication: false,
-  localStatus: {},
-  withLocalStageLock: async (_key, task) => task(),
-  log: jest.fn(),
-  repoRoot: "/repo",
-  logPlannedImages: jest.fn(),
-  imageInputsMatch: jest.fn(),
-  mkdir: jest.fn(async () => {}),
-  writeFile: jest.fn(async () => {}),
-  writeProvenance: jest.fn(async () => {}),
-  packageRepositoryUrl: () => "/repo/stable/",
-  run: async () => ({ stdout: "abc123 metadata\n" }),
-  ...overrides,
-});
-
-test("completes smoke tests and saves candidate checkpoints", async () => {
+function setup(mode = "stable") {
+  const { lane, pending } = fixture("epel10", mode);
+  const result = pending.build;
+  lane.builderImage = result.builder_image;
+  return {
+    lane,
+    result,
+    checkpoint: {},
+    smoke: JSON.parse(JSON.stringify(pending.validation)),
+    candidate: "/work/1234/" + lane.id,
+    validationFile: "validation.json",
+    wait: jest.fn(),
+    sign: jest.fn(),
+    writeProvenance: jest.fn(),
+    saveStageCheckpoint: jest.fn(),
+    baseImageReference: () => "base",
+    baseDigest: () => "digest",
+    packageRepositoryUrl: () => "/repo/",
+  };
+}
+test.each(["stable", "preview"])(
+  "signs %s after a single smoke-test and resumes without duplicate writes",
+  async (mode) => {
+    const input = setup(mode);
+    const { checkpoint, packageRecord } = await complete(input);
+    expect(input.wait).toHaveBeenCalledTimes(1);
+    expect(input.sign).toHaveBeenCalledTimes(1);
+    expect(input.writeProvenance).toHaveBeenCalledWith(
+      input.lane,
+      input.candidate,
+      input.result,
+      input.validationFile,
+    );
+    expect(checkpoint.package_candidate.status).toBe("publication-ready");
+    expect(matches(packageRecord, input.lane)).toBe(true);
+    expect(matches({ ...packageRecord, validation: undefined }, input.lane)).toBe(false);
+    await complete({ ...input, checkpoint });
+    await complete({ ...input, packageCheckpoint: packageRecord });
+    expect(input.sign).toHaveBeenCalledTimes(1);
+    expect(input.saveStageCheckpoint).toHaveBeenCalledTimes(1);
+    expect(input.writeProvenance).toHaveBeenCalledTimes(1);
+  },
+);
+test.each(["stage", "run_id", "attempt", "source_commit", "candidate_digest", "checks"])(
+  "rejects invalid %s before signing",
+  async (key) => {
+    const input = setup();
+    delete input.smoke[key];
+    input.result.validation = input.smoke;
+    await expect(complete(input)).rejects.toThrow();
+    expect(input.sign).not.toHaveBeenCalled();
+    expect(input.saveStageCheckpoint).not.toHaveBeenCalled();
+    expect(input.writeProvenance).not.toHaveBeenCalled();
+  },
+);
+test("dry runs skip signing and unpublished candidates skip provenance", async () => {
   const input = setup();
-  const output = await completeLanePackage(input);
-  expect(input.runPackageSmoke2).toHaveBeenCalledWith(
-    expect.objectContaining({ requestId: "1234567890124", attempt: 2 }),
-  );
-  expect(output.packageRecord).not.toHaveProperty("rpm_metadata_sha256");
-  expect(input.writeProvenance).toHaveBeenCalled();
-  expect(input.saveStageCheckpoint).toHaveBeenCalledTimes(2);
-});
-
-test("reuses a published package without creating a new package record", async () => {
-  const input = setup({
-    packageCheckpoint: { published_root: "/published" },
-    candidate: undefined,
-    validationFile: undefined,
-    skipPublication: true,
-    runPackageSmoke2: jest.fn(async ({ onResult }) => {
-      await onResult({ status: "passed" }, []);
-      return [];
-    }),
-  });
-  const output = await completeLanePackage(input);
-  expect(output.packageRecord).toBeUndefined();
-  expect(input.runPackageSmoke2).toHaveBeenCalled();
-  expect(input.writeProvenance).not.toHaveBeenCalled();
-});
-
-test("supports a dry run with complete smoke records", async () => {
-  const input = setup({
-    dryRun: true,
-    smoke2: [{ status: "passed" }],
-    packageSmoke2Complete: () => true,
-  });
-  await completeLanePackage(input);
-  expect(input.logPlannedImages).not.toHaveBeenCalled();
-  expect(input.writeFile).not.toHaveBeenCalled();
-});
-
-test("keeps candidate records without publication and supports DEB builds", async () => {
-  const input = setup({
-    lane: { id: "lane1", format: "deb", version: "1", packageVersion: "1-1", sourceCommit: "abc" },
-    skipPublication: true,
-    result: {},
-  });
-  const output = await completeLanePackage(input);
+  await complete({ ...input, dryRun: true });
+  expect(input.sign).not.toHaveBeenCalled();
+  const output = await complete({ ...input, skipPublication: true });
   expect(output.packageRecord.status).toBe("candidate");
-  expect(output.packageRecord).not.toHaveProperty("rpm_metadata_sha256");
   expect(input.writeProvenance).not.toHaveBeenCalled();
+  expect(input.saveStageCheckpoint).not.toHaveBeenCalled();
 });
-
-test("preserves the original smoke records during recovery", async () => {
-  const input = setup({
-    result: { build: { provider: "kubernetes" } },
-    checkpoint: { package_candidate: { status: "smoke2-passed" } },
-    smoke2: [{}],
-    packageSmoke2Complete: () => true,
-  });
-  await completeLanePackage(input);
-  expect(input.writeFile).not.toHaveBeenCalled();
+test("signing failure stops publication", async () => {
+  const input = setup();
+  input.sign.mockRejectedValue(new Error("signing"));
+  await expect(complete(input)).rejects.toThrow("signing");
   expect(input.saveStageCheckpoint).not.toHaveBeenCalled();
   expect(input.writeProvenance).not.toHaveBeenCalled();
+});
+test("requires valid proof before default signing operations", async () => {
+  const input = setup();
+  await expect(
+    complete({ ...input, wait: undefined, sign: undefined, smoke: null }),
+  ).rejects.toThrow("missing");
 });

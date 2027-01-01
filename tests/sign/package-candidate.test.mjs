@@ -112,3 +112,32 @@ test("signs flat build exports in place", async () => {
   await signCandidate({ ...candidate, packageDir: "/candidate" });
   expect(interactive).toHaveBeenCalledWith("createrepo_c", ["--update", "/candidate"]);
 });
+
+test("uses a private RPM key database for both import and verification", async () => {
+  const before = process.env.GNUPGHOME;
+  try {
+    process.env.GNUPGHOME = "/run/signing/gnupg";
+    run.mockResolvedValue({ stdout: "Signature test: OK" });
+    await signCandidate({ ...candidate, packageDir: "/candidate" });
+    expect(interactive).toHaveBeenCalledWith("rpm", [
+      "--dbpath",
+      "/run/signing/rpmdb",
+      "--import",
+      "/candidate/RPM-GPG-KEY-ELIWARE-GLUSTER",
+    ]);
+    expect(run).toHaveBeenCalledWith(
+      "rpm",
+      [
+        "--dbpath",
+        "/run/signing/rpmdb",
+        "--checksig",
+        "--verbose",
+        "glusterfs-selinux-1.noarch.rpm",
+      ],
+      expect.any(Object),
+    );
+  } finally {
+    if (before === undefined) delete process.env.GNUPGHOME;
+    else process.env.GNUPGHOME = before;
+  }
+});

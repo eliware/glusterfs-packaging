@@ -10,10 +10,6 @@ export default function createConductorConfig({ cliArgs, cliNoRebuild, cliSkipPu
   const workspaceRoot = env("CONDUCTOR_WORKSPACE_ROOT", "/var/lib/gluster-packaging/workspaces");
   const logRoot = env("CONDUCTOR_LOG_ROOT", "/var/log/gluster-packaging");
   const scratchRoot = env("CONDUCTOR_SCRATCH_ROOT", "/var/tmp/gluster-packaging");
-  const smokeResultRoot = env(
-    "CONDUCTOR_SMOKE_RESULT_ROOT",
-    "/var/lib/gluster-packaging/smoke-results",
-  );
   const liveRoot = env("GLUSTER_LIVE_REPOSITORY_ROOT", "");
   return {
     repositoryCommitScript: env("CONDUCTOR_REPOSITORY_COMMIT_SCRIPT", ""),
@@ -25,7 +21,6 @@ export default function createConductorConfig({ cliArgs, cliNoRebuild, cliSkipPu
     workspaceRoot,
     logRoot,
     scratchRoot,
-    smokeResultRoot,
     publicationRoot: env("PUBLISH_ROOT", "/var/eliware/glusterfs-repository"),
     liveRoot,
   };

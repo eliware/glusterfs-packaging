@@ -40,9 +40,9 @@ test("uses configured lane selection and rejects empty selections", () => {
   );
 });
 
-test("retains the preview date only for the same source after Smoke-2", () => {
+test("retains the preview date only for the same source after signing", () => {
   const pending = {
-    status: "smoke2-passed",
+    status: "publication-ready",
     source_commit: "rolling-commit",
     build: { version: "2026.12.29-abc" },
   };
@@ -56,7 +56,7 @@ test("retains the preview date only for the same source after Smoke-2", () => {
   expect(() => selectRunLanes(input)).toThrow("date");
   pending.source_commit = "other";
   expect(selectRunLanes(input)[0].date).toBe("20261201");
-  pending.status = "smoke1-passed";
+  pending.status = "smoke-test-passed";
   expect(selectRunLanes(input)[0].date).toBe("20261201");
 });
 
@@ -75,4 +75,13 @@ test("uses the published package date after a partial preview", () => {
     previous: { checkpoints: { "ubuntu-rolling": checkpoint } },
   });
   expect(selectRunLanes(input)[0].date).toBe("2026.12.29");
+});
+test("selects stable before rolling regardless of the requested order", () => {
+  const stable = { id: "epel10-stable", channel: "stable" };
+  const rolling = { id: "epel10-rolling", channel: "preview" };
+  expect(
+    selectRunLanes(
+      setup({ env: () => "epel10-rolling,epel10-stable", buildLanes: () => [rolling, stable] }),
+    ),
+  ).toEqual([stable, rolling]);
 });

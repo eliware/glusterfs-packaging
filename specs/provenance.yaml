@@ -3,7 +3,7 @@ description: Defines signed RPM records and the shared HTTP format.
 directives:
   - id: E-7001.12
     dos:
-      - Record the lane, upstream tag or branch, exact source commit and builder digest.
+      - Record the lane, upstream tag or branch, exact source commit and conductor digest.
       - Include the build options, patch hashes, SELinux revision and conductor revision.
       - Link the run, request and `attempt` to the package list, versions and signed RPM checksums.
       - Sign the package manifest and verify its signature independently.

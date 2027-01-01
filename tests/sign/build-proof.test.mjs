@@ -3,7 +3,7 @@ import signBuildProof from "../../src/sign/build-proof.mjs";
 
 const createInput = (overrides = {}) => ({
   candidateDir: "/tmp/candidate",
-  proof: { provider: "kubernetes", request_id: "123" },
+  proof: { provider: "conductor", request_id: "123" },
   format: "rpm",
   env: jest.fn(
     (name, fallback) =>
@@ -29,8 +29,8 @@ test("writes and signs the proof with the configured key", async () => {
   );
 });
 
-test("requires a key and a Kubernetes proof", async () => {
-  await expect(signBuildProof(createInput({ proof: {} }))).rejects.toThrow("Kubernetes proof");
+test("requires a key and a conductor proof", async () => {
+  await expect(signBuildProof(createInput({ proof: {} }))).rejects.toThrow("conductor proof");
   await expect(signBuildProof(createInput({ env: (_name, fallback) => fallback }))).rejects.toThrow(
     "signing key is required",
   );

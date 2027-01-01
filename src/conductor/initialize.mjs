@@ -8,14 +8,15 @@ export default async function initializeConductor({ dependencies, options }) {
     state: config.stateRoot,
     logs: config.logRoot,
     scratch: config.scratchRoot,
-    smokeResults: config.smokeResultRoot,
+    ram: "/workspace",
+    stable: "/lanes/epel10-stable",
+    rolling: "/lanes/epel10-rolling",
     staging: config.publicationRoot,
     live: config.liveRoot,
   });
   const runtime = dependencies.createConductorRuntime({
     env: dependencies.env,
     notifyConductor: dependencies.notifyConductor,
-    createLocalStageLock: dependencies.createLocalStageLock,
     retryUpstreamOperation: dependencies.retryUpstreamOperation,
     stateRoot,
     consoleObject: dependencies.consoleObject,

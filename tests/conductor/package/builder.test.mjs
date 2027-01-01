@@ -8,7 +8,7 @@ test("rejects package lanes without a supported distribution", () => {
 });
 
 test("resolves approved builders without workflow names", () => {
-  const builderImage = `ghcr.io/eliware/glusterfs-el10-package-builder@sha256:${"a".repeat(64)}`;
+  const builderImage = `ghcr.io/eliware/glusterfs-packaging@sha256:${"a".repeat(64)}`;
   expect(
     resolvePackageBuilder({
       lane: { format: "rpm", distribution: "epel10" },
@@ -21,7 +21,7 @@ test("rejects an unpinned approved builder reference", () => {
   expect(() =>
     resolvePackageBuilder({
       lane: { format: "rpm", distribution: "epel10" },
-      env: () => "ghcr.io/eliware/glusterfs-el10-package-builder:latest",
+      env: () => "ghcr.io/eliware/glusterfs-packaging:latest",
     }),
-  ).toThrow("approved builder image");
+  ).toThrow("approved conductor image");
 });

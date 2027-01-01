@@ -20,10 +20,7 @@ export default async function withSnapshot({ root, mode, candidate, pending, run
   const json = (name) => JSON.parse(files.get(name).data);
   if (process.env.PACKAGE_PROOF_HASH)
     assert.equal(
-      hash(
-        "sha256",
-        JSON.stringify([json("build-proof.json"), json("validation.json"), json("smoke-2.json")]),
-      ),
+      hash("sha256", JSON.stringify([json("build-proof.json"), json("validation.json")])),
       process.env.PACKAGE_PROOF_HASH,
     );
   const { lane, result, outputs } = checkIdentity({ json, files, mode, candidate, pending });

@@ -8,7 +8,7 @@ test("attaches a reused published package record to the active checkpoint", () =
   const checkpoint = {
     status: "published",
     package_candidate: {
-      status: "smoke2-passed",
+      status: "publication-ready",
     },
   };
   const packageRecord = {
@@ -20,7 +20,7 @@ test("attaches a reused published package record to the active checkpoint", () =
   expect(method(checkpoint, packageRecord)).toEqual({
     status: "published",
     package_candidate: {
-      status: "smoke2-passed",
+      status: "publication-ready",
     },
     package: packageRecord,
   });

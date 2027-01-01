@@ -11,8 +11,8 @@ test("stores and serializes stage checkpoints", async () => {
     readJson,
     atomicWrite,
   });
-  const first = { status: "smoke2-pending", build_log: "/private/build.log" };
-  const second = { status: "smoke2-passed" };
+  const first = { status: "smoke-test-passed", build_log: "/private/build.log" };
+  const second = { status: "publication-ready" };
   await Promise.all([
     saveStageCheckpoint({ id: "lane1" }, first),
     saveStageCheckpoint({ id: "lane1" }, second),

@@ -6,10 +6,10 @@ directives:
       - Publish only signed GlusterFS RPMs and YUM repositories for CentOS Stream 10 x86_64.
       - Write only the new RPM format and schema from `eliware/glusterfs-repository#7`.
       - Do not read or convert legacy trees, metadata or checkpoints.
-      - Use one pinned CentOS Stream 10 builder for both lanes. Keep the conductor for
-        orchestration.
+      - Publish one conductor image from the root Dockerfile. Run both lanes inside it.
       - Give the conductor sole control of checkpoints, shared metadata and the publication queue.
       - Keep build workspaces separate from staging and live checkouts.
+      - Import the mounted key into a memory-backed GnuPG home. Verify its fingerprint.
       - Keep credentials, private paths, server addresses and coordination state outside Git.
       - Use external storage and backup services without managing their infrastructure.
       - Declare `@eliware/common` as a direct dependency for new pipeline identifiers.
@@ -22,13 +22,13 @@ directives:
       - Keep GitHub Actions for repository checks and versioned conductor image releases.
       - Remove DEB and APT work. Remove jobs and dependencies for other platforms.
       - Remove GlusterFS runtime image builds, smoke tests, registry writes and catalog repair.
-      - Remove obsolete registry credentials. Keep required builder and conductor access.
-      - Remove obsolete workflows, exemptions and commands. Keep the builder and conductor separate.
+      - Remove obsolete registry credentials. Keep required conductor access.
+      - Remove obsolete workflows, exemptions and commands. Keep compilation separate from signing.
       - Document each required input, credential purpose, failure mode and recovery action.
       - Align examples, launchers, container dependencies and guides with these rules.
     donts:
       - Do not use UUIDs or custom ID generators for new pipeline identities.
       - Do not grant deployment or publication rights through a build result.
-      - Do not give builders or test Jobs access to signing keys or the live checkout.
+      - Do not give compiler processes access to signing keys or the live checkout.
       - Do not change schedules, cluster resources or publication targets through configuration
         defaults.

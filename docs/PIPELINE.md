@@ -2,29 +2,26 @@
 
 ## Select the source
 
-The conductor resolves the latest stable upstream release tag and the current devel commit.
-Both lanes use the same CentOS Stream 10 x86_64 builder digest.
-The stable lane uses the upstream version. The rolling version includes the date and the first 12 commit characters.
+One conductor container runs both lanes in order. It resolves the latest stable upstream tag and the current devel commit.
+Stable uses the upstream version. Rolling includes the date and the first 12 commit characters.
 
-A verified checkpoint matches the source, builder and signed installation results.
-The conductor skips unchanged packages. An unchanged run can retry an incomplete Git push.
+The conductor checks the source, image digest, smoke-test proof and published provenance.
+It skips unchanged packages. An unchanged run can retry an incomplete Git push.
 
 ## Build and verify
 
-1. The conductor checks its Lease and verifies the Gluster volumes.
-2. It creates a separate Kubernetes Job for each changed lane.
-3. The Job verifies its lane, request, `attempt`, Job and Pod identities before it accepts the context.
-4. It copies the checkout and compiler cache into a 2 GiB memory volume.
-5. It fetches the exact source commit and builds RPMs with the pinned SELinux inputs.
-6. It verifies storage again before saving the cache and exporting the candidate.
-7. The conductor verifies file hashes and RPM headers. It signs the build record.
-8. The first smoke Job checks the bundle identity, hashes and required package headers.
-9. The conductor signs the RPMs, creates YUM metadata and signs the checksums and repository index.
-10. The second smoke Job verifies the public key, signatures and checksums in the same builder.
-11. DNF installs into a clean root under `/scratch`. The Job checks installed versions and runs both Gluster commands.
+1. Check the Lease, the candidate volume, both lane volumes and the RAM disk.
+2. Process stable first. Start rolling after stable finishes or fails if the shared checks pass.
+3. Restore the lane checkout and compatible compiler cache into the 2 GiB RAM disk.
+4. Fetch the exact upstream commit if needed. Compile and package the RPMs in RAM.
+5. Verify file hashes before and after export. Save the checkout and cache in a new generation.
+6. Verify the saved files before switching the lane's current link. Keep the previous generation.
+7. Verify RPM versions and architecture. Sign the build record.
+8. Run one local `smoke-test` to check bundle identity, hashes, required packages and RPM headers.
+9. Sign and verify the RPMs. Create YUM metadata and sign the checksums and metadata.
 
-DNF needs BaseOS, AppStream, CRB and EPEL for dependencies. It uses the staged RPM directory for GlusterFS.
-The tests run without a FUSE device or a registry push.
+The conductor runs the compiler with restricted filesystem access and a separate environment.
+It does not install the candidate packages or run a second test after signing.
 
 ## Publish
 
@@ -32,6 +29,6 @@ The conductor serializes changes under the repository lock. It verifies the sign
 Each lane has separate aliases. See [the file contract](METADATA.md).
 
 The configured publisher commits staging and verifies the remote commit before it updates the live checkout.
-A failed lane must keep the previous verified packages available. Follow [the recovery procedure](recovery.md) before publication resumes.
+A failed lane keeps the previous verified packages available. Follow [the recovery procedure](recovery.md) before publication resumes.
 
 GitOps owns cutover, schedule changes and live verification. Keep deployment separate from the conductor release.

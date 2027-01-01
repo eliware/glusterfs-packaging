@@ -1,48 +1,39 @@
-import { expect, jest, test } from "@jest/globals";
-import createPackageSmokeRunner from "../../src/conductor/package-smoke-runner.mjs";
-
-test("creates a Kubernetes client and submits the full smoke request", async () => {
-  const env = jest.fn(
-    (name, fallback) =>
-      ({
-        CONDUCTOR_KUBERNETES_TOKEN_FILE: "/token",
-        CONDUCTOR_KUBERNETES_API: "https://api:443",
-        CONDUCTOR_SMOKE_NAMESPACE: "smoke",
-      })[name] ?? fallback,
-  );
-  const services = {
-    env,
-    readFile: jest.fn(async () => " auth-value "),
-    createKubernetesClient: jest.fn(() => "client"),
-    runKubernetesSmokeJob: jest.fn(async () => ({ run_id: "run-1" })),
-    mkdir: jest.fn(),
-  };
-  const runtime = { log: jest.fn(), signal: new AbortController().signal };
-  const config = { workspaceRoot: "/work", smokeResultRoot: "/results" };
-  const run = createPackageSmokeRunner({ services, config, runtime });
-  await expect(
-    run({ runId: "run-1", builderImage: "builder@sha256:digest", attempt: 2 }),
-  ).resolves.toEqual({ run_id: "run-1" });
-  expect(services.createKubernetesClient).toHaveBeenCalledWith({
-    apiRoot: "https://api:443",
-    token: "auth-value",
+import { test, expect, jest } from "@jest/globals";
+import create from "../../src/conductor/package-smoke-runner.mjs";
+test("runs one local smoke-test without inherited secrets", async () => {
+  const run = jest.fn();
+  const verifyAuthority = jest.fn();
+  const smoke = create({
+    runtime: { verifyAuthority },
+    services: { repoRoot: "/app", run, readFile: async () => '{"stage":"smoke-test"}' },
   });
-  expect(services.runKubernetesSmokeJob).toHaveBeenCalledWith(
-    expect.objectContaining({
-      runId: "run-1",
-      attempt: 2,
-      request: "client",
-      environment: expect.objectContaining({
-        CONDUCTOR_SMOKE_NAMESPACE: "smoke",
-        CONDUCTOR_SMOKE_PVC: "",
-      }),
-      image: "builder@sha256:digest",
-      workspaceRoot: "/work",
-      smokeResultRoot: "/results",
-      readFile: services.readFile,
-      mkdir: services.mkdir,
-      log: runtime.log,
-      signal: runtime.signal,
-    }),
+  const args = {
+    lane: { id: "epel10-stable", distribution: "epel10", format: "rpm" },
+    candidateDir: "/candidate",
+    attempt: 1,
+  };
+  await expect(smoke(args)).resolves.toEqual({ stage: "smoke-test" });
+  expect(run).toHaveBeenCalledTimes(1);
+  const [, command, { env }] = run.mock.calls[0];
+  expect(command).toEqual(["/app/bin/smoke-test.mjs"]);
+  expect(env.CONDUCTOR_SMOKE_STAGE).toBe("smoke-test");
+  expect(env).not.toHaveProperty("GNUPGHOME");
+  expect(verifyAuthority).toHaveBeenCalledTimes(2);
+  run.mockRejectedValue(new Error("bad headers"));
+  await expect(smoke(args)).rejects.toMatchObject({ terminalSmokeFailure: true });
+});
+test("retains interrupted smoke evidence on cancellation", async () => {
+  const runtime = { verifyAuthority: jest.fn(), signal: AbortSignal.abort() };
+  const smoke = create({
+    runtime,
+    services: {
+      repoRoot: "/app",
+      run: async () => {
+        throw new Error("cancelled");
+      },
+    },
+  });
+  await expect(smoke({ candidateDir: "/work", lane: {} })).rejects.not.toHaveProperty(
+    "terminalSmokeFailure",
   );
 });

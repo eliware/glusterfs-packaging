@@ -5,10 +5,6 @@ test("provides the collaborators required by conductor lanes", () => {
   const services = createLaneServices();
   expect(Object.keys(services)).toEqual([
     "attachPublishedPackageCheckpoint",
-    "mergePackageValidation",
-    "packageCandidateForPublication",
-    "packageSmoke2Complete",
-    "runPackageSmoke2",
     "findPublishedPackage",
     "writePackageProvenance",
     "prepareLanePackage",
@@ -21,11 +17,8 @@ test("provides the collaborators required by conductor lanes", () => {
     "runLanePackage",
     "createPackagePaths",
     "createLaneProvenanceWriters",
-    "createKubernetesClient",
-    "runKubernetesSmokeJob",
     "createPackageSmokeRunner",
     "runPackageJob",
-    "createPackageBuildContext",
     "writeCandidateManifest",
     "signBuildProof",
     "verifyBuildProof",

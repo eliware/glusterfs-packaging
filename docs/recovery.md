@@ -2,11 +2,14 @@
 
 Stop scheduling before recovery. Preserve the previous signed tree, state, candidate, logs and both Git checkouts.
 Verify the Lease and storage source before accepting any output.
-If the Job status remains uncertain, confirm termination and that publication did not occur before a retry.
+If the build status remains uncertain, confirm termination and that publication did not occur before a retry.
 
 ## Identify the last completed step
 
-Compare the checkpoint with the run, request, `attempt`, Job UID, source revision, conductor revision and builder digest.
+Compare the checkpoint with the run, request, `attempt`, source revision, conductor revision and image digest.
+A `smoke-test-passed` checkpoint permits signing only after proof verification. A `publication-ready` checkpoint requires a verified signed snapshot.
+
+Keep pending records from the earlier multi-stage pipeline separate. Do not relabel earlier results.
 If any identity conflicts, preserve the records and reject the candidate.
 If a lane fails, keep the last verified aliases for both lanes.
 
